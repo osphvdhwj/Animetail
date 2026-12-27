@@ -78,3 +78,17 @@ Reads consider both the base file and `.bak` when deciding whether a snapshot ex
 Existing `LocalTrackingStoreTest` exercises pure decode/identity/rebase helpers; it does not instantiate the Android AtomicFile-backed store. The app configures AndroidJUnitRunner and AndroidX test core/JUnit/runner dependencies, but no Robolectric dependency or LocalTrackingStore AtomicFile instrumentation test exists in the recursive source tree.
 
 Static assertions: 13/13 passed. No Android test runner/device was available, so .bak restoration, failWrite rollback, actual platform filesystem behavior and process recreation were not executed. Runtime verification is item 270.
+
+
+## Android AtomicFile instrumentation coverage (2026-12-27)
+
+Added `app/src/androidTest/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreAtomicFileTest.kt` with five AndroidJUnit4 scenarios:
+1. Write a snapshot and read it from a separate LocalTrackingStore instance.
+2. Interrupt an AtomicFile `startWrite()` after the prior file is backed up, then confirm store refresh restores the previous snapshot.
+3. Call `failWrite()` after a partial replacement and verify the committed bytes and snapshot remain intact.
+4. Corrupt the primary while preserving a valid `.bak`, then verify refresh restores the backup.
+5. Write concurrently through two store instances and verify both entries plus the shared StateFlow snapshot.
+
+Each test uses ApplicationProvider and a unique ContextWrapper filesDir, removed in finally. AndroidJUnitRunner/core/JUnit/runner dependencies already exist; no build configuration changed.
+
+Static assertions: 12/12 passed. The instrumentation suite is source-added but was not run; actual platform behavior remains runtime item 270.

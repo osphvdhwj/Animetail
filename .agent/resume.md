@@ -1,14 +1,15 @@
 # Resume checkpoint
 
-Active item: - [ ] 231. Add Android instrumentation coverage for LocalTrackingStore AtomicFile persistence: successful write/read round-trip, interrupted startWrite `.bak` recovery, failWrite rollback, corrupt primary recovery from backup, and concurrent separate store instances sharing the process mutex/snapshot. AndroidX test runner/core/JUnit dependencies already exist; use an isolated ContextWrapper filesDir. Then run static source assertions; device execution remains runtime item 270.
+Active item: - [ ] 232. Fix generic linked Anime/Manga sync status mapping in TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga. PLANNING, PAUSED, and DROPPED currently fall through to the existing provider-native status while the queue can be marked synced; map supported provider statuses safely or report an explicit permanent unsupported-status failure, and add provider-adapter tests for every normalized status.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStore.kt
-- app/src/androidTest/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreAtomicFileTest.kt (new)
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreTest.kt
-- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerSyncLockTest.kt
-- app/build.gradle.kts
-- .agent/tracker-offline-sync-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/track/TrackStatus.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/track/{kavita,komga,suwayomi,jellyfin,tmdb,comick,mangaupdates}/
+- rust/animetail_core/src/track_status.rs
+- app/src/main/java/eu/kanade/tachiyomi/rust/RustTrackerFallback.kt
+- CHANGELOG.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -51,9 +52,9 @@ Last passing checks:
 - Item 230: tracker conflict detection/resolution now includes start/finish dates, keep-local baseline updates, accept-remote application and cross-provider rebase; conflict UI shows localized dates. Static assertions 19/19; evidence .agent/tracker-offline-sync-static-proxy.md. Gradle/JUnit/Compose/device not run; runtime item 269.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-48ffe5314fac4e656337a1b55f2b64a1a975ec5a.md covers the focused tracker date-conflict scope at code HEAD 48ffe5314fac4e656337a1b55f2b64a1a975ec5a; it is partial and other changed paths remain outside scope. AtomicFile instrumentation is active in item 270; tracking queue namespace/concurrency fix remains item 264.
-- Item 231: AtomicFile persistence re-audited; process-wide mutex/snapshot, backup-aware read, synced atomic writes and rollback handling are present. Static assertions 13/13; evidence .agent/tracker-offline-sync-static-proxy.md. No AtomicFile instrumentation test or Robolectric dependency; runtime item 270.
+- Latest audit .agent/audit-0642d86239aa39d3ac40591de2a59cb90d98a4c9.md covers the focused LocalTrackingStore AtomicFile instrumentation scope at code HEAD 0642d86239aa39d3ac40591de2a59cb90d98a4c9; it is partial and other changed paths remain outside scope. Tracking queue namespace/concurrency fix remains item 264.
+- Item 231: Added LocalTrackingStoreAtomicFileTest Android instrumentation coverage for separate-instance round trip, interrupted-write backup recovery, failWrite rollback, corrupt-primary recovery, and concurrent writes/shared snapshot. Static assertions 12/12; evidence .agent/tracker-offline-sync-static-proxy.md. Instrumentation/device execution not run; runtime item 270.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Add LocalTrackingStoreAtomicFileTest under app/src/androidTest using AndroidJUnit4, ApplicationProvider and an isolated ContextWrapper filesDir. Cover round-trip, interrupted startWrite backup recovery, failWrite rollback, corrupt-primary backup recovery, and concurrent writes from two LocalTrackingStore instances; then statically verify test signatures and production AtomicFile paths. Do not run APK/device builds.
+- Fetch TrackerLibraryCoordinator.syncLinkedAnime/syncLinkedManga and provider-native status definitions for all linked adapters. Trace normalized PLANNING/CURRENT-or-WATCHING-or-READING/COMPLETED/REPEATING/PAUSED/DROPPED states against each adapter's status list and update API. Implement a pure status resolver that maps only explicitly supported values and throws UnsupportedOperationException for unsupported states (so sync marks permanent failure rather than falsely succeeding). Add table-driven Anime/Manga tests for every status and provider capability; update CHANGELOG.

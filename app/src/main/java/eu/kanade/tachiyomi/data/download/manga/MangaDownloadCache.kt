@@ -248,8 +248,8 @@ class MangaDownloadCache(
     suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile, manga: Manga) {
         val cachedSourceDir = readRootDownloadsDir { it.sourceDirs[manga.source] }
         val sourceDirToCreate = if (cachedSourceDir == null) {
-            val source = sourceManager.get(manga.source) ?: return@mutateRootDownloadsDir
-            val sourceUniFile = provider.findSourceDir(source) ?: return@mutateRootDownloadsDir
+            val source = sourceManager.get(manga.source) ?: return
+            val sourceUniFile = provider.findSourceDir(source) ?: return
             SourceDirectory(sourceUniFile)
         } else {
             null
@@ -259,7 +259,7 @@ class MangaDownloadCache(
             // Retrieve the cached source directory or cache a new one
             val sourceDir = root.sourceDirs[manga.source]
                 ?: sourceDirToCreate?.also { root.sourceDirs[manga.source] = it }
-                ?: return@mutateRootDownloadsDir@mutateRootDownloadsDir
+                ?: return@mutateRootDownloadsDir
 
             // Retrieve the cached manga directory or cache a new one
             val mangaDirName = provider.getMangaDirName(manga.title)

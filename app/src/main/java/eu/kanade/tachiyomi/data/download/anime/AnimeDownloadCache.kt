@@ -295,8 +295,8 @@ class AnimeDownloadCache(
     suspend fun removeEpisode(episode: Episode, anime: Anime) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return@mutateRootDownloadsDir@mutateRootDownloadsDir@mutateRootDownloadsDir@mutateRootDownloadsDir@mutateRootDownloadsDir
-            val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(anime.title)] ?: return@mutateRootDownloadsDir@mutateRootDownloadsDir
+            val sourceDir = getRootDownloadsDir().sourceDirs[anime.source] ?: return@mutateRootDownloadsDir
+            val animeDir = sourceDir.animeDirs[provider.getAnimeDirName(anime.title)] ?: return@mutateRootDownloadsDir
             provider.getValidEpisodeDirNames(episode.name, episode.scanlator, episode.url).forEach {
                 if (it in animeDir.episodeDirs) {
                     animeDir.episodeDirs -= it

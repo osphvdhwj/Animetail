@@ -33,7 +33,12 @@ Production coordinator, worker, and store now use these exact helpers.
 10. Remote values matching the pending edit or returning to the last-synced baseline clear the conflict; unrelated divergence does not.
 11. Trakt show and movie watchlist items already present in watched history are excluded from import.
 
-Static source assertions: 16/16 passed. Added `TrackerLibraryCoordinatorTest` with focused JUnit source for the extracted policies.
+Static source assertions: 22/22 passed after re-fetching the coordinator, worker, store, adapters, and focused tests. Added `TrackerLibraryCoordinatorTest` with focused JUnit source for the extracted policies.
 
 ## Limitations
-No Gradle/JUnit execution was available. These tests are source-added and statically inspected, not executed. No live provider API calls, WorkManager execution, or persistent AtomicFile/Android integration tests were run. Existing `LocalTrackingStoreTest` and `TrackerSyncLockTest` remain in place.
+No Gradle/JUnit execution was available. These tests are source-added and statically inspected, not executed. No live provider API calls, WorkManager execution, or persistent AtomicFile/Android integration tests were run. Existing `LocalTrackingStoreTest` covers pure decode/identity/rebase/coalescing helpers; it does not instantiate `LocalTrackingStore` or exercise AtomicFile backup recovery. `TrackerSyncLockTest` covers coordinator sync serialization.
+
+## Additional gaps found
+- Conflict detection compares progress, score, and normalized status only. `PendingTrackerChange` and `ProviderTrackingState` also carry started/finished dates, but those fields are absent from `TrackerSyncConflict` and conflict/rebase helpers. Item 230 tracks this.
+- Generic linked Anime/Manga fallback adapters only map CURRENT/WATCHING, COMPLETED, and REPEATING; PLANNING, PAUSED, and DROPPED fall through to the existing provider-native status while the change can still be marked synced. Item 232 tracks explicit mapping or safe failure behavior.
+- Durable AtomicFile write/recovery and cross-instance persistence are not covered by current JVM source tests; item 231 tracks instrumentation coverage.

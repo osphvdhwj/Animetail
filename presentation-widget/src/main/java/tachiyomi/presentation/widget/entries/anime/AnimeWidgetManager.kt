@@ -41,7 +41,7 @@ class AnimeWidgetManager(
                 withContext(Dispatchers.Main) {
                     try {
                         AnimeUpdatesGridGlanceWidget().updateAll(context)
-                    AnimeUpdatesGridCoverScreenGlanceWidget().updateAll(context)
+                        AnimeUpdatesGridCoverScreenGlanceWidget().updateAll(context)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

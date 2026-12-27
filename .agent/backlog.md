@@ -339,7 +339,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 217. Re-audited SAF and MediaStore sharing: safe provider MIME resolution, direct ClipData construction from the resolved type, single/multi SEND extras, every URI in ClipData, read-grant flags, folder exclusion, chooser title and error feedback. Removed the second provider MIME query, added resolver-throws regression coverage, and routed MediaStore multi-select through the shared helper. Static assertions 23/23: .agent/saf-sharing-static-proxy.md. Gradle/JUnit/Sharesheet/device verification not run; runtime item 257.
 
-- [ ] 218. Run DecoderCycleTest and verify on device that the TopRight decoder badge cycles Auto Copy → Auto → SW → HW → HW+, MPV accepts each hwdec property value, hwdec-current refreshes the badge to the actual selected mode, and long-press still opens More. Static source proxy: .agent/player-decoder-static-proxy.md. Do not claim runtime/device verification until executed.
+- [x] 218. Re-audited decoder cycle order/wrap, TopRight badge visibility and tap/long-press, PlayerControls wiring, MPV hwdec writes and hwdec-current observer refresh. Migrated DecoderCycleTest from JUnit4 to JUnit Jupiter. Static assertions 14/14: .agent/player-decoder-static-proxy.md. Gradle/JUnit/MPV/device verification not run; runtime item 259.
 
 - [ ] 219. Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled states on Anime and Manga detail screens; verify only the date text disappears while progress, scanlator, selection, and download indicators remain. Static source proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim UI runtime verification until executed.
 
@@ -419,4 +419,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 257. [ ] Run all eight LocalMediaBrowserSharing tests on Gradle and verify Android Sharesheet handoff on device for single/multiple content URIs, provider getType returning null/blank/heterogeneous values or throwing, ClipData MIME consistency, and recipient read access to every URI. Verify both SAF tree and MediaStore multi-select paths and chooser failure feedback. Static proxy: .agent/saf-sharing-static-proxy.md. Do not claim runtime/JUnit/device verification until executed.
 
 
-258. [ ] Align DecoderCycleTest with the app module's JUnit Jupiter runtime; migrate its JUnit4 imports and verify the declared order/wrap assertions remain intact.
+258. [x] Migrated DecoderCycleTest imports to JUnit Jupiter and retained the Auto Copy → Auto → SW → HW → HW+ order/wrap assertions. Static import and source audit passed 14/14; evidence .agent/player-decoder-static-proxy.md. Gradle/JUnit execution not run; runtime item 259.
+
+
+259. [ ] Run DecoderCycleTest on Gradle and verify the decoder badge on a supported device: cycle Auto Copy → Auto → SW → HW → HW+, confirm MPV accepts each hwdec value, hwdec-current updates the displayed mode, and long-press still opens More. Static proxy: .agent/player-decoder-static-proxy.md. Do not claim runtime/device verification until executed.

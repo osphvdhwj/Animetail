@@ -1,13 +1,14 @@
 # Resume checkpoint
 
-Active item: - [ ] 217. Run LocalMediaBrowserSharingResolveMimeTypeTest and verify single/multi-file SAF Sharesheet handoff on Android, including ClipData URI grants, wildcard MIME fallback when a provider returns null/blank/throws, and target-app access to every selected content URI. Static source proxy: .agent/saf-sharing-static-proxy.md. Do not claim JUnit/device verification until executed.
+Active item: - [ ] 218. Run DecoderCycleTest and verify on device that the TopRight decoder badge cycles Auto Copy → Auto → SW → HW → HW+, MPV accepts each hwdec property value, hwdec-current refreshes the badge to the actual selected mode, and long-press still opens More. Static source proxy: .agent/player-decoder-static-proxy.md. Do not claim runtime/device verification until executed.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharing.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharingPolicy.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/more/LocalMediaBrowserSharingResolveMimeTypeTest.kt
-- app/src/main/AndroidManifest.xml
-- .agent/saf-sharing-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/TopRightPlayerControls.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/PlayerControls.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
+- app/src/main/java/eu/kanade/tachiyomi/ui/player/settings/DecoderPreferences.kt
+- app/src/test/java/eu/kanade/tachiyomi/ui/player/DecoderCycleTest.kt
+- .agent/player-decoder-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -33,9 +34,13 @@ Last passing checks:
 - Item 215: storyboard metadata/tile fetch and publication paths re-audited; delayed readiness coroutine now captures the token from its own setCurrentVideo selection before suspension. Static assertions 14/14; evidence .agent/storyboard-lifecycle-static-proxy.md and .agent/thumbnail-playback-aba-static-proxy.md. Gradle/JUnit/concurrency/device checks not run; runtime item 253.
 - Item 252: fixed delayed metadata preload capturing a newer shared token after isLoadingEpisode.first; static assertions 14/14, CHANGELOG.md updated.
 - Item 216: ThumbnailTileCache access-order LRU, synchronized operations, PlayerViewModel routing, six-thread stress-test source and late-completion guard re-audited; static assertions 21/21, evidence .agent/storyboard-lru-cache-static-proxy.md. Gradle/JUnit/concurrency stress not run; runtime item 253.
+- Item 217: SAF/MediaStore sharing now reuses resolved MIME for ClipData, avoids a second throwing provider query, and shares both paths through one helper; eight tests migrated to JUnit Jupiter. Static assertions 23/23, evidence .agent/saf-sharing-static-proxy.md. Gradle/JUnit/Sharesheet/device checks not run; runtime item 257.
+- Item 254: all eight LocalMediaBrowserSharing tests now use JUnit Jupiter; static import audit 8/8.
+- Item 255: provider getType exceptions now fall back to */* without ClipData re-query; resolver-throws regression test added.
+- Item 256: MediaStore multi-select now uses the same ClipData/read-grant helper as SAF tree sharing, preserving chooser title and failure feedback.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-5638fc14ee483f3588f03a55481f4db95b6c625b.md covers the focused storyboard thumbnail lifecycle/cache scope at code HEAD 5638fc14ee483f3588f03a55481f4db95b6c625b; it is partial and other changed paths remain outside scope.
+- Latest audit .agent/audit-4f3276ad930ada26ae6988a07ecc755dacd65e55.md covers the focused SAF sharing/MIME scope at code HEAD 4f3276ad930ada26ae6988a07ecc755dacd65e55; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch LocalMediaBrowserSharingResolveMimeTypeTest, LocalMediaBrowserSharing and policy sources, AndroidManifest.xml, and .agent/saf-sharing-static-proxy.md. Trace provider MIME resolution, empty/null/blank/heterogeneous fallbacks, single/multi-file SEND actions, ClipData contents, read-grant flags, folder exclusion, and error feedback; run static source assertions and do not retry Android/JUnit without a runner.
+- Fetch DecoderCycleTest, TopRightPlayerControls, PlayerControls, PlayerViewModel hwdec property observers, DecoderPreferences, and .agent/player-decoder-static-proxy.md. Trace cycle order/wrap, badge state/title, tap/long-press actions, MPV property writes, hwdec-current refresh, and observer lifecycle; run static source assertions and do not retry Gradle/MPV/device tests without a runner.

@@ -337,7 +337,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 216. Re-audited ThumbnailTileCache and PlayerViewModel cache integration: access-order LRU evicts above capacity; synchronized get/put/clear/size; all cache reads/writes/clears route through the helper; stale writes remain guarded. Tests cover LRU eviction, six-thread mixed read/write/clear (12,000 operations), bounded size, and late completion after cache clear. Static assertions 21/21: .agent/storyboard-lru-cache-static-proxy.md. Gradle/JUnit/concurrency stress not run; runtime item 253.
 
-- [ ] 217. Run LocalMediaBrowserSharingResolveMimeTypeTest and verify single/multi-file SAF Sharesheet handoff on Android, including ClipData URI grants, wildcard MIME fallback when a provider returns null/blank/throws, and target-app access to every selected content URI. Static source proxy: .agent/saf-sharing-static-proxy.md. Do not claim JUnit/device verification until executed.
+- [x] 217. Re-audited SAF and MediaStore sharing: safe provider MIME resolution, direct ClipData construction from the resolved type, single/multi SEND extras, every URI in ClipData, read-grant flags, folder exclusion, chooser title and error feedback. Removed the second provider MIME query, added resolver-throws regression coverage, and routed MediaStore multi-select through the shared helper. Static assertions 23/23: .agent/saf-sharing-static-proxy.md. Gradle/JUnit/Sharesheet/device verification not run; runtime item 257.
 
 - [ ] 218. Run DecoderCycleTest and verify on device that the TopRight decoder badge cycles Auto Copy → Auto → SW → HW → HW+, MPV accepts each hwdec property value, hwdec-current refreshes the badge to the actual selected mode, and long-press still opens More. Static source proxy: .agent/player-decoder-static-proxy.md. Do not claim runtime/device verification until executed.
 
@@ -409,8 +409,11 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 253. [ ] Run ThumbnailPlaybackGuardTest and ThumbnailTileCacheTest on Gradle; stress repeated A→B→A selection while metadata preload is suspended on player readiness, cancellation races, cached-tile seeks, late network tile results, and six-thread cache read/write/clear/eviction. Verify actual Compose/MPV preview behavior on device. Static evidence: .agent/storyboard-lifecycle-static-proxy.md, .agent/thumbnail-playback-aba-static-proxy.md, and .agent/storyboard-lru-cache-static-proxy.md. Do not claim runtime/concurrency/device verification until executed.
 
 
-254. [ ] Convert all eight LocalMediaBrowserSharing tests from JUnit4 imports to the configured JUnit Jupiter test runtime; verify all eight use org.junit.jupiter.api.Test/Assertions and no org.junit.Test/Assert imports remain.
+254. [x] Converted all eight LocalMediaBrowserSharing tests from JUnit4 to JUnit Jupiter imports; static import audit 8/8, no org.junit.Test/Assert references remain. Evidence: .agent/saf-sharing-static-proxy.md. Gradle/JUnit not run; runtime item 257.
 
-255. [ ] Make SAF MIME fallback resilient when a content provider throws: avoid ClipData.newUri's second provider MIME query by constructing ClipData with the already-resolved MIME type; add a regression test for resolver.getType throwing and verify wildcard fallback.
+255. [x] Replaced ClipData.newUri with direct ClipData construction using the already-resolved MIME type; added a mocked resolver.getType exception regression test proving wildcard fallback. Static source/test proxy passed; evidence: .agent/saf-sharing-static-proxy.md. Runtime item 257.
 
-256. [ ] Route MediaStore multi-select video sharing through LocalMediaBrowserSharing so it uses the same ClipData/read-grant handling and safe provider MIME resolution as SAF tree browsing; preserve chooser title and user-visible failure feedback.
+256. [x] Routed MediaStore multi-select sharing through LocalMediaBrowserSharing; it now uses the same ClipData/read-grant handling and provider-safe MIME resolution as SAF tree browsing, preserves the localized chooser title, and shows failure feedback. Static source proxy: .agent/saf-sharing-static-proxy.md.
+
+
+257. [ ] Run all eight LocalMediaBrowserSharing tests on Gradle and verify Android Sharesheet handoff on device for single/multiple content URIs, provider getType returning null/blank/heterogeneous values or throwing, ClipData MIME consistency, and recipient read access to every URI. Verify both SAF tree and MediaStore multi-select paths and chooser failure feedback. Static proxy: .agent/saf-sharing-static-proxy.md. Do not claim runtime/JUnit/device verification until executed.

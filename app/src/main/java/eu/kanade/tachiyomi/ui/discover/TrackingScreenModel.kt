@@ -1134,23 +1134,29 @@ class TrackingScreenModel(
     val airingTrackedIds: StateFlow<Set<Long>> = _airingTrackedIds.asStateFlow()
 
     private var airingTrackedIdsLoaded = false
+    private var airingTrackedIdsJob: Job? = null
 
     /**
-     * One-shot load of the AniList remote ids of every tracked library anime,
-     * used by the Airing schedule's "My library" filter.
+     * Loads the AniList remote IDs used by the Airing schedule's "My library" filter.
+     * Failed loads remain retryable when the screen requests the data again.
      */
     fun loadAiringTrackedIds() {
-        if (airingTrackedIdsLoaded) return
-        airingTrackedIdsLoaded = true
-        viewModelScope.launch {
+        if (airingTrackedIdsLoaded || airingTrackedIdsJob?.isActive == true) return
+        airingTrackedIdsJob = viewModelScope.launch {
             try {
-                _airingTrackedIds.value = getAnimeTracks.await()
+                val trackedIds = getAnimeTracks.await()
+                    .asSequence()
                     .filter { it.trackerId == TrackerSource.ANILIST.id }
                     .map { it.remoteId }
                     .toSet()
+                _airingTrackedIds.value = trackedIds
+                airingTrackedIdsLoaded = true
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                // Filter stays empty — the schedule shows everything
+                // Keep the one-shot guard open so a later screen request can retry.
+                airingTrackedIdsLoaded = false
+            } finally {
+                airingTrackedIdsJob = null
             }
         }
     }
@@ -1222,6 +1228,7 @@ class TrackingScreenModel(
     val trackedRailState: StateFlow<TrackedRailState> = _trackedRailState.asStateFlow()
 
     private var trackedRailLoaded = false
+    private var trackedRailJob: Job? = null
 
     /**
      * Builds "continue from your AniList" rail items from the user's CURRENT
@@ -1230,10 +1237,14 @@ class TrackingScreenModel(
      */
     fun loadTrackedRail(forceRefresh: Boolean = false) {
         if (trackedRailLoaded && !forceRefresh) return
-        trackedRailLoaded = true
-        viewModelScope.launch {
+        if (trackedRailJob?.isActive == true) {
+            if (!forceRefresh) return
+            trackedRailJob?.cancel()
+        }
+        trackedRailJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
+                trackedRailLoaded = false
                 _trackedRailState.value = TrackedRailState.Idle
                 return@launch
             }
@@ -1241,6 +1252,7 @@ class TrackingScreenModel(
             try {
                 val entries = aniList.api.getUserAnimeList("CURRENT")
                     .getOrElseRethrowingCancellation {
+                        trackedRailLoaded = false
                         _trackedRailState.value = TrackedRailState.Idle
                         return@launch
                     }
@@ -1262,25 +1274,34 @@ class TrackingScreenModel(
                     )
                 }
                 _trackedRailState.value = TrackedRailState.Success(items)
+                trackedRailLoaded = true
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
+                trackedRailLoaded = false
                 _trackedRailState.value = TrackedRailState.Idle
+            } finally {
+                trackedRailJob = null
             }
         }
     }
 
     private var activityLoaded = false
+    private var activityJob: Job? = null
 
     /**
-     * Loads the user's recent AniList activity feed once per session; later
-     * calls are no-ops unless forced.
+     * Loads the user's recent AniList activity feed once per successful session load.
+     * Failed or unauthenticated attempts remain retryable.
      */
     fun loadActivityFeed(forceRefresh: Boolean = false) {
         if (activityLoaded && !forceRefresh) return
-        activityLoaded = true
-        viewModelScope.launch {
+        if (activityJob?.isActive == true) {
+            if (!forceRefresh) return
+            activityJob?.cancel()
+        }
+        activityJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
+                activityLoaded = false
                 _activityState.value = ActivityState.NotLoggedIn
                 return@launch
             }
@@ -1288,13 +1309,18 @@ class TrackingScreenModel(
             try {
                 val entries = aniList.api.getUserActivityFeed()
                     .getOrElseRethrowingCancellation { e ->
+                        activityLoaded = false
                         _activityState.value = ActivityState.Error(e.message ?: "Failed to load activity")
                         return@launch
                     }
                 _activityState.value = ActivityState.Success(entries)
+                activityLoaded = true
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
+                activityLoaded = false
                 _activityState.value = ActivityState.Error("Failed to load activity")
+            } finally {
+                activityJob = null
             }
         }
     }

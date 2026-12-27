@@ -76,12 +76,22 @@ internal data class TrackerCatalogUiPolicy(
 internal fun trackerCatalogUiPolicy(
     capability: TrackerProviderCapabilities,
     alreadyLinked: Boolean,
-): TrackerCatalogUiPolicy = TrackerCatalogUiPolicy(
-    showSearch = capability.supportsCatalogSearch,
-    showAddUnavailable = capability.supportsCatalogSearch && !capability.supportsCatalogAdd && !alreadyLinked,
-    showConnectAccount = capability.supportsCatalogAdd && !capability.loggedIn && !alreadyLinked,
-    canAdd = capability.supportsCatalogAdd && capability.loggedIn && !alreadyLinked,
-)
+    isManga: Boolean? = null,
+): TrackerCatalogUiPolicy {
+    val supportsMediaType = when (isManga) {
+        true -> capability.supportsManga
+        false -> capability.supportsAnime
+        null -> true
+    }
+    val supportsSearch = capability.supportsCatalogSearch && supportsMediaType
+    val supportsAdd = capability.supportsCatalogAdd && supportsMediaType
+    return TrackerCatalogUiPolicy(
+        showSearch = supportsSearch,
+        showAddUnavailable = supportsSearch && !supportsAdd && !alreadyLinked,
+        showConnectAccount = supportsAdd && !capability.loggedIn && !alreadyLinked,
+        canAdd = supportsAdd && capability.loggedIn && !alreadyLinked,
+    )
+}
 
 internal suspend fun <T> bindThenMerge(
     bind: suspend () -> T,

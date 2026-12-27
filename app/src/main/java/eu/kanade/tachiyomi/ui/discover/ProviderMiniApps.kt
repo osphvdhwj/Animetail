@@ -454,14 +454,14 @@ private fun MiniDiscover(
     var error by remember { mutableStateOf<String?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    if (!trackerCatalogUiPolicy(capability, alreadyLinked = false).showSearch) {
+    if (!trackerCatalogUiPolicy(capability, alreadyLinked = false, isManga = isManga).showSearch) {
         Column(
             Modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             Text("Discover ${spec.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                "Catalogue search is not exposed by this provider's current tracker adapter.",
+                "Catalogue search is not exposed for this media type by this provider's current tracker adapter.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -584,7 +584,7 @@ private fun MiniDiscover(
 
     selected?.let { item ->
         val alreadyLinked = item.remoteId in linkedIds
-        val catalogUi = trackerCatalogUiPolicy(capability, alreadyLinked)
+        val catalogUi = trackerCatalogUiPolicy(capability, alreadyLinked, isManga = isManga)
         InWindowAlertDialog(
             onDismissRequest = {
                 if (addingRemoteId == null) {

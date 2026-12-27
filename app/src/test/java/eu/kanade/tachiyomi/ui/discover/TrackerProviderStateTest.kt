@@ -167,6 +167,30 @@ class TrackerProviderStateTest {
     }
 
     @Test
+    fun `catalogue search and add are hidden for unsupported media types`() {
+        val animeOnly = TrackerProviderCapabilities(
+            trackerId = TrackerManager.TRAKT,
+            name = "Anime-only provider",
+            supportsAnime = true,
+            supportsManga = false,
+            importsFullAccountLibrary = false,
+            importsExistingAnimetailLinks = true,
+            supportsQueuedUpdates = true,
+            loggedIn = true,
+            supportsCatalogSearch = true,
+            supportsCatalogAdd = true,
+        )
+        val animePolicy = trackerCatalogUiPolicy(animeOnly, alreadyLinked = false, isManga = false)
+        val mangaPolicy = trackerCatalogUiPolicy(animeOnly, alreadyLinked = false, isManga = true)
+
+        assertTrue(animePolicy.showSearch)
+        assertTrue(animePolicy.canAdd)
+        assertFalse(mangaPolicy.showSearch)
+        assertFalse(mangaPolicy.canAdd)
+        assertFalse(mangaPolicy.showConnectAccount)
+    }
+
+    @Test
     fun `provider add block reason rejects unsupported and disconnected accounts`() {
         assertEquals(
             TrackerCatalogAddBlockReason.UNSUPPORTED,

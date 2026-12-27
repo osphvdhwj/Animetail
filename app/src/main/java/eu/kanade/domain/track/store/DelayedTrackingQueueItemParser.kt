@@ -5,6 +5,12 @@ internal data class DelayedTrackingQueueEntry(
     val position: Float,
 )
 
+internal data class LegacyDelayedTrackingQueueEntry(
+    val trackId: Long,
+    val position: Float,
+    val sourceKey: String,
+)
+
 internal fun parseDelayedTrackingPosition(rawPosition: Any?): Float? {
     return when (rawPosition) {
         is Number -> rawPosition.toFloat()
@@ -27,8 +33,8 @@ internal fun parseDelayedTrackingQueueEntries(entries: Map<String, *>): List<Del
  * Older versions wrote numeric key/value entries and, before v93, serialized some rows as
  * "trackId:position" strings. Accept both key and value forms, but never infer ownership here.
  */
-internal fun parseLegacyDelayedTrackingQueueEntries(entries: Map<String, *>): List<DelayedTrackingQueueEntry> {
-    val positions = linkedMapOf<Long, Float>()
+internal fun parseLegacyDelayedTrackingQueueEntries(entries: Map<String, *>): List<LegacyDelayedTrackingQueueEntry> {
+    val positions = linkedMapOf<Long, LegacyDelayedTrackingQueueEntry>()
     entries.forEach { (rawKey, rawValue) ->
         val keyParts = rawKey.split(':', limit = 2)
         val trackId = keyParts.firstOrNull()?.toLongOrNull()?.takeIf { it > 0L } ?: return@forEach
@@ -46,9 +52,10 @@ internal fun parseLegacyDelayedTrackingQueueEntries(entries: Map<String, *>): Li
             else -> null
         }
         val position = valuePosition ?: legacyKeyPosition ?: return@forEach
-        positions[trackId] = maxOf(positions[trackId] ?: 0f, position)
+        val previous = positions[trackId]
+        if (previous == null || position > previous.position) {
+            positions[trackId] = LegacyDelayedTrackingQueueEntry(trackId, position, rawKey)
+        }
     }
-    return positions.map { (trackId, position) ->
-        DelayedTrackingQueueEntry(trackId = trackId, position = position)
-    }
+    return positions.values.toList()
 }

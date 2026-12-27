@@ -426,3 +426,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 260. [ ] Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled on Anime and Manga screens. Verify only date text disappears while progress, scanlator, selection, download indicators, accessibility semantics, list/grid and collection layouts remain correct. Static proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim Compose/device visual verification until executed.
+
+
+262. [ ] Fix the MigrationUtilsTest replay assertion: after the first migration preserves an existing destination and removes the legacy source, a second replay must still expect the existing destination value (`current`), not an unrelated `12` value. Add a static assertion for idempotent replay expectation.

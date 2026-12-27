@@ -47,7 +47,7 @@ class MigrationUtilsTest {
             filterPredicate = { it.key.startsWith("pref_mangasync_") },
             newKey = { "private_$it" },
         )
-        assertEquals("12", values["private_pref_mangasync_interval"])
+        assertEquals("current", values["private_pref_mangasync_interval"])
     }
 
     @Test

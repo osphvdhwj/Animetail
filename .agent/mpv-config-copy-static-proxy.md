@@ -7,7 +7,7 @@ The copy now resets the success flag before each attempt and sets it only after 
 
 Added MpvConfigCopyPolicyTest for completed-copy skip, forced replacement, active-job deduplication and retry eligibility.
 
-Static source proxy: 11/11:
+Static source proxy: 12/12:
 - SupervisorJob isolates failed copy children.
 - completed and active copy decision remains centralized.
 - success flag is cleared before each attempt.

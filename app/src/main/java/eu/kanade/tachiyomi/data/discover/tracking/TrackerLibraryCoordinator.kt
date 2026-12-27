@@ -689,7 +689,7 @@ class TrackerLibraryCoordinator(
                 }
                 imported += hikkaImported
                 hikkaSnapshotComplete = true
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 providerErrors[hikka.id] = error.message ?: "Hikka library import failed."
             }
@@ -814,7 +814,7 @@ class TrackerLibraryCoordinator(
                     more = page.pagination.more
                 } while (more)
                 if (bootstrap) store.completeProviderBootstrap(TrackerManager.MANGABAKA)
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 providerErrors[TrackerManager.MANGABAKA] = error.message ?: "MangaBaka library import failed."
             }
@@ -961,7 +961,7 @@ class TrackerLibraryCoordinator(
                         ),
                     )
                 }
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 providerErrors[TrackerManager.TRAKT] = error.message ?: "Trakt account-list import failed."
             }

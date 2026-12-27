@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import logcat.LogPriority
@@ -20,6 +21,13 @@ import tachiyomi.domain.storage.service.StorageManager
 import java.io.File
 import java.io.IOException
 
+
+internal fun shouldSkipMpvConfigCopy(
+    force: Boolean,
+    copiedThisSession: Boolean,
+    copyActive: Boolean,
+): Boolean = copyActive || (!force && copiedThisSession)
+
 @Inject
 class MpvConfig(
     private val context: Context,
@@ -27,21 +35,27 @@ class MpvConfig(
     private val advancedPlayerPreferences: AdvancedPlayerPreferences,
     private val getCustomButtons: GetCustomButtons,
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var copyJob: Job? = null
     @Volatile
     private var copiedThisSession = false
 
     fun copyFiles(force: Boolean = false) {
-        if (!force && copiedThisSession) return
-        if (copyJob?.isActive == true) return
-        copiedThisSession = true
+        if (shouldSkipMpvConfigCopy(force, copiedThisSession, copyJob?.isActive == true)) return
+        copiedThisSession = false
 
         copyJob = scope.launchIO {
-            val mpvDir = getMpvDir()
-            copyUserFiles(mpvDir)
-            copyFontsDirectory(mpvDir)
-            writeFontsConf(mpvDir)
+            try {
+                val mpvDir = getMpvDir()
+                copyUserFiles(mpvDir)
+                copyFontsDirectory(mpvDir)
+                writeFontsConf(mpvDir)
+                copiedThisSession = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Failed to copy MPV configuration files" }
+            }
         }
     }
 

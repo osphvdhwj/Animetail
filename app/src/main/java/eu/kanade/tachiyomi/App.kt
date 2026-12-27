@@ -25,7 +25,6 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.util.DebugLogger
-import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
@@ -305,7 +304,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         AnimeWidgetManager(graph.getAnimeUpdates, graph.securityPreferences)
     }
 
-    @Inject lateinit var migrations: Set<Migration>
+    private val migrations by lazy { graph.migrations }
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
 
@@ -344,7 +343,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         Injekt = InjektScope(MetroInjektRegistrar(application = this, graphProvider = this))
-        graph.inject(this)
+        // Resolve the Migration set directly; noncritical managers remain lazy until first use.
         Anime.getCustomAnimeInfo = graph.getCustomAnimeInfo
         Manga.getCustomMangaInfo = graph.getCustomMangaInfo
 

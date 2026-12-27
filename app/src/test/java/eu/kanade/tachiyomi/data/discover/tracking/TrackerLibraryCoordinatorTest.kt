@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
@@ -70,6 +72,34 @@ class TrackerLibraryCoordinatorTest {
         }
 
         assertEquals(1, maximumConcurrentImports)
+    }
+
+    @Test
+    fun `account import and sync batches share one critical section`() = runTest {
+        val importEntered = CompletableDeferred<Unit>()
+        val releaseImport = CompletableDeferred<Unit>()
+        var syncEntered = false
+
+        val importing = async {
+            withTrackerImportLock {
+                importEntered.complete(Unit)
+                releaseImport.await()
+            }
+        }
+        importEntered.await()
+
+        val syncing = async {
+            withTrackerSyncLock {
+                syncEntered = true
+            }
+        }
+        yield()
+        assertFalse(syncEntered)
+
+        releaseImport.complete(Unit)
+        importing.await()
+        syncing.await()
+        assertTrue(syncEntered)
     }
 
     @Test

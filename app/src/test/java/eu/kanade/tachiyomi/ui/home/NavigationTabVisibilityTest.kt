@@ -13,6 +13,24 @@ import org.junit.Test
 class NavigationTabVisibilityTest {
 
     @Test
+    fun lastUsedStartScreenRestoresEveryPersistedTopLevelDestination() {
+        assertEquals(TopLevelRoute.Home, resolveLastUsedStartTab("HOME"))
+        assertEquals(TopLevelRoute.AnimeLibrary, resolveLastUsedStartTab("ANIME"))
+        assertEquals(TopLevelRoute.MangaLibrary, resolveLastUsedStartTab("MANGA"))
+        assertEquals(TopLevelRoute.Updates, resolveLastUsedStartTab("UPDATES"))
+        assertEquals(TopLevelRoute.History, resolveLastUsedStartTab("HISTORY"))
+        assertEquals(TopLevelRoute.Browse, resolveLastUsedStartTab("BROWSE"))
+        assertEquals(TopLevelRoute.Tracker, resolveLastUsedStartTab("TRACKER"))
+        assertEquals(TopLevelRoute.More, resolveLastUsedStartTab("MORE"))
+    }
+
+    @Test
+    fun invalidOrEmptyLastUsedPreferenceFallsBackToHome() {
+        assertEquals(TopLevelRoute.Home, resolveLastUsedStartTab(""))
+        assertEquals(TopLevelRoute.Home, resolveLastUsedStartTab("REMOVED_TAB"))
+    }
+
+    @Test
     fun configuredVisibleTabIsPreserved() {
         assertEquals(
             TopLevelRoute.MangaLibrary,

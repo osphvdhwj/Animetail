@@ -26,7 +26,8 @@ internal object LocalVideoRecentHistoryPolicy {
         isRecentPage: Boolean,
         isRecentFolder: Boolean,
         isFilesPage: Boolean,
-    ): Boolean = videosEmpty && !isRecentPage && !isRecentFolder && !isFilesPage
+        isPlaylistsPage: Boolean,
+    ): Boolean = videosEmpty && !isRecentPage && !isRecentFolder && !isFilesPage && !isPlaylistsPage
 
     fun parse(encoded: String, limit: Int = DEFAULT_LIMIT): List<Entry> {
         if (limit <= 0) return emptyList()

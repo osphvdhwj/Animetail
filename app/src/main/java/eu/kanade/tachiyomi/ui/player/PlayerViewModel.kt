@@ -121,6 +121,7 @@ import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.PartialSubtitles
 import eu.kanade.tachiyomi.ui.player.utils.PlaybackEarlyEndDetector
 import eu.kanade.tachiyomi.ui.player.utils.ThumbnailPlaybackGuard
+import eu.kanade.tachiyomi.ui.player.utils.ThumbnailTileCache
 import eu.kanade.tachiyomi.ui.player.utils.PlaybackStallDetector
 import eu.kanade.tachiyomi.ui.player.utils.RememberedTrack
 import eu.kanade.tachiyomi.ui.player.utils.SubtitlesForAudio
@@ -433,10 +434,7 @@ class PlayerViewModel(
 
     private val thumbnailInfo = MutableStateFlow<ThumbnailInfo?>(null)
     private val thumbnailPlaybackGuard = ThumbnailPlaybackGuard()
-    private val thumbnailTileCache =
-        object : LinkedHashMap<Int, Bitmap>(4, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Bitmap>?) = size > 3
-        }
+    private val thumbnailTileCache = ThumbnailTileCache<Int, Bitmap>(maxEntries = 3)
     private var thumbnailFetchJob: Job? = null
 
     val duration = MutableStateFlow(0f)
@@ -864,7 +862,7 @@ class PlayerViewModel(
         val video = currentVideo.value ?: return
         val info = thumbInfo.tileInfo.lastOrNull { it.timeMs <= pos * 1000L }
         if (info != null) {
-            val tileBitmap = synchronized(thumbnailTileCache) { thumbnailTileCache[info.imageIndex] }
+            val tileBitmap = thumbnailTileCache.get(info.imageIndex)
             if (tileBitmap != null) {
                 createThumbnail(video, thumbInfo, tileBitmap, info)
             } else {
@@ -883,9 +881,7 @@ class PlayerViewModel(
                         if (bitmap != null) {
                             val cached = thumbnailPlaybackGuard.publishIfCurrent(video) {
                                 if (thumbnailInfo.value === thumbInfo) {
-                                    synchronized(thumbnailTileCache) {
-                                        thumbnailTileCache[info.imageIndex] = bitmap
-                                    }
+                                    thumbnailTileCache.put(info.imageIndex, bitmap)
                                 }
                             }
                             if (cached && thumbnailInfo.value === thumbInfo) {
@@ -914,7 +910,7 @@ class PlayerViewModel(
     private fun clearThumbnailState() {
         thumbnailInfo.value = null
         _thumbnailImage.value = null
-        synchronized(thumbnailTileCache) { thumbnailTileCache.clear() }
+        thumbnailTileCache.clear()
         thumbnailFetchJob?.cancel()
         thumbnailFetchJob = null
         lastThumbnailFetch = 0L
@@ -2741,7 +2737,7 @@ class PlayerViewModel(
                         val bitmap = source.getImageTile(tileUrl)
                         if (bitmap != null) {
                             thumbnailPlaybackGuard.publishIfCurrent(video) {
-                                synchronized(thumbnailTileCache) { thumbnailTileCache[index] = bitmap }
+                                thumbnailTileCache.put(index, bitmap)
                             }
                         }
                     }

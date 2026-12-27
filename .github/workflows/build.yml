@@ -53,7 +53,6 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: >-
           ./gradlew --no-daemon --max-workers=2 --refresh-dependencies
-          -I .github/gradle/flexible-adapter-fallback.init.gradle.kts
           assembleDebug
 
       - name: Prepare APK artifact

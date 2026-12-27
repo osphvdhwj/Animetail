@@ -19,6 +19,7 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven { url = uri(rootDir.resolve("ci/maven")) }
         google()
         mavenCentral()
         maven(url = "https://www.jitpack.io")

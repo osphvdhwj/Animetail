@@ -266,7 +266,10 @@ private fun TrackerDestinationContent(
             screenModel::removeOfflineTrackerEntry,
             modifier,
         )
-        TrackerDestination.DISCOVER -> TrackerProviderDirectory(capabilities, onOpenProvider, modifier)
+        TrackerDestination.DISCOVER -> TrackerDiscoverScreen(
+            screenModel = screenModel,
+            modifier = modifier,
+        )
         TrackerDestination.PROFILE -> TrackerProfileContent(
             profilePage = profilePage,
             onPageSelected = onProfilePageSelected,

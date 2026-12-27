@@ -4,6 +4,8 @@ import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogSupport
 import eu.kanade.tachiyomi.data.discover.tracking.trackerCatalogSupport
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TrackerProviderStateTest {
@@ -98,6 +100,95 @@ class TrackerProviderStateTest {
                 "Unexpected catalogue capability for tracker $trackerId",
             )
         }
+    }
+
+    @Test
+    fun `Trakt catalogue search remains available but add is explicitly unavailable`() {
+        val policy = trackerCatalogUiPolicy(
+            TrackerProviderCapabilities(
+                trackerId = TrackerManager.TRAKT,
+                name = "Trakt",
+                supportsAnime = true,
+                supportsManga = false,
+                importsFullAccountLibrary = false,
+                importsExistingAnimetailLinks = true,
+                supportsQueuedUpdates = true,
+                loggedIn = true,
+                supportsCatalogSearch = true,
+                supportsCatalogAdd = false,
+            ),
+            alreadyLinked = false,
+        )
+
+        assertTrue(policy.showSearch)
+        assertTrue(policy.showAddUnavailable)
+        assertFalse(policy.showConnectAccount)
+        assertFalse(policy.canAdd)
+    }
+
+    @Test
+    fun `catalogue add requires login and an unlinked result`() {
+        val disconnected = trackerCatalogUiPolicy(
+            TrackerProviderCapabilities(
+                trackerId = TrackerManager.MYANIMELIST,
+                name = "MyAnimeList",
+                supportsAnime = true,
+                supportsManga = true,
+                importsFullAccountLibrary = true,
+                importsExistingAnimetailLinks = true,
+                supportsQueuedUpdates = true,
+                loggedIn = false,
+                supportsCatalogSearch = true,
+                supportsCatalogAdd = true,
+            ),
+            alreadyLinked = false,
+        )
+        val alreadyLinked = trackerCatalogUiPolicy(
+            TrackerProviderCapabilities(
+                trackerId = TrackerManager.MYANIMELIST,
+                name = "MyAnimeList",
+                supportsAnime = true,
+                supportsManga = true,
+                importsFullAccountLibrary = true,
+                importsExistingAnimetailLinks = true,
+                supportsQueuedUpdates = true,
+                loggedIn = true,
+                supportsCatalogSearch = true,
+                supportsCatalogAdd = true,
+            ),
+            alreadyLinked = true,
+        )
+
+        assertTrue(disconnected.showSearch)
+        assertTrue(disconnected.showConnectAccount)
+        assertFalse(disconnected.canAdd)
+        assertFalse(alreadyLinked.showConnectAccount)
+        assertFalse(alreadyLinked.canAdd)
+    }
+
+    @Test
+    fun `provider add block reason rejects unsupported and disconnected accounts`() {
+        assertEquals(
+            TrackerCatalogAddBlockReason.UNSUPPORTED,
+            trackerCatalogAddBlockReason(
+                TrackerCatalogSupport(supportsSearch = false, supportsAdd = false),
+                loggedIn = true,
+            ),
+        )
+        assertEquals(
+            TrackerCatalogAddBlockReason.LOGIN_REQUIRED,
+            trackerCatalogAddBlockReason(
+                TrackerCatalogSupport(supportsSearch = true, supportsAdd = true),
+                loggedIn = false,
+            ),
+        )
+        assertEquals(
+            null,
+            trackerCatalogAddBlockReason(
+                TrackerCatalogSupport(supportsSearch = true, supportsAdd = true),
+                loggedIn = true,
+            ),
+        )
     }
 
     @Test

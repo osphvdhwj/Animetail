@@ -1121,5 +1121,6 @@ Same as v0.19.6
 - Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
 
 - MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
+- Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.
 - Anime database startup now checks for missing memo columns and library views before repairing them; schema upgrades still force-refresh view definitions, while normal opens skip redundant ALTER attempts and full view rebuild transactions.
 - Application startup now resolves caches, source/extension managers, image networking and widget managers lazily; widget managers are first constructed in the background startup task instead of eager main-thread field injection.

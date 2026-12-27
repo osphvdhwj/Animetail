@@ -119,8 +119,15 @@ class DiscoverCacheStore(
         prettyPrint = false
     }
 
-    private val cacheDir = File(context.filesDir, "discover_cache").apply {
-        if (!exists()) mkdirs()
+    // Keep construction free of filesystem work: this store can be resolved while Home's
+    // first ViewModel is created on Main. Directory creation belongs to the IO write path.
+    private val cacheDir = File(context.filesDir, "discover_cache")
+
+    private fun writeCacheFile(file: File, content: String) {
+        if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
+            throw java.io.IOException("Unable to create Discover cache directory")
+        }
+        file.writeText(content)
     }
 
     private fun getTrackerFile(tracker: TrackerSource): File {
@@ -174,7 +181,7 @@ class DiscoverCacheStore(
     suspend fun saveTrackerCache(data: TrackerCacheData) = withContext(Dispatchers.IO) {
         try {
             val file = File(cacheDir, "tracker_${data.trackerName.lowercase()}.json")
-            file.writeText(json.encodeToString(data))
+            writeCacheFile(file, json.encodeToString(data))
         } catch (_: Exception) {
             // Ignored
         }
@@ -224,7 +231,7 @@ class DiscoverCacheStore(
                     summary = it.summary,
                 )
             }
-            getAiringFile(key).writeText(json.encodeToString(AiringScheduleCacheData(episodes = cached)))
+            writeCacheFile(getAiringFile(key), json.encodeToString(AiringScheduleCacheData(episodes = cached)))
         } catch (_: Exception) {
             // Ignored
         }
@@ -368,7 +375,7 @@ class DiscoverCacheStore(
                 isReleasing = isReleasing,
                 details = details,
             )
-            file.writeText(json.encodeToString(data))
+            writeCacheFile(file, json.encodeToString(data))
         } catch (_: Exception) {
             // Ignored
         }
@@ -415,7 +422,7 @@ class DiscoverCacheStore(
                 timestamp = System.currentTimeMillis(),
                 items = cachedItems,
             )
-            file.writeText(json.encodeToString(data))
+            writeCacheFile(file, json.encodeToString(data))
         } catch (_: Exception) {
             // Ignored
         }

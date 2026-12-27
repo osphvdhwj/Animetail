@@ -906,12 +906,16 @@ class TrackingScreenModel(
         // before starting it instead of leaving stale network calls running in parallel.
         currentJob?.cancel()
         airingJob?.cancel()
-        val trackingRequest = trackingGeneration.next()
-        val airingRequest = airingGeneration.next()
         refreshJob = viewModelScope.launch {
             _isRefreshing.value = true
             try {
                 cacheStore.preloadAllTrackers(force = true)
+                // A screen request may have started while the cache preload was suspended.
+                // Supersede that request now, after preload, so this full refresh still runs.
+                currentJob?.cancel()
+                airingJob?.cancel()
+                val trackingRequest = trackingGeneration.next()
+                val airingRequest = airingGeneration.next()
                 coroutineScope {
                     launch {
                         refreshTracking(

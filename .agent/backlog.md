@@ -341,7 +341,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 218. Re-audited decoder cycle order/wrap, TopRight badge visibility and tap/long-press, PlayerControls wiring, MPV hwdec writes and hwdec-current observer refresh. Migrated DecoderCycleTest from JUnit4 to JUnit Jupiter. Static assertions 14/14: .agent/player-decoder-static-proxy.md. Gradle/JUnit/MPV/device verification not run; runtime item 259.
 
-- [ ] 219. Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled states on Anime and Manga detail screens; verify only the date text disappears while progress, scanlator, selection, and download indicators remain. Static source proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim UI runtime verification until executed.
+- [x] 219. Re-audited Anime/Manga timestamp visibility: both preferences default visible and are exposed in Appearance; Anime list/grid and Manga chapter paths pass null dates when disabled; progress and scanlator remain independently rendered. Static assertions 8/8: .agent/timestamp-visibility-static-proxy.md. Compose screenshots/device rendering not run; runtime item 260.
 
 - [ ] 220. Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on a Gradle runner; verify replay after partial migration, existing destination values, wrong types, and migration metadata idempotence. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime test verification until executed.
 
@@ -423,3 +423,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 259. [ ] Run DecoderCycleTest on Gradle and verify the decoder badge on a supported device: cycle Auto Copy → Auto → SW → HW → HW+, confirm MPV accepts each hwdec value, hwdec-current updates the displayed mode, and long-press still opens More. Static proxy: .agent/player-decoder-static-proxy.md. Do not claim runtime/device verification until executed.
+
+
+260. [ ] Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled on Anime and Manga screens. Verify only date text disappears while progress, scanlator, selection, download indicators, accessibility semantics, list/grid and collection layouts remain correct. Static proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim Compose/device visual verification until executed.

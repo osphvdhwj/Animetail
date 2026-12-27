@@ -1,15 +1,15 @@
 # Resume checkpoint
 
-Active item: - [ ] 219. Run Compose/UI screenshot tests for showEpisodeTimestamps and showChapterTimestamps enabled/disabled states on Anime and Manga detail screens; verify only the date text disappears while progress, scanlator, selection, and download indicators remain. Static source proxy: .agent/timestamp-visibility-static-proxy.md. Do not claim UI runtime verification until executed.
+Active item: - [ ] 220. Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on a Gradle runner; verify replay after partial migration, existing destination values, wrong types, and migration metadata idempotence. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime test verification until executed.
 
 Files in flight:
-- app/src/main/java/eu/kanade/presentation/entries/anime/AnimeScreen.kt
-- app/src/main/java/eu/kanade/presentation/entries/anime/components/AnimeEpisodeListItem.kt
-- app/src/main/java/eu/kanade/presentation/entries/manga/MangaScreen.kt
-- app/src/main/java/eu/kanade/presentation/entries/manga/components/MangaChapterListItem.kt
-- app/src/main/java/eu/kanade/domain/ui/UiPreferences.kt
-- app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
-- .agent/timestamp-visibility-static-proxy.md
+- app/src/main/java/mihon/core/migration/migrations/MigrationUtils.kt
+- app/src/main/java/mihon/core/migration/migrations/HorizontalSwipeGestureMigration.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/preferences/PrivatePreferenceMigration.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/preferences/NoAppStateMigration.kt
+- app/src/test/java/mihon/core/migration/migrations/MigrationUtilsTest.kt
+- app/src/test/java/mihon/core/migration/migrations/HorizontalSwipeGestureMigrationTest.kt
+- .agent/preference-migration-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -41,9 +41,10 @@ Last passing checks:
 - Item 256: MediaStore multi-select now uses the same ClipData/read-grant helper as SAF tree sharing, preserving chooser title and failure feedback.
 - Item 218: decoder enum order/wrap, badge UI, PlayerControls wiring, MPV hwdec writes and hwdec-current observer re-audited; DecoderCycleTest migrated to JUnit Jupiter. Static assertions 14/14; evidence .agent/player-decoder-static-proxy.md. Gradle/JUnit/MPV/device checks not run; runtime item 259.
 - Item 258: DecoderCycleTest now uses JUnit Jupiter; static import/source audit 14/14.
+- Item 219: Anime/Manga timestamp visibility re-audited; preferences default visible, are exposed in Appearance, and only date text is conditional. Static assertions 8/8; evidence .agent/timestamp-visibility-static-proxy.md. Compose screenshot/device tests not run; runtime item 260.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-782b6e8fea390db1cd75fd398e614f55abca9fda.md covers the focused decoder quick-cycle scope at code HEAD 782b6e8fea390db1cd75fd398e614f55abca9fda; it is partial and other changed paths remain outside scope.
+- Latest audit .agent/audit-b024de9cad377e0e406d8237ec40cc6d978ba6f7.md covers the focused Anime/Manga timestamp visibility scope at code HEAD b024de9cad377e0e406d8237ec40cc6d978ba6f7; it is partial and other changed paths remain outside scope.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:
-- Fetch AnimeScreen, AnimeEpisodeListItem, MangaScreen, MangaChapterListItem, UiPreferences, SettingsAppearanceScreen, and .agent/timestamp-visibility-static-proxy.md. Trace default-visible preferences, switch persistence, list/grid/collection item date propagation, and ensure only date text is conditional while progress/scanlator/selection/download indicators remain unconditional; run static assertions and do not retry Compose/Gradle without a runner.
+- Fetch MigrationUtils, HorizontalSwipeGestureMigration, PrivatePreferenceMigration, NoAppStateMigration, MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and .agent/preference-migration-static-proxy.md. Trace deterministic destination collision handling, identity mappings, wrong-type Set preservation, partial replay, source removal ordering and migration metadata idempotence; run static source assertions and do not retry Gradle/JUnit without a runner.

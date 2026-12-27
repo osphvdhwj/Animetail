@@ -4,6 +4,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.PreferenceStore
 import org.junit.jupiter.api.Test
 
 class SourceBrowsePolicyTest {
@@ -180,3 +187,123 @@ class SourceBrowsePolicyTest {
         assertFalse(matchesBrowseSourceSearch("drama", "Manga", "en", "English"))
     }
 }
+
+
+    @Test
+    fun `source sort default and selected value survive SourcePreferences recreation`() {
+        val store = PersistentFakePreferenceStore()
+        val first = SourcePreferences(store)
+
+        assertEquals(SourcePreferences.BrowseSourceSort.NAME, first.browseSourceSort.get())
+        assertFalse(first.browseSourceSort.isSet())
+        first.browseSourceSort.set(SourcePreferences.BrowseSourceSort.PINNED_FIRST)
+
+        val recreated = SourcePreferences(store)
+        assertEquals(SourcePreferences.BrowseSourceSort.PINNED_FIRST, recreated.browseSourceSort.get())
+        assertEquals("pref_browse_source_sort", recreated.browseSourceSort.key())
+    }
+
+    @Test
+    fun `collapsed section set persists add remove and media scoped keys`() {
+        val store = PersistentFakePreferenceStore()
+        val first = SourcePreferences(store)
+        val keys = setOf(
+            browseSourceSectionKey(BrowseSourceKind.ANIME, "en"),
+            browseSourceSectionKey(BrowseSourceKind.ANIME, "Drama", isCategory = true),
+            browseSourceSectionKey(BrowseSourceKind.MANGA, "en"),
+            browseSourceSectionKey(BrowseSourceKind.ANIME, "last_used"),
+            browseSourceSectionKey(BrowseSourceKind.MANGA, "last_used"),
+            browseSourceSectionKey(BrowseSourceKind.ANIME, "pinned"),
+            browseSourceSectionKey(BrowseSourceKind.MANGA, "pinned"),
+        )
+
+        assertTrue(first.browseSourceCollapsedSections.get().isEmpty())
+        first.browseSourceCollapsedSections.set(keys)
+        val recreated = SourcePreferences(store)
+        assertEquals(keys, recreated.browseSourceCollapsedSections.get())
+        assertEquals("pref_browse_source_collapsed_sections", recreated.browseSourceCollapsedSections.key())
+
+        val categoryKey = browseSourceSectionKey(BrowseSourceKind.ANIME, "Drama", isCategory = true)
+        recreated.browseSourceCollapsedSections.set(
+            toggleCollapsedSourceSection(recreated.browseSourceCollapsedSections.get(), categoryKey),
+        )
+        val afterExpand = SourcePreferences(store).browseSourceCollapsedSections.get()
+        assertEquals(keys - categoryKey, afterExpand)
+
+        val mangaPinned = browseSourceSectionKey(BrowseSourceKind.MANGA, "pinned")
+        val afterToggle = toggleCollapsedSourceSection(afterExpand, mangaPinned)
+        SourcePreferences(store).browseSourceCollapsedSections.set(afterToggle)
+        val persisted = SourcePreferences(store).browseSourceCollapsedSections.get()
+        assertFalse(mangaPinned in persisted)
+        assertTrue(browseSourceSectionKey(BrowseSourceKind.ANIME, "pinned") in persisted)
+        assertTrue(browseSourceSectionKey(BrowseSourceKind.ANIME, "last_used") in persisted)
+        assertTrue(browseSourceSectionKey(BrowseSourceKind.MANGA, "last_used") in persisted)
+    }
+
+    private class PersistentFakePreferenceStore : PreferenceStore {
+        private val values = mutableMapOf<String, Any>()
+
+        override fun getString(key: String, defaultValue: String) = pref(key, defaultValue)
+        override fun getLong(key: String, defaultValue: Long) = pref(key, defaultValue)
+        override fun getInt(key: String, defaultValue: Int) = pref(key, defaultValue)
+        override fun getFloat(key: String, defaultValue: Float) = pref(key, defaultValue)
+        override fun getBoolean(key: String, defaultValue: Boolean) = pref(key, defaultValue)
+
+        override fun getStringSet(key: String, defaultValue: Set<String>): Preference<Set<String>> =
+            pref(key, defaultValue.toSet(), read = { (it as? Set<*>)?.filterIsInstance<String>()?.toSet() })
+
+        override fun <T> getObject(
+            key: String,
+            defaultValue: T,
+            serializer: (T) -> String,
+            deserializer: (String) -> T,
+        ): Preference<T> = pref(
+            key,
+            defaultValue,
+            read = { (it as? String)?.let(deserializer) },
+            write = { serializer(it) },
+        )
+
+        override fun <T> getObjectFromInt(
+            key: String,
+            defaultValue: T,
+            serializer: (T) -> Int,
+            deserializer: (Int) -> T,
+        ): Preference<T> = pref(
+            key,
+            defaultValue,
+            read = { (it as? Int)?.let(deserializer) },
+            write = { serializer(it) },
+        )
+
+        override fun <T> getObjectSetFromStringSet(
+            key: String,
+            defaultValue: Set<T>,
+            serializer: (T) -> String,
+            deserializer: (String) -> T?,
+        ): Preference<Set<T>> = pref(
+            key,
+            defaultValue,
+            read = { raw -> (raw as? Set<*>)?.filterIsInstance<String>()?.mapNotNull(deserializer)?.toSet() },
+            write = { set -> set.map(serializer).toSet() },
+        )
+
+        override fun getAll(): Map<String, *> = values.toMap()
+
+        private fun <T> pref(
+            key: String,
+            defaultValue: T,
+            read: (Any?) -> T? = { it as? T },
+            write: (T) -> Any = { it as Any },
+        ): Preference<T> = object : Preference<T> {
+            override fun key() = key
+            override fun get(): T = read(values[key]) ?: defaultValue
+            override fun set(value: T) { values[key] = write(value) }
+            override fun isSet() = key in values
+            override fun delete() { values.remove(key) }
+            override fun defaultValue() = defaultValue
+            override fun changes(): Flow<T> = flow { emit(get()) }
+            override fun stateIn(scope: CoroutineScope) =
+                changes().stateIn(scope, SharingStarted.Eagerly, get())
+        }
+    }

@@ -129,6 +129,7 @@ import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.FileLogcatLogger
 import eu.kanade.tachiyomi.util.system.WebViewUtil
+import eu.kanade.tachiyomi.util.system.traceSection
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
@@ -312,7 +313,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @SuppressLint("LaunchActivityFromNotification")
     @Suppress("LongMethod")
-    override fun onCreate() {
+    override fun onCreate() = traceSection("Animetail.App.onCreate") {
         super<Application>.onCreate()
 
         // The Android application is Rust-first: fail immediately rather than silently
@@ -427,7 +428,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 },
             )
         }
-    }
 
     private fun setupInjekt(graph: AppGraph) {
         Injekt.addSingleton<Application>(this)

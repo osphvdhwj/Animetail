@@ -1213,6 +1213,7 @@ class TrackingScreenModel(
 
     private var airingTrackedIdsLoaded = false
     private var airingTrackedIdsJob: Job? = null
+    private var airingTrackedIdsGeneration = 0L
 
     /**
      * Loads the AniList remote IDs used by the Airing schedule's "My library" filter.
@@ -1220,23 +1221,31 @@ class TrackingScreenModel(
      */
     fun loadAiringTrackedIds() {
         if (airingTrackedIdsLoaded || airingTrackedIdsJob?.isActive == true) return
-        airingTrackedIdsJob = viewModelScope.launch {
+        val generation = ++airingTrackedIdsGeneration
+        val job = viewModelScope.launch {
             try {
                 val trackedIds = getAnimeTracks.await()
                     .asSequence()
                     .filter { it.trackerId == TrackerSource.ANILIST.id }
                     .map { it.remoteId }
                     .toSet()
-                _airingTrackedIds.value = trackedIds
-                airingTrackedIdsLoaded = true
+                if (airingTrackedIdsGeneration == generation) {
+                    _airingTrackedIds.value = trackedIds
+                    airingTrackedIdsLoaded = true
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 // Keep the one-shot guard open so a later screen request can retry.
-                airingTrackedIdsLoaded = false
+                if (airingTrackedIdsGeneration == generation) {
+                    airingTrackedIdsLoaded = false
+                }
             } finally {
-                airingTrackedIdsJob = null
+                if (airingTrackedIdsGeneration == generation) {
+                    airingTrackedIdsJob = null
+                }
             }
         }
+        airingTrackedIdsJob = job
     }
 
     /**

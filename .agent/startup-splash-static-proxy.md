@@ -55,3 +55,26 @@ Static source proxy: 7/7:
 - AndroidPreferenceStore wraps SharedPreferences and exposes lazy Preference wrappers; this path does not enumerate all preference keys.
 
 No StrictMode trace, cold-start timing, OEM-specific context recreation, or emulator/device launch test was run. The tablet-context helper implementation was not located in the current repository tree, so no claims are made about its internal work beyond its call contract. 
+
+
+## Item 289 — database startup and migration sequencing
+
+Inspected MainActivity's app/database migration gate, DatabaseRepositoryImpl, and both database drivers in DatabaseBindings.
+
+Findings:
+- The main Manga database's migration state is not toggled by DatabaseRepositoryImpl.awaitOpen; it is reported by the driver's `onConfigure` callback from `PRAGMA user_version` and cleared by `onOpen`. A tentative repository-level "always migrating while opening" implementation was rejected and reverted because it would show the migration screen on every cold open, including databases requiring no migration.
+- MainActivity now starts `awaitOpen()` with `CoroutineStart.UNDISPATCHED` before Compose content setup. This begins the lazy driver open before the first UI frame while preserving the driver's accurate schema-version signal.
+- The Anime database had a concrete repeated startup cost: `onOpen` always attempted two ALTER TABLE statements (throwing/catching duplicate-column errors on already-migrated databases) and always dropped/recreated both library views in a transaction. The schema callback at version 143 already force-refreshes view definitions.
+- `ensureAnimeMemoColumnsAndViews` now checks `pragma_table_info` before ALTER, retains SQLException handling for simultaneous processes racing to add the same column, and checks sqlite_master for missing views. Normal opens skip the rebuild when columns and both views already exist; schema migration forces the view refresh. Missing columns/views still trigger repair, with view recreation serialized in one transaction.
+- Added DatabaseBindingsTest for no-op, force, column-change and missing-view policy.
+
+Static source proxy: 12/12:
+- Main database schema-version callback remains the source of truth for isMigrating.
+- MainActivity starts lazy DB open before Compose setup.
+- Anime schema migration callback force-refreshes view definitions.
+- Normal open checks columns/views and skips redundant DDL when complete.
+- Concurrent duplicate-column races remain caught.
+- Missing view/column and schema migration still repair the database transactionally.
+- Unit tests cover all four recreation policy branches.
+
+No Gradle/JUnit, SQLite instrumentation, multi-process race, cold-start benchmark or Android device verification was run. No claim of runtime DB migration verification. Item 291 tracks startup Macrobenchmark.

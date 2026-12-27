@@ -48,6 +48,35 @@ class LocalTrackingStoreAtomicFileTest {
     }
 
     @Test
+    fun `provider imports merge unique cross service title matches without losing local progress`() = withStoreContext { context, _ ->
+        runBlocking {
+            val store = LocalTrackingStore(context)
+            val incoming = (1L..3L).map { trackerId ->
+                LocalTrackerEntry(
+                    id = "",
+                    mediaType = "ANIME",
+                    title = "Shared title",
+                    progress = trackerId.toDouble(),
+                    providers = listOf(
+                        ProviderTrackingState(
+                            trackerId = trackerId,
+                            providerName = "Provider $trackerId",
+                            remoteId = trackerId * 100L,
+                            progress = trackerId.toDouble(),
+                        ),
+                    ),
+                )
+            }
+
+            val snapshot = store.mergeProviderEntries(incoming)
+
+            assertEquals(1, snapshot.entries.size)
+            assertEquals(1.0, snapshot.entries.single().progress, 0.0)
+            assertEquals(setOf(1L, 2L, 3L), snapshot.entries.single().providers.map { it.trackerId }.toSet())
+        }
+    }
+
+    @Test
     fun `local store writes a snapshot that a separate instance can read`() = withStoreContext { context, _ ->
         runBlocking {
             val writer = LocalTrackingStore(context)

@@ -1122,6 +1122,7 @@ Same as v0.19.6
 
 - MainActivity no longer eagerly injects all caches, extension managers and interactors at launch; dependencies resolve from AppGraph on first use while the database open check remains before Compose content.
 - Manga and Anime startup widget subscriptions now query update data on IO and switch to Main only for Glance widget updates, avoiding database query work on the UI thread.
+- Anime and Manga update widgets now refresh independently; a failure in one Glance layout no longer prevents its sibling layout from updating.
 - MPV configuration copying now marks the session complete only after all files are copied successfully; failures are logged and remain retryable without cancelling the long-lived copy scope.
 - Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
 - MPV configuration copies now serialize scheduling across concurrent Activity/settings callers, preventing overlapping forced and automatic copies; failed or cancelled copies remain eligible for retry.

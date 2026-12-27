@@ -2,6 +2,7 @@ package tachiyomi.data
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Trace
 import android.database.SQLException
 import androidx.core.content.getSystemService
 import androidx.sqlite.SQLiteConnection
@@ -64,11 +65,21 @@ object DatabaseBindings {
             ),
             // Runs before the driver compares the schema version, and onOpen once the schema is ready
             onConfigure = {
-                val version = executePragmaQuery("user_version", { QueryResult.Value(it.apply { next() }.getLong(0)) })
-                databaseRepository.isMigrating.value = version in 1..<Database.Schema.version
+                Trace.beginSection("Animetail.Database.onConfigure")
+                try {
+                    val version = executePragmaQuery("user_version", { QueryResult.Value(it.apply { next() }.getLong(0)) })
+                    databaseRepository.isMigrating.value = version in 1..<Database.Schema.version
+                } finally {
+                    Trace.endSection()
+                }
             },
             onOpen = {
-                databaseRepository.isMigrating.value = false
+                Trace.beginSection("Animetail.Database.onOpen")
+                try {
+                    databaseRepository.isMigrating.value = false
+                } finally {
+                    Trace.endSection()
+                }
             },
         )
     }
@@ -115,11 +126,21 @@ object DatabaseBindings {
                 concurrencyModel = MultipleReadersSingleWriter(isWal = true, walCount = if (isLowRam) 1 else 4),
             ),
             onOpen = {
-                ensureAnimeMemoColumnsAndViews()
+                Trace.beginSection("Animetail.AnimeDatabase.onOpen")
+                try {
+                    ensureAnimeMemoColumnsAndViews()
+                } finally {
+                    Trace.endSection()
+                }
             },
             migrationCallbacks = arrayOf(
                 AndroidxSqliteAfterVersion(143) {
-                    it.ensureAnimeMemoColumnsAndViews(forceRecreateViews = true)
+                    Trace.beginSection("Animetail.AnimeDatabase.migration143")
+                    try {
+                        it.ensureAnimeMemoColumnsAndViews(forceRecreateViews = true)
+                    } finally {
+                        Trace.endSection()
+                    }
                 },
             ),
         )

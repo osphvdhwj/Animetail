@@ -22,6 +22,14 @@ class MovePlayerPreferencesMigrationTest {
     }
 
     @Test
+    fun `tracking queue conversion rejects negative and non-finite positions`() {
+        assertNull(migratedTrackingQueuePosition("anime-id:-1.0"))
+        assertNull(migratedTrackingQueuePosition("anime-id:NaN"))
+        assertNull(migratedTrackingQueuePosition("anime-id:Infinity"))
+        assertNull(migratedTrackingQueuePosition("anime-id:-Infinity"))
+    }
+
+    @Test
     fun `tracking queue conversion skips malformed and already converted values`() {
         assertNull(migratedTrackingQueuePosition("anime-id"))
         assertNull(migratedTrackingQueuePosition("anime-id:not-a-number"))

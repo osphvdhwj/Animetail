@@ -61,5 +61,5 @@ internal fun legacyPlayerPreferenceInteger(value: Any?): Int? = when (value) {
 
 internal fun migratedTrackingQueuePosition(value: Any?): Float? {
     if (value !is String) return null
-    return value.split(':').getOrNull(1)?.toFloatOrNull()
+    return value.split(':').getOrNull(1)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f }
 }

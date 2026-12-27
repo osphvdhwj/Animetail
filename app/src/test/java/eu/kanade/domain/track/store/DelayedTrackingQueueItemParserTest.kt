@@ -46,6 +46,9 @@ class DelayedTrackingQueueItemParserTest {
                     "3" to Float.POSITIVE_INFINITY,
                     "4" to "-2.0",
                     "5" to "NaN",
+                    "6" to Double.NaN,
+                    "7" to Double.POSITIVE_INFINITY,
+                    "8" to -0.5,
                 ),
             ),
         )

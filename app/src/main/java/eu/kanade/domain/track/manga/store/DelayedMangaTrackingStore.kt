@@ -20,11 +20,12 @@ class DelayedMangaTrackingStore(context: Context) {
     private val preferences = context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
 
     fun addManga(trackId: Long, lastChapterRead: Double) {
+        val position = parseDelayedTrackingPosition(lastChapterRead) ?: return
         val previousLastChapterRead = parseDelayedTrackingPosition(preferences.all[trackId.toString()]) ?: 0f
-        if (lastChapterRead > previousLastChapterRead) {
-            logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $lastChapterRead" }
+        if (position > previousLastChapterRead) {
+            logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $position" }
             preferences.edit {
-                putFloat(trackId.toString(), lastChapterRead.toFloat())
+                putFloat(trackId.toString(), position)
             }
         }
     }

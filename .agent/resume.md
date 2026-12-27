@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 337. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 338. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -30,3 +30,4 @@ Current scope limitation: previous audit artifact `.agent/audit-b3ea1a59c441e475
 
 - `e5d8bbce33cb3c106409936ceb89a65264f06524`: Home airing-cache reads now reject stale completions with a dedicated generation; refresh waits for the current replacement AniList/TMDB and airing jobs and rechecks after its minimum spinner delay, so provider-setting changes cannot prematurely clear the refresh indicator. Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
 - `34ed03174e0565262c25967390d241ff2777c27e`: Discover's initial tracker and airing cache loads now carry request generations. Late initial cache reads cannot overwrite a newer tracker selection or airing request, and stale initial misses cannot launch fallback loads. Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.
+- `8eeb7130bc2b7f026d79c4c86829a36109a3f3f7` and `7de8ca5edde62bc0b03c4f7a9516e2985f0e96b2`: linked Anime/Manga tracker score/status normalization and catalogue Manga score mapping now use the cancellation-aware detail helper instead of `runCatching`; ordinary adapter failures retain their fallback behavior, but cancellation is propagated. `f303cccfe6ff71119e8299823ac9af22d4bebca2` adds focused helper tests. Static source checks passed; no Gradle/JUnit/build/CI/runtime verification was run.

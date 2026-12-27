@@ -386,12 +386,10 @@ class MangaDownloader(
             job.invokeOnCompletion { cause ->
                 downloadJobs.remove(download, job)
                 if (
-                    shouldRestorePausedDownloadToQueue(
-                        isPaused = download.isPaused,
-                        isDownloaded = download.status == MangaDownload.State.DOWNLOADED,
-                        isFailed = download.status == MangaDownload.State.ERROR,
-                        wasCancelled = cause is CancellationException,
-                    )
+                    download.isPaused &&
+                    download.status != MangaDownload.State.DOWNLOADED &&
+                    download.status != MangaDownload.State.ERROR &&
+                    cause is CancellationException
                 ) {
                     download.status = MangaDownload.State.QUEUE
                 }
@@ -743,7 +741,7 @@ class MangaDownloader(
         }
             // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
             .retryWhen { _, attempt ->
-                if (attempt < preferences.downloadRetryCount.get().coerceIn(0, 5).toLong()) {
+                if (attempt < downloadPreferences.downloadRetryCount.get().coerceIn(0, 5).toLong()) {
                     delay((2L shl attempt.toInt()).seconds)
                     true
                 } else {

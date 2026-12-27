@@ -27,7 +27,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `anime store replaces malformed prior progress with valid progress`() {
         val preferences = FakeSharedPreferences(mapOf("42" to "malformed"))
-        val store = DelayedAnimeTrackingStore(contextFor(mangaPreferences = preferences))
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
 
         store.addAnime(trackId = 42L, lastEpisodeSeen = 2.5)
 
@@ -37,7 +37,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `anime store never regresses valid queued progress`() {
         val preferences = FakeSharedPreferences(mapOf("42" to 4f))
-        val store = DelayedAnimeTrackingStore(contextFor(preferences))
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
 
         store.addAnime(trackId = 42L, lastEpisodeSeen = 3.0)
 
@@ -54,7 +54,7 @@ class DelayedTrackingStoreTest {
                 "9" to 3.5f,
             ),
         )
-        val store = DelayedAnimeTrackingStore(contextFor(preferences))
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
 
         assertEquals(
             listOf(
@@ -68,7 +68,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `manga store rejects invalid incoming positions before writing`() {
         val preferences = FakeSharedPreferences()
-        val store = DelayedMangaTrackingStore(contextFor(preferences))
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
 
         listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -1.0).forEach {
             store.addManga(trackId = 42L, lastChapterRead = it)
@@ -80,7 +80,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `manga store replaces malformed prior progress with valid progress`() {
         val preferences = FakeSharedPreferences(mapOf("42" to "malformed"))
-        val store = DelayedMangaTrackingStore(contextFor(preferences))
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
 
         store.addManga(trackId = 42L, lastChapterRead = 2.5)
 
@@ -90,7 +90,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `manga store never regresses valid queued progress`() {
         val preferences = FakeSharedPreferences(mapOf("42" to 4f))
-        val store = DelayedMangaTrackingStore(contextFor(preferences))
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
 
         store.addManga(trackId = 42L, lastChapterRead = 3.0)
 
@@ -107,7 +107,7 @@ class DelayedTrackingStoreTest {
                 "9" to 3.5f,
             ),
         )
-        val store = DelayedMangaTrackingStore(contextFor(preferences))
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
 
         assertEquals(
             listOf(

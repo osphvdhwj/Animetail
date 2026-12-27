@@ -6,11 +6,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
 import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastState
 import mihon.app.di.appGraph
@@ -32,11 +35,16 @@ fun rememberConnectedCast(): ConnectedCast {
 @Composable
 private fun rememberGoogleCastConnected(context: Context): Boolean {
     // Cast needs Google Play services, which some devices lack.
-    val sessionManager = remember { runCatching { CastContext.getSharedInstance(context).sessionManager }.getOrNull() }
-        ?: return false
-    var connected by remember { mutableStateOf(sessionManager.currentCastSession?.isConnected == true) }
+    val sessionManager by produceState<SessionManager?>(initialValue = null, context) {
+        // Google Play Services and CastContext initialization can be synchronous. Do not put it
+        // ahead of the Home screen's first content frame.
+        withFrameNanos { }
+        value = runCatching { CastContext.getSharedInstance(context).sessionManager }.getOrNull()
+    }
+    val manager = sessionManager ?: return false
+    var connected by remember(manager) { mutableStateOf(manager.currentCastSession?.isConnected == true) }
 
-    DisposableEffect(sessionManager) {
+    DisposableEffect(manager) {
         val listener = object : SessionManagerListener<CastSession> {
             override fun onSessionStarted(session: CastSession, sessionId: String) {
                 connected = true
@@ -45,7 +53,7 @@ private fun rememberGoogleCastConnected(context: Context): Boolean {
                 connected = true
             }
             override fun onSessionEnded(session: CastSession, error: Int) {
-                connected = sessionManager.currentCastSession?.let { it !== session && it.isConnected } == true
+                connected = manager.currentCastSession?.let { it !== session && it.isConnected } == true
             }
             override fun onSessionSuspended(session: CastSession, reason: Int) {
                 connected = false
@@ -56,9 +64,9 @@ private fun rememberGoogleCastConnected(context: Context): Boolean {
             override fun onSessionResuming(session: CastSession, sessionId: String) = Unit
             override fun onSessionResumeFailed(session: CastSession, error: Int) = Unit
         }
-        sessionManager.addSessionManagerListener(listener, CastSession::class.java)
-        connected = sessionManager.currentCastSession?.isConnected == true
-        onDispose { sessionManager.removeSessionManagerListener(listener, CastSession::class.java) }
+        manager.addSessionManagerListener(listener, CastSession::class.java)
+        connected = manager.currentCastSession?.isConnected == true
+        onDispose { manager.removeSessionManagerListener(listener, CastSession::class.java) }
     }
     return connected
 }

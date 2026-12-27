@@ -40,6 +40,7 @@ class MpvConfig(
     @Volatile
     private var copiedThisSession = false
 
+    @Synchronized
     fun copyFiles(force: Boolean = false) {
         if (shouldSkipMpvConfigCopy(force, copiedThisSession, copyJob?.isActive == true)) return
         copiedThisSession = false

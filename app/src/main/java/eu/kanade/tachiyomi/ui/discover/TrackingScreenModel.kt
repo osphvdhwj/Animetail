@@ -902,11 +902,16 @@ class TrackingScreenModel(
     fun forceRefreshAllTrackers() {
         val generation = refreshGeneration.next()
         refreshJob?.cancel()
+        // The full refresh owns fresh feed/schedule requests. Stop the screen-entry jobs
+        // before starting it instead of leaving stale network calls running in parallel.
+        currentJob?.cancel()
+        airingJob?.cancel()
+        val trackingRequest = trackingGeneration.next()
+        val airingRequest = airingGeneration.next()
         refreshJob = viewModelScope.launch {
             _isRefreshing.value = true
             try {
                 cacheStore.preloadAllTrackers(force = true)
-                val trackingRequest = trackingGeneration.next()
                 coroutineScope {
                     launch {
                         refreshTracking(
@@ -915,7 +920,12 @@ class TrackingScreenModel(
                             generation = trackingRequest,
                         )
                     }
-                    launch { refreshAiringSchedule(forceRefresh = true) }
+                    launch {
+                        refreshAiringSchedule(
+                            forceRefresh = true,
+                            generation = airingRequest,
+                        )
+                    }
                 }
             } finally {
                 if (refreshGeneration.isCurrent(generation)) {

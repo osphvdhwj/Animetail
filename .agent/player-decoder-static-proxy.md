@@ -27,3 +27,10 @@ TopRightPlayerControls originally defaulted decoderTitle to null and onDecoderCl
 
 ## Limitations
 DecoderCycleTest was added but not run; MPV property acceptance, actual hardware-decoder selection, and device playback were not verified. Runtime/device verification is tracked in backlog item 218.
+
+
+## Current session re-audit (2026-12-27)
+
+14/14 assertions passed for enum order/wrap, badge visibility, tap and long-press actions, PlayerControls collection/wiring, MPV hwdec writes, hwdec-current refresh, preferences, changelog and JUnit Jupiter test imports. DecoderCycleTest has been migrated from JUnit4 to the configured JUnit Jupiter runtime; no org.junit.Test/Assert imports remain.
+
+Gradle/JUnit and actual MPV/device playback were not run. Runtime verification remains backlog item 259.

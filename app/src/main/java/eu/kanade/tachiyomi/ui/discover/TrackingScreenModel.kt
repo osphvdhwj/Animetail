@@ -1065,6 +1065,7 @@ class TrackingScreenModel(
     val profileState: StateFlow<ProfileState> = _profileState.asStateFlow()
 
     private var profileJob: Job? = null
+    private val profileGeneration = TrackingRequestGeneration()
 
     /**
      * Loads the logged-in AniList user's profile stats (streak-adjacent counts,
@@ -1072,24 +1073,35 @@ class TrackingScreenModel(
      * when AniList isn't authenticated.
      */
     fun loadProfileStats() {
+        val generation = profileGeneration.next()
         profileJob?.cancel()
         profileJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!aniList.isLoggedIn) {
-                _profileState.value = ProfileState.NotLoggedIn
+                if (profileGeneration.isCurrent(generation)) {
+                    _profileState.value = ProfileState.NotLoggedIn
+                }
                 return@launch
             }
-            _profileState.value = ProfileState.Loading
+            if (profileGeneration.isCurrent(generation)) {
+                _profileState.value = ProfileState.Loading
+            }
             try {
                 val stats = aniList.api.getUserProfileStats()
                     .getOrElseRethrowingCancellation { e ->
-                        _profileState.value = ProfileState.Error(e.message ?: "Failed to load profile")
+                        if (profileGeneration.isCurrent(generation)) {
+                            _profileState.value = ProfileState.Error(e.message ?: "Failed to load profile")
+                        }
                         return@launch
                     }
-                _profileState.value = ProfileState.Success(stats)
+                if (profileGeneration.isCurrent(generation)) {
+                    _profileState.value = ProfileState.Success(stats)
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                _profileState.value = ProfileState.Error("Failed to load profile")
+                if (profileGeneration.isCurrent(generation)) {
+                    _profileState.value = ProfileState.Error("Failed to load profile")
+                }
             }
         }
     }
@@ -1119,6 +1131,7 @@ class TrackingScreenModel(
     private val userListCache = mutableMapOf<String, List<DailyALUserListEntry>>()
 
     private var userListJob: Job? = null
+    private val userListGeneration = TrackingRequestGeneration()
 
     /**
      * Loads the user's anime or manga list for a status (CURRENT / PLANNING /
@@ -1126,12 +1139,15 @@ class TrackingScreenModel(
      */
     fun loadUserList(status: String, isManga: Boolean = false, forceRefresh: Boolean = false) {
         val cacheKey = userListCacheKey(status, isManga)
+        val generation = userListGeneration.next()
         userListJob?.cancel()
         userListJob = viewModelScope.launch {
             val aniList = trackerManager.aniList
             if (!forceRefresh) {
                 userListCache[cacheKey]?.let {
-                    _userListState.value = UserListState.Success(status, it)
+                    if (userListGeneration.isCurrent(generation)) {
+                        _userListState.value = UserListState.Success(status, it)
+                    }
                     return@launch
                 }
                 val localSnapshot = trackerLibrary.snapshot()
@@ -1140,12 +1156,14 @@ class TrackingScreenModel(
                     .filter { it.mediaType == mediaType }
                     .mapNotNull { it.toAniListUserListEntry() }
                     .filter { it.status == status }
+                if (!userListGeneration.isCurrent(generation)) return@launch
                 if (cachedEntries.isNotEmpty()) {
                     userListCache[cacheKey] = cachedEntries
                     _userListState.value = UserListState.Success(status, cachedEntries)
                     return@launch
                 }
             }
+            if (!userListGeneration.isCurrent(generation)) return@launch
             if (!aniList.isLoggedIn) {
                 _userListState.value = UserListState.NotLoggedIn
                 return@launch
@@ -1159,16 +1177,23 @@ class TrackingScreenModel(
                 }
                 val entries = result
                     .getOrElseRethrowingCancellation { e ->
-                        _userListState.value = UserListState.Error(e.message ?: "Failed to load list")
+                        if (userListGeneration.isCurrent(generation)) {
+                            _userListState.value = UserListState.Error(e.message ?: "Failed to load list")
+                        }
                         return@launch
                     }
+                if (!userListGeneration.isCurrent(generation)) return@launch
                 userListCache[cacheKey] = entries
                 trackerLibrary.store.mergeProviderEntries(entries.map { it.toLocalTrackerEntry() })
                 trackerLibrary.snapshot()
-                _userListState.value = UserListState.Success(status, entries)
+                if (userListGeneration.isCurrent(generation)) {
+                    _userListState.value = UserListState.Success(status, entries)
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                _userListState.value = UserListState.Error("Failed to load list")
+                if (userListGeneration.isCurrent(generation)) {
+                    _userListState.value = UserListState.Error("Failed to load list")
+                }
             }
         }
     }

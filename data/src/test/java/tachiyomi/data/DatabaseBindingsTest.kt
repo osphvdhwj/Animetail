@@ -43,6 +43,30 @@ class DatabaseBindingsTest {
     }
 
     @Test
+    fun `missing library view is repaired on open`() {
+        assertTrue(
+            shouldRecreateAnimeLibraryViews(
+                force = false,
+                columnsChanged = false,
+                libraryViewExists = false,
+                seasonsViewExists = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `both missing views are repaired on open`() {
+        assertTrue(
+            shouldRecreateAnimeLibraryViews(
+                force = false,
+                columnsChanged = false,
+                libraryViewExists = false,
+                seasonsViewExists = false,
+            ),
+        )
+    }
+
+    @Test
     fun `missing view is repaired on open`() {
         assertTrue(
             shouldRecreateAnimeLibraryViews(

@@ -28,6 +28,8 @@ internal fun shouldSkipMpvConfigCopy(
     copyActive: Boolean,
 ): Boolean = copyActive || (!force && copiedThisSession)
 
+internal fun shouldQueueMpvConfigCopy(force: Boolean, copyActive: Boolean): Boolean = force && copyActive
+
 @Inject
 class MpvConfig(
     private val context: Context,
@@ -37,15 +39,21 @@ class MpvConfig(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var copyJob: Job? = null
+    private var forceCopyPending = false
     @Volatile
     private var copiedThisSession = false
 
     @Synchronized
     fun copyFiles(force: Boolean = false) {
-        if (shouldSkipMpvConfigCopy(force, copiedThisSession, copyJob?.isActive == true)) return
+        val copyActive = copyJob?.isActive == true
+        if (shouldSkipMpvConfigCopy(force, copiedThisSession, copyActive)) {
+            if (shouldQueueMpvConfigCopy(force, copyActive)) forceCopyPending = true
+            return
+        }
+        if (force) forceCopyPending = false
         copiedThisSession = false
 
-        copyJob = scope.launchIO {
+        val job = scope.launchIO {
             try {
                 val mpvDir = getMpvDir()
                 copyUserFiles(mpvDir)
@@ -56,6 +64,15 @@ class MpvConfig(
                 throw e
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to copy MPV configuration files" }
+            }
+        }
+        copyJob = job
+        job.invokeOnCompletion {
+            synchronized(this@MpvConfig) {
+                if (forceCopyPending) {
+                    forceCopyPending = false
+                    copyFiles(force = true)
+                }
             }
         }
     }

@@ -256,7 +256,7 @@ internal fun <T> filterUnwatchedTraktItems(
     remoteId: (T) -> Long,
 ): List<T> = watchlist.filterNot { remoteId(it) in watchedIds }
 
-/** Serializes remote writes across the UI coordinator and WorkManager instances. */
+/** Best-effort provider detail reads must not turn cancellation into an empty result. */
 internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
     try {
         fetch()
@@ -268,11 +268,11 @@ internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
 
 private val processTrackerOperationsMutex = Mutex()
 
-/** Serializes full account imports so cursor/bootstrap reconciliation cannot interleave. */
+/** Shared across imports and sync batches to protect provider snapshots and cursor reconciliation. */
 internal suspend fun <T> withTrackerImportLock(block: suspend () -> T): T =
     processTrackerOperationsMutex.withLock { block() }
 
-/** All coordinator instances in this process share one remote-sync critical section. */
+/** All coordinator instances share the same import/sync critical section. */
 internal suspend fun <T> withTrackerSyncLock(block: suspend () -> T): T =
     processTrackerOperationsMutex.withLock { block() }
 

@@ -363,7 +363,7 @@ class HomeFeedScreenModel(
 
     private fun fetchRemoteTrendsAsync() {
         val generation = remoteTrendGeneration.next()
-        remoteTrendJobs.forEach(Job::cancel)
+        remoteTrendJobs.forEach { it.cancel() }
         remoteTrendJobs = emptyList()
 
         // 1. Tendencias de AniList (Anime)

@@ -193,7 +193,9 @@ class DiscoverCacheStore(
 
     /** Deletes every Discover cache file, returning how many were removed. */
     suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
-        cacheDir.listFiles().orEmpty().count { it.delete() }
+        synchronized(discoverCacheWriteLock) {
+            cacheDir.listFiles().orEmpty().count { it.delete() }
+        }
     }
 
     suspend fun loadTrackerCache(tracker: TrackerSource): TrackerCacheData? = withContext(Dispatchers.IO) {
@@ -274,7 +276,9 @@ class DiscoverCacheStore(
 
     suspend fun clearCache() = withContext(Dispatchers.IO) {
         try {
-            cacheDir.listFiles()?.forEach { it.delete() }
+            synchronized(discoverCacheWriteLock) {
+                cacheDir.listFiles()?.forEach { it.delete() }
+            }
         } catch (error: Exception) {
             error.rethrowCacheCancellation()
             // Ignored

@@ -229,12 +229,15 @@ class TrackingScreenModel(
         val now = System.currentTimeMillis()
         if (now - lastPreload < intervalHours * 3_600_000L) return
 
-        discoverPreferences.lastPreloadTimestamp().set(now)
         try {
             cacheStore.preloadAllTrackers(force = false)
+            // Advance the cooldown only after a successful preload. Otherwise a transient
+            // network or storage failure would suppress retries for the full user interval.
+            discoverPreferences.lastPreloadTimestamp().set(now)
         } catch (error: Throwable) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-            // Background preload is best-effort; failures surface on explicit refresh
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            // Background preload is best-effort; leave the timestamp unchanged so a later
+            // screen visit can retry instead of treating this failed attempt as fresh data.
         }
     }
 

@@ -36,3 +36,10 @@ No Gradle/JUnit runner is available through the GitHub connector, and the reposi
 15/15 focused assertions passed for deterministic migration order, identity handling, fresh destination snapshots, primitive/string-set type validation, source preservation on incompatible values, write-before-delete ordering, private/app-state prefix mappings, HorizontalSwipeGesture behavior, collision/identity/malformed-set test coverage, and unrelated volume/brightness preference preservation.
 
 Found and corrected a stale assertion in the replay test: after the first pass preserves the existing `current` destination and deletes the legacy source, the second pass must continue to expect `current`, not `12`. The test now asserts idempotent preservation. Gradle/JUnit remains unexecuted; runtime item 261.
+
+
+## BRIGHTNESS→VOLUME provenance investigation (2026-12-27)
+
+History checked for GesturePreferences.kt (15 commits), PlayerEnums.kt (14 commits), HorizontalSwipeGestureMigration.kt (2 commits), and MigrationUtils.kt (8 commits). The 2024-12-30 commit `9bdb3b178cae` (“refactor: Move slider preferences to gestures”) moved `pref_gesture_volume_brightness` and `pref_swap_volume_and_brightness` from PlayerPreferences to GesturePreferences without changing either key or value semantics. `pref_display_vol_as_per` remained a separate display preference.
+
+The 2024-12-24/2024-12-30 PlayerEnums revisions already contained `VideoFilters.BRIGHTNESS` as a video filter; current GestureHandler shows independent slider behavior: left/right changes brightness/volume, with `swapVolumeBrightness` reversing sides. HorizontalSwipeGestureMigration only migrates the horizontal-seek preference. The current 53-file migration audit found no BRIGHTNESS→VOLUME key/value/enum conversion. No mapping was invented or implemented because no source key/value or intended conversion exists in repository history.

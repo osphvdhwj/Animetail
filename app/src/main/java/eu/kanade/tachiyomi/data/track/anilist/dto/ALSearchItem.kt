@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.track.anilist.dto
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @Serializable
 data class ALSearchItem(
@@ -120,4 +122,52 @@ data class ALStudiosEdge(
 @Serializable
 data class ALStudiosNode(
     val name: String,
+)
+
+
+/** AniList date components returned by GraphQL. */
+@Serializable
+data class ALFuzzyDate(
+    val year: Int? = null,
+    val month: Int? = null,
+    val day: Int? = null,
+) {
+    fun toEpochMilli(): Long {
+        val y = year ?: return 0L
+        val m = month ?: 1
+        val d = day ?: 1
+        return runCatching {
+            LocalDate.of(y, m, d).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        }.getOrDefault(0L)
+    }
+}
+
+/** Compact AniList catalogue model used by Discover's cache and filter screens. */
+@Serializable
+data class ALAnime(
+    val remoteId: Long,
+    val title: String,
+    val imageUrl: String,
+    val description: String? = null,
+    val format: String = "",
+    val publishingStatus: String = "",
+    val startDateFuzzy: Long = 0L,
+    val totalEpisodes: Long = 0L,
+    val averageScore: Int = -1,
+    val studios: ALStudios = ALStudios(emptyList()),
+)
+
+/** Compact AniList manga catalogue model used by Discover. */
+@Serializable
+data class ALManga(
+    val remoteId: Long,
+    val title: String,
+    val imageUrl: String,
+    val description: String? = null,
+    val format: String = "",
+    val publishingStatus: String = "",
+    val startDateFuzzy: Long = 0L,
+    val totalChapters: Long = 0L,
+    val averageScore: Int = -1,
+    val staff: ALStaff = ALStaff(emptyList()),
 )

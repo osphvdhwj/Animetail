@@ -34,5 +34,6 @@ class DownloadPausePolicyTest {
     fun `only explicitly paused downloads offer resume`() {
         assertTrue(canResumeQueuedDownload(isPaused = true))
         assertFalse(canResumeQueuedDownload(isPaused = false))
+        assertFalse(canResumeQueuedDownload(isPaused = true, isFailed = true))
     }
 }

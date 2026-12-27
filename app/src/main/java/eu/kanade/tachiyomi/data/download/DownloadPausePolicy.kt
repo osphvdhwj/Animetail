@@ -12,7 +12,7 @@ internal fun canPauseQueuedDownload(
     isFailed: Boolean,
 ): Boolean = !isPaused && !isCompleted && !isFailed
 
-internal fun canResumeQueuedDownload(isPaused: Boolean): Boolean = isPaused
+internal fun canResumeQueuedDownload(isPaused: Boolean, isFailed: Boolean = false): Boolean = isPaused && !isFailed
 
 internal fun shouldRestorePausedDownloadToQueue(
     isPaused: Boolean,

@@ -380,7 +380,10 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 )
             }
             val canResume = when (download) {
-                is DownloadQueueEntry.Anime -> canResumeQueuedDownload(download.download.isPaused)
+                is DownloadQueueEntry.Anime -> canResumeQueuedDownload(
+                    isPaused = download.download.isPaused,
+                    isFailed = download.download.failure != null,
+                )
                 is DownloadQueueEntry.Manga -> canResumeQueuedDownload(download.download.isPaused)
             }
             DownloadQueueItemMenu(

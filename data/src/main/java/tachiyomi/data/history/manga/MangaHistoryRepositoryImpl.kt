@@ -236,11 +236,13 @@ class MangaHistoryRepositoryImpl(
 
     override suspend fun upsertMangaHistory(historyUpdate: MangaHistoryUpdate) {
         try {
-            database.historyQueries.upsert(
-                chapterId = historyUpdate.chapterId,
-                readAt = historyUpdate.readAt,
-                readDuration = historyUpdate.sessionReadDuration,
-            )
+            withContext(Dispatchers.IO) {
+                database.historyQueries.upsert(
+                    chapterId = historyUpdate.chapterId,
+                    readAt = historyUpdate.readAt,
+                    readDuration = historyUpdate.sessionReadDuration,
+                )
+            }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }

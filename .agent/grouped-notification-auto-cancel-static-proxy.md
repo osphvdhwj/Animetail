@@ -29,3 +29,10 @@ No actionable app-controlled bypass or source defect was established in the insp
 
 ## Limitations
 JUnit and Android device/instrumentation tests were not run. The source-level tests were inspected and static assertions passed. The exact scheduling of system-server auto-cancel versus notification listener delivery can only be fully characterized with Android instrumentation/device testing.
+
+
+## Current session re-audit (2026-12-27)
+
+11/11 source/test assertions passed. Rechecked the receiver's lock-protected active-notification snapshots and fresh post-cancel snapshot, exact tag/id/group matching, pending-post counter rollback/decrement, Anime and Manga begin/finish brackets, and JUnit Jupiter coverage for remaining/final children, pending posts and lock contention. No source change was required.
+
+Android system auto-cancel timing and NotificationManager activeNotifications behavior remain unverified without device instrumentation; runtime item 266.

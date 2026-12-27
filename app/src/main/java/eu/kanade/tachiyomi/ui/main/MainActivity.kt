@@ -368,178 +368,178 @@ class MainActivity : BaseActivity() {
                         Trace.beginSection("Animetail.MainActivity.firstContent")
                         try {
                             withFrameNanos { }
-                    } finally {
-                        Trace.endSection()
+                        } finally {
+                            Trace.endSection()
+                        }
+                        ready = true
+                        reportFullyDrawn()
                     }
-                    ready = true
-                    reportFullyDrawn()
-                }
 
-                val currentRoute = navigator.current
-                LaunchedEffect(currentRoute) {
-                    (currentRoute as? BrowseMangaSourceRoute)?.sourceId
-                        .let(getMangaIncognitoState::subscribe)
-                        .collectLatest { incognito = it }
-                }
+                    val currentRoute = navigator.current
+                    LaunchedEffect(currentRoute) {
+                        (currentRoute as? BrowseMangaSourceRoute)?.sourceId
+                            .let(getMangaIncognitoState::subscribe)
+                            .collectLatest { incognito = it }
+                    }
 
-                LaunchedEffect(currentRoute) {
-                    (currentRoute as? BrowseAnimeSourceRoute)?.sourceId
-                        .let(getAnimeIncognitoState::subscribe)
-                        .collectLatest { incognitoAnime = it }
-                }
+                    LaunchedEffect(currentRoute) {
+                        (currentRoute as? BrowseAnimeSourceRoute)?.sourceId
+                            .let(getAnimeIncognitoState::subscribe)
+                            .collectLatest { incognitoAnime = it }
+                    }
 
-                val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
-                Scaffold(
-                    topBar = {
-                        AppStateBanners(
-                            downloadedOnlyMode = downloadOnly,
-                            incognitoMode = incognito || incognitoAnime,
-                            indexing = indexing || indexingAnime,
-                            libraryJobs = libraryJobs.takeIf { showProgressBanner },
-                            progressBannerStyle = progressBannerStyle,
-                            progressBannerExpanded = progressBannerExpanded,
-                            onProgressBannerExpandedChange = libraryPreferences.progressBannerExpanded::set,
-                            onCancelLibraryJobs = {
-                                lifecycleScope.launchIO { LibraryJobCanceller.cancelUpdatesAndSync(applicationContext) }
-                            },
-                            modifier = Modifier.windowInsetsPadding(scaffoldInsets),
-                        )
-                    },
-                    contentWindowInsets = scaffoldInsets,
-                ) { contentPadding ->
-                    // Consume insets already used by app state banners
-                    Box {
-                        val slideDistance = rememberSlideDistance()
-                        NavigatorDisplay(
-                            navigator = navigator,
-                            sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
-                            transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
-                            popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
-                            predictivePopTransitionSpec = {
-                                materialSharedAxisX(forward = false, slideDistance = slideDistance)
-                            },
-                            entryDecorators = listOf(
-                                rememberSaveableStateHolderNavEntryDecorator(),
-                                rememberViewModelStoreNavEntryDecorator(),
-                                resultEventBusNavEntryDecorator,
-                            ),
-                            entryProvider = entryProvider {
-                                appEntries()
-                            },
-                            modifier = Modifier
-                                .padding(contentPadding)
-                                .consumeWindowInsets(contentPadding),
-                        )
-                        // Draw navigation bar scrim when needed
-                        if (remember { isNavigationBarNeedsScrim() }) {
-                            Spacer(
+                    val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
+                    Scaffold(
+                        topBar = {
+                            AppStateBanners(
+                                downloadedOnlyMode = downloadOnly,
+                                incognitoMode = incognito || incognitoAnime,
+                                indexing = indexing || indexingAnime,
+                                libraryJobs = libraryJobs.takeIf { showProgressBanner },
+                                progressBannerStyle = progressBannerStyle,
+                                progressBannerExpanded = progressBannerExpanded,
+                                onProgressBannerExpandedChange = libraryPreferences.progressBannerExpanded::set,
+                                onCancelLibraryJobs = {
+                                    lifecycleScope.launchIO { LibraryJobCanceller.cancelUpdatesAndSync(applicationContext) }
+                                },
+                                modifier = Modifier.windowInsetsPadding(scaffoldInsets),
+                            )
+                        },
+                        contentWindowInsets = scaffoldInsets,
+                    ) { contentPadding ->
+                        // Consume insets already used by app state banners
+                        Box {
+                            val slideDistance = rememberSlideDistance()
+                            NavigatorDisplay(
+                                navigator = navigator,
+                                sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
+                                transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
+                                popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
+                                predictivePopTransitionSpec = {
+                                    materialSharedAxisX(forward = false, slideDistance = slideDistance)
+                                },
+                                entryDecorators = listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                    resultEventBusNavEntryDecorator,
+                                ),
+                                entryProvider = entryProvider {
+                                    appEntries()
+                                },
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                                    .alpha(0.8f)
-                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                                    .padding(contentPadding)
+                                    .consumeWindowInsets(contentPadding),
+                            )
+                            // Draw navigation bar scrim when needed
+                            if (remember { isNavigationBarNeedsScrim() }) {
+                                Spacer(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                                        .alpha(0.8f)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                                )
+                            }
+                            CastBubble(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = 8.dp),
                             )
                         }
-                        CastBubble(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 8.dp),
-                        )
                     }
-                }
 
-                // Pop source-related routes when incognito mode is turned off
-                LaunchedEffect(Unit) {
-                    preferences.incognitoMode.changes()
-                        .drop(1)
-                        .filter { !it }
-                        .onEach {
-                            val route = navigator.current
-                            if ((
-                                    route is BrowseMangaSourceRoute ||
-                                        (route is MangaRoute && route.fromSource)
-                                    ) ||
-                                (
-                                    route is BrowseAnimeSourceRoute ||
-                                        (route is AnimeRoute && route.fromSource)
-                                    )
-                            ) {
-                                navigator.popToRoot()
+                    // Pop source-related routes when incognito mode is turned off
+                    LaunchedEffect(Unit) {
+                        preferences.incognitoMode.changes()
+                            .drop(1)
+                            .filter { !it }
+                            .onEach {
+                                val route = navigator.current
+                                if ((
+                                        route is BrowseMangaSourceRoute ||
+                                            (route is MangaRoute && route.fromSource)
+                                        ) ||
+                                    (
+                                        route is BrowseAnimeSourceRoute ||
+                                            (route is AnimeRoute && route.fromSource)
+                                        )
+                                ) {
+                                    navigator.popToRoot()
+                                }
                             }
-                        }
-                        .launchIn(this)
+                            .launchIn(this)
 
-                }
-
-                HandleOnNewIntent(
-                    context = context,
-                    navigator = navigator,
-                    resultEventBus = resultEventBus,
-                )
-
-                if (isLaunch) {
-                    CheckForUpdates()
-                }
-                ShowOnboarding()
-                ShowDonationCampaign()
-            }
-
-            val didMigrate by didMigration.collectAsState()
-            var showChangelog by remember(didMigrate) { mutableStateOf(didMigrate && !BuildConfig.DEBUG) }
-            if (showChangelog) {
-                AlertDialog(
-                    onDismissRequest = { showChangelog = false },
-                    title = {
-                        Text(
-                            text = stringResource(MR.strings.updated_version, BuildConfig.VERSION_NAME),
-                        )
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { openInBrowser(RELEASE_URL) }) {
-                            Text(text = stringResource(MR.strings.whats_new))
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { showChangelog = false }) {
-                            Text(text = stringResource(MR.strings.action_ok))
-                        }
-                    },
-                )
-            }
-        }
-
-        val startTime = System.currentTimeMillis()
-        splashScreen?.setKeepOnScreenCondition {
-            val elapsed = System.currentTimeMillis() - startTime
-            // Do not add an arbitrary minimum splash duration. Keep it only while startup is
-            // genuinely waiting for the first route, with a bounded fallback for broken intents.
-            !ready && elapsed <= SPLASH_MAX_DURATION
-        }
-        setSplashScreenExitAnimation(splashScreen)
-
-        if (isLaunch && libraryPreferences.autoClearItemCache.get()) {
-            lifecycleScope.launchIO {
-                chapterCache.clear()
-            }
-        }
-
-        externalPlayerResult = registerForActivityResult(
-            ActivityResultContracts.StartActivityForResult(),
-        ) { result: ActivityResult ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                val animeId = savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)
-                val episodeId = savedInstanceState?.getLong(SAVED_STATE_EPISODE_KEY)
-
-                if (animeId != null && episodeId != null) {
-                    runBlocking {
-                        ExternalIntents.externalIntents(this@MainActivity).initAnime(animeId, episodeId)
                     }
+
+                    HandleOnNewIntent(
+                        context = context,
+                        navigator = navigator,
+                        resultEventBus = resultEventBus,
+                    )
+
+                    if (isLaunch) {
+                        CheckForUpdates()
+                    }
+                    ShowOnboarding()
+                    ShowDonationCampaign()
                 }
 
-                ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
+                val didMigrate by didMigration.collectAsState()
+                var showChangelog by remember(didMigrate) { mutableStateOf(didMigrate && !BuildConfig.DEBUG) }
+                if (showChangelog) {
+                    AlertDialog(
+                        onDismissRequest = { showChangelog = false },
+                        title = {
+                            Text(
+                                text = stringResource(MR.strings.updated_version, BuildConfig.VERSION_NAME),
+                            )
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { openInBrowser(RELEASE_URL) }) {
+                                Text(text = stringResource(MR.strings.whats_new))
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showChangelog = false }) {
+                                Text(text = stringResource(MR.strings.action_ok))
+                            }
+                        },
+                    )
+                }
             }
-        }
+
+            val startTime = System.currentTimeMillis()
+            splashScreen?.setKeepOnScreenCondition {
+                val elapsed = System.currentTimeMillis() - startTime
+                // Do not add an arbitrary minimum splash duration. Keep it only while startup is
+                // genuinely waiting for the first route, with a bounded fallback for broken intents.
+                !ready && elapsed <= SPLASH_MAX_DURATION
+            }
+            setSplashScreenExitAnimation(splashScreen)
+
+            if (isLaunch && libraryPreferences.autoClearItemCache.get()) {
+                lifecycleScope.launchIO {
+                    chapterCache.clear()
+                }
+            }
+
+            externalPlayerResult = registerForActivityResult(
+                ActivityResultContracts.StartActivityForResult(),
+            ) { result: ActivityResult ->
+                if (result.resultCode == Activity.RESULT_OK) {
+                    val animeId = savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)
+                    val episodeId = savedInstanceState?.getLong(SAVED_STATE_EPISODE_KEY)
+
+                    if (animeId != null && episodeId != null) {
+                        runBlocking {
+                            ExternalIntents.externalIntents(this@MainActivity).initAnime(animeId, episodeId)
+                        }
+                    }
+
+                    ExternalIntents.externalIntents(this@MainActivity).onActivityResult(this@MainActivity, result.data)
+                }
+            }
         } finally {
             Trace.endSection()
         }

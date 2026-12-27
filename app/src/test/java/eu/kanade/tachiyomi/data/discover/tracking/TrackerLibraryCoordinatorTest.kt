@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 class TrackerLibraryCoordinatorTest {
@@ -238,6 +239,40 @@ class TrackerLibraryCoordinatorTest {
             listOf(TraktItem(50L)),
             filterUnwatchedTraktItems(movies, setOf(40L)) { it.traktId },
         )
+    }
+
+    @Test
+    fun `catalogue result is merged only after remote bind succeeds`() = runTest {
+        val events = mutableListOf<String>()
+
+        val result = bindThenMerge(
+            bind = {
+                events += "bind"
+                "confirmed-provider-entry"
+            },
+            merge = { confirmed ->
+                events += "merge:$confirmed"
+            },
+        )
+
+        assertEquals("confirmed-provider-entry", result)
+        assertEquals(listOf("bind", "merge:confirmed-provider-entry"), events)
+    }
+
+    @Test
+    fun `failed remote bind never invokes local merge`() = runTest {
+        var merged = false
+
+        try {
+            bindThenMerge<String>(
+                bind = { throw IllegalStateException("provider rejected bind") },
+                merge = { merged = true },
+            )
+        } catch (_: IllegalStateException) {
+            // Expected: failed provider writes must not create a local success.
+        }
+
+        assertFalse(merged)
     }
 
     private fun previousProvider() = ProviderTrackingState(

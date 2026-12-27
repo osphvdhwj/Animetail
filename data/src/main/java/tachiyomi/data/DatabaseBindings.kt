@@ -119,7 +119,7 @@ object DatabaseBindings {
             },
             migrationCallbacks = arrayOf(
                 AndroidxSqliteAfterVersion(143) {
-                    it.ensureAnimeMemoColumnsAndViews()
+                    it.ensureAnimeMemoColumnsAndViews(forceRecreateViews = true)
                 },
             ),
         )
@@ -154,22 +154,63 @@ object DatabaseBindings {
     }
 }
 
-internal suspend fun SqlDriver.ensureAnimeMemoColumnsAndViews() {
-    try {
-        execute(null, "ALTER TABLE animes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
-    } catch (_: SQLException) {
+internal suspend fun SqlDriver.ensureAnimeMemoColumnsAndViews(forceRecreateViews: Boolean = false) {
+    var columnsChanged = false
+    if (!hasColumn("animes", "memo")) {
+        try {
+            execute(null, "ALTER TABLE animes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
+            columnsChanged = true
+        } catch (_: SQLException) {
+            // Another process may have added the column after our PRAGMA check.
+        }
     }
-    try {
-        execute(null, "ALTER TABLE episodes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
-    } catch (_: SQLException) {
+    if (!hasColumn("episodes", "memo")) {
+        try {
+            execute(null, "ALTER TABLE episodes ADD COLUMN memo BLOB NOT NULL DEFAULT x'7b7d'", 0).await()
+            columnsChanged = true
+        } catch (_: SQLException) {
+            // Another process may have added the column after our PRAGMA check.
+        }
     }
-    // Every process of the app (main, :error_handler) runs this when it opens the database. Two
-    // processes starting together could both drop the views and then both create them, and the
-    // second CREATE failed with "view animelibView already exists". Recreating them in one
-    // BEGIN IMMEDIATE transaction makes the other process wait until the views are back.
-    object : SuspendingTransacterImpl(this) {}.transaction {
-        recreateAnimeLibraryViews()
+
+    val libraryViewExists = hasView("animelibView")
+    val seasonsViewExists = hasView("animeseasonsView")
+    if (shouldRecreateAnimeLibraryViews(
+            force = forceRecreateViews,
+            columnsChanged = columnsChanged,
+            libraryViewExists = libraryViewExists,
+            seasonsViewExists = seasonsViewExists,
+        )
+    ) {
+        // Every process of the app (main, :error_handler) can open this database. Recreating
+        // both views in one BEGIN IMMEDIATE transaction makes concurrent processes serialize.
+        object : SuspendingTransacterImpl(this) {}.transaction {
+            recreateAnimeLibraryViews()
+        }
     }
+}
+
+internal fun shouldRecreateAnimeLibraryViews(
+    force: Boolean,
+    columnsChanged: Boolean,
+    libraryViewExists: Boolean,
+    seasonsViewExists: Boolean,
+): Boolean = force || columnsChanged || !libraryViewExists || !seasonsViewExists
+
+private suspend fun SqlDriver.hasColumn(table: String, column: String): Boolean {
+    val query = "SELECT EXISTS(SELECT 1 FROM pragma_table_info('$table') WHERE name = '$column')"
+    return executeQuery(null, query, { cursor ->
+        cursor.next()
+        QueryResult.Value(cursor.getLong(0) != 0L)
+    }, 0).await()
+}
+
+private suspend fun SqlDriver.hasView(name: String): Boolean {
+    val query = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = '$name')"
+    return executeQuery(null, query, { cursor ->
+        cursor.next()
+        QueryResult.Value(cursor.getLong(0) != 0L)
+    }, 0).await()
 }
 
 private suspend fun SqlDriver.recreateAnimeLibraryViews() {

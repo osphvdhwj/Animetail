@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Active item: - [ ] 243. Re-audit Anime/Manga download pause, queue persistence, worker cancellation and failure-vs-pause races. Fetch current Anime/Manga downloader, manager, cache/store, pause policy, overflow-menu callsites, tests and the latest CI diagnostics. Add the smallest missing regression coverage/fix; use static source assertions where Gradle/device execution is unavailable.
+Active item: - [ ] 246. Re-audit tracker Home/Discover provider capability gates, catalogue search/add/link flows, and connected/offline states. Fetch provider interfaces/adapters, ViewModels, Compose screens, tests and latest changelog; verify supported Anime/Manga matrix, Trakt search-only behavior, bind-before-local-write ordering, duplicate races and failure states. Fix concrete source defects and add focused regression coverage.
 
 Files in flight:
 - app/src/main/java/eu/kanade/tachiyomi/data/preferences/SourcePreferences.kt
@@ -60,6 +60,7 @@ Last passing checks:
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Item 238 checkpoint: Added persistent-fake-PreferenceStore JUnit source coverage for default NAME, PINNED_FIRST reload, collapsed-section add/remove, and distinct Anime/Manga/category/Last Used/Pinned keys. Static proxy 10/10; evidence .agent/browse-source-policy-static-proxy.md. Test source was not executed. AndroidPreferenceStore process-restart verification is backlog item 273; Compose interaction/recreation tests are item 274.
+- Item 243 checkpoint: fixed completed-item Resume eligibility after a pause/completion race. Both queue menu callsites now pass completed state; both downloader resume methods reject DOWNLOADED; added policy regression assertion and changelog entry. Static proxy 9/9; evidence .agent/download-item-pause-static-proxy.md. Runtime tests moved to item 275.
 
 Exact next command:
-- Fetch Anime/Manga Downloader, DownloadManager, DownloadCache, download store, DownloadPausePolicyTest and overflow-menu screens. Trace one-item pause through cancellation/finally/queue-state transitions, global pause/resume, retry eligibility, source serialization, and persistence. Compare actual current source against items 205/243 and add focused source tests or fixes only where a concrete gap is demonstrated. Do not run Gradle or trigger APK builds.
+- Fetch tracker provider capability interfaces/adapters, Tracker Home/Discover ViewModels and Compose screens, provider-state tests, and the current offline sync/link persistence helpers. Trace provider capability matrix, catalogue request/add paths, duplicate and failure handling, and local persistence order. Fix only concrete defects with focused tests/static proxy. Do not run Gradle or trigger APK builds.

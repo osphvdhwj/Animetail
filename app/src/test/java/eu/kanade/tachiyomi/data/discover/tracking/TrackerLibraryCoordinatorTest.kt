@@ -76,6 +76,15 @@ class TrackerLibraryCoordinatorTest {
     }
 
     @Test
+    fun `linked tracker detail reads keep adapter stub errors best effort`() = runTest {
+        val result = fetchTrackerDetailsOrNull<String> {
+            throw NotImplementedError("adapter detail is not implemented")
+        }
+
+        assertNull(result)
+    }
+
+    @Test
     fun `account imports share one process wide critical section`() = runTest {
         var activeImports = 0
         var maximumConcurrentImports = 0

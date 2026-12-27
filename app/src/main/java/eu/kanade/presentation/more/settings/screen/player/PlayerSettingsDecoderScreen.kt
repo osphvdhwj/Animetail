@@ -96,12 +96,12 @@ data object PlayerSettingsDecoderScreen : SearchableSettings {
                 subtitle = stringResource(AYMR.strings.pref_use_yuv420p_subtitle),
             ),
             Preference.PreferenceGroup(
-                title = "Anime4K",
+                title = stringResource(TLMR.strings.pref_anime4k_category),
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.ListPreference(
                         preference = anime4kPreset,
                         entries = mapOf(
-                            Anime4KShaderCatalog.Preset.OFF to "Off",
+                            Anime4KShaderCatalog.Preset.OFF to stringResource(TLMR.strings.pref_anime4k_off),
                             Anime4KShaderCatalog.Preset.A to "A",
                             Anime4KShaderCatalog.Preset.B to "B",
                             Anime4KShaderCatalog.Preset.C to "C",
@@ -109,18 +109,18 @@ data object PlayerSettingsDecoderScreen : SearchableSettings {
                             Anime4KShaderCatalog.Preset.B_PLUS to "B+",
                             Anime4KShaderCatalog.Preset.C_PLUS to "C+",
                         ).toImmutableMap(),
-                        title = "Shader preset",
-                        subtitle = "GPU-based anime upscaling and cleanup. Off preserves your other shaders.",
+                        title = stringResource(TLMR.strings.pref_anime4k_preset),
+                        subtitle = stringResource(TLMR.strings.pref_anime4k_preset_summary),
                     ),
                     Preference.PreferenceItem.ListPreference(
                         preference = anime4kQuality,
                         entries = mapOf(
-                            Anime4KShaderCatalog.Quality.FAST to "Fast",
-                            Anime4KShaderCatalog.Quality.BALANCED to "Balanced",
-                            Anime4KShaderCatalog.Quality.HIGH to "High",
+                            Anime4KShaderCatalog.Quality.FAST to stringResource(TLMR.strings.pref_anime4k_quality_fast),
+                            Anime4KShaderCatalog.Quality.BALANCED to stringResource(TLMR.strings.pref_anime4k_quality_balanced),
+                            Anime4KShaderCatalog.Quality.HIGH to stringResource(TLMR.strings.pref_anime4k_quality_high),
                         ).toImmutableMap(),
-                        title = "Quality",
-                        subtitle = "Higher quality can increase GPU load, heat, and battery use.",
+                        title = stringResource(TLMR.strings.pref_anime4k_quality),
+                        subtitle = stringResource(TLMR.strings.pref_anime4k_quality_summary),
                         enabled = selectedAnime4kPreset != Anime4KShaderCatalog.Preset.OFF,
                     ),
                 ),

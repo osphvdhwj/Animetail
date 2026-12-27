@@ -92,11 +92,32 @@ class Anime4KShaderManagerTest {
     @Test
     fun `apply returns false when MPV shader property cannot be written`() = withFilesDir { filesDir ->
         val mpv = mockk<MPV>()
-        every { mpv.getPropertyString("glsl-shaders") } returns "custom.glsl"
+        val managed = File(
+            File(filesDir, Anime4KShaderCatalog.INSTALL_DIRECTORY),
+            Anime4KShaderCatalog.requiredFiles.first(),
+        ).absolutePath
+        every { mpv.getPropertyString("glsl-shaders") } returns "$managed:custom.glsl"
         every { mpv.setPropertyString("glsl-shaders", any()) } throws IllegalStateException("MPV is closed")
         val manager = Anime4KShaderManager(context(filesDir, mockk()))
 
         assertFalse(manager.apply(mpv, Anime4KShaderCatalog.Preset.OFF))
+    }
+
+    @Test
+    fun `applying an unchanged preset does not rewrite the MPV shader chain`() = withFilesDir { filesDir ->
+        val mpv = mockk<MPV>(relaxed = true)
+        val manager = Anime4KShaderManager(context(filesDir, assets()))
+        assertTrue(manager.initialize())
+        val installDirectory = File(filesDir, Anime4KShaderCatalog.INSTALL_DIRECTORY)
+        val selected = Anime4KShaderCatalog.shadersFor(
+            Anime4KShaderCatalog.Preset.A,
+            Anime4KShaderCatalog.Quality.FAST,
+        ).map { File(installDirectory, it).absolutePath }
+        every { mpv.getPropertyString("glsl-shaders") } returns selected.joinToString(":")
+
+        assertTrue(manager.apply(mpv, Anime4KShaderCatalog.Preset.A, Anime4KShaderCatalog.Quality.FAST))
+
+        verify(exactly = 0) { mpv.setPropertyString("glsl-shaders", any()) }
     }
 
     @Test

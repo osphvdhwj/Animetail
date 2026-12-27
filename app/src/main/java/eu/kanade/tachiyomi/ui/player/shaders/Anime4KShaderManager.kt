@@ -83,6 +83,7 @@ class Anime4KShaderManager(private val context: Context) {
             selected = selected,
             installDirectory = installDirectory.absolutePath,
         )
+        if (merged == current) return true
 
         return runCatching {
             mpv.setPropertyString("glsl-shaders", merged.joinToString(":"))

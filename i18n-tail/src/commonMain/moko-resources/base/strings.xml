@@ -1038,6 +1038,15 @@
 <string name="pref_demuxer_cache_title">Demuxer memory cache</string>
 <string name="pref_demuxer_cache_summary">Maximum memory buffer reserved for video caching and seeking</string>
 <string name="pref_demuxer_cache_auto">Auto (device default)</string>
+<string name="pref_anime4k_category">Anime4K</string>
+<string name="pref_anime4k_preset">Shader preset</string>
+<string name="pref_anime4k_preset_summary">GPU-based anime upscaling and cleanup. Off preserves your other shaders. Changes apply immediately.</string>
+<string name="pref_anime4k_quality">Quality</string>
+<string name="pref_anime4k_quality_summary">Higher quality can increase GPU load, heat, and battery use.</string>
+<string name="pref_anime4k_off">Off</string>
+<string name="pref_anime4k_quality_fast">Fast</string>
+<string name="pref_anime4k_quality_balanced">Balanced</string>
+<string name="pref_anime4k_quality_high">High</string>
 <string name="pref_gesture_pinch_zoom_title">Pinch to zoom &amp; pan</string>
 <string name="pref_gesture_pinch_zoom_summary">Use two fingers to zoom and pan around the video frame</string>
 <string name="pref_gesture_hold_speed_title">Hold to boost speed</string>

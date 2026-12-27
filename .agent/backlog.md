@@ -432,3 +432,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 261. [ ] Run MigrationUtilsTest, HorizontalSwipeGestureMigrationTest, and the full preference migration JVM suite on Gradle. Verify deterministic collision handling, identity mapping, malformed/wrong-type string sets, existing destination preservation, second-pass idempotence, and migration metadata replay with actual PreferenceStore/SharedPreferences behavior. Static proxy: .agent/preference-migration-static-proxy.md. Do not claim runtime verification until executed.
+
+
+263. [ ] Run DelayedTrackingStoreTest with Gradle and, where available, real SharedPreferences/Robolectric instrumentation. Verify the fake SharedPreferences contract matches Android editor behavior and that both Anime/Manga stores persist only valid monotonic progress under actual runtime storage.

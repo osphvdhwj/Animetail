@@ -146,7 +146,6 @@ import mihon.app.di.AppGraph
 import mihon.app.di.injekt.MetroInjektRegistrar
 import mihon.data.cache.ChapterCache
 import mihon.core.metro.GraphProvider
-import mihon.core.migration.Migration
 import mihon.core.migration.Migrator
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStoreCountAsFlow
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores

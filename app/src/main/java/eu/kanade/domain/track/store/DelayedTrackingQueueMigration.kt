@@ -38,14 +38,10 @@ class DelayedTrackingQueueMigration(
         val mangaIds = getMangaTracks.await().mapTo(HashSet()) { it.id }
 
         entries.forEach { entry ->
-            val belongsToAnime = entry.trackId in animeIds
-            val belongsToManga = entry.trackId in mangaIds
-            val imported = when {
-                belongsToAnime && !belongsToManga ->
-                    animeStore.importLegacyItem(entry.trackId, entry.position)
-                belongsToManga && !belongsToAnime ->
-                    mangaStore.importLegacyItem(entry.trackId, entry.position)
-                else -> false
+            val imported = when (resolveLegacyDelayedTrackingOwner(entry.trackId, animeIds, mangaIds)) {
+                DelayedTrackingMedia.ANIME -> animeStore.importLegacyItem(entry.trackId, entry.position)
+                DelayedTrackingMedia.MANGA -> mangaStore.importLegacyItem(entry.trackId, entry.position)
+                null -> false
             }
 
             // Preserve unresolved rows. Remove a source row only after the destination commit

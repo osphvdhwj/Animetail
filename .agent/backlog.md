@@ -356,7 +356,7 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 - [x] 226. Fixed overlapping pointer/accessibility hold activation by rejecting a second start while the original restore speed is captured; added `holdRestoreSpeed` policy and regression test. Static proxy 19/19: .agent/hold-for-2x-static-proxy.md. Compose/device lifecycle execution remains tracked in item 227.
 
-227. [ ] Run HoldFor2xSpeedPolicyTest on a Gradle runner and add Compose/device lifecycle tests for pointer release/cancellation, accessibility start/release, disposal while held, overlapping input starts, exact MPV speed restoration, expanded/compact HUD persistence, and speed-lock/unlock while held. Static proxy: .agent/hold-for-2x-static-proxy.md. Do not claim runtime verification until tests/device scenarios execute.
+227. [x] Re-audited HoldFor2xButton pointer/accessibility/disposal handling, duplicate-start protection, PlayerControls exact speed capture/restore, expanded/compact HUD, speed presets, PlayerUpdates.Speed, speed lock and settings copy. Static assertions 19/19: .agent/hold-for-2x-static-proxy.md. Gradle/JUnit/Compose/device playback not run; runtime item 267.
 
 229. [ ] Run TrackerLibraryCoordinatorTest, LocalTrackingStoreTest, and TrackerSyncLockTest on a Gradle runner; add WorkManager integration coverage for durable offline queue recovery, provider reconnect, pause/resume, backoff, cancellation, and real provider conflict resolution using test adapters. Static proxy: .agent/tracker-offline-sync-static-proxy.md. Do not claim runtime verification until executed.
 230. [ ] Extend tracker conflict detection/resolution to startedAt and finishedAt. PendingTrackerChange and ProviderTrackingState carry both dates, but detectTrackerSyncConflict, TrackerSyncConflict, remoteTrackerStateResolvesConflict, accepted-remote rebasing, and conflict UI currently omit them; remote date edits can silently diverge from unsent local date changes. Add model/UI handling and baseline/rebase tests.
@@ -443,3 +443,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 266. [ ] Run NotificationsTest on Gradle and instrument grouped-notification auto-cancel on Android: tap one child while another remains, tap the final child, and race a new Anime/Manga update against child dismissal. Verify NotificationManager.activeNotifications snapshots, PendingIntent group identity, summary retention/removal, and OEM/system-server timing.
+
+
+267. [ ] Run HoldFor2xSpeedPolicyTest on Gradle and add Compose/device lifecycle coverage for pointer release/cancellation, accessibility start/release, disposal while held, overlapping input starts, exact MPV speed restoration, expanded/compact HUD persistence, and speed-lock/unlock while held. Verify on Android that MPV speed changes/restoration are timely and no stuck 2× state remains after navigation or activity teardown.

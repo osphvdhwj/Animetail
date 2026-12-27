@@ -1,20 +1,15 @@
 # Resume checkpoint
 
-Active item: - [ ] 227. Run HoldFor2xSpeedPolicyTest on a Gradle runner and add Compose/device lifecycle tests for pointer release/cancellation, accessibility start/release, disposal while held, overlapping input starts, exact MPV speed restoration, expanded/compact HUD persistence, and speed-lock/unlock while held. Static proxy: .agent/hold-for-2x-static-proxy.md. Do not claim runtime verification until tests/device scenarios execute.
+Active item: - [ ] 229. Run TrackerLibraryCoordinatorTest, LocalTrackingStoreTest, and TrackerSyncLockTest on a Gradle runner; add WorkManager integration coverage for durable offline queue recovery, provider reconnect, pause/resume, backoff, cancellation, and real provider conflict resolution using test adapters. Static proxy: .agent/tracker-offline-sync-static-proxy.md. Do not claim runtime verification until executed.
 
 Files in flight:
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/HoldFor2xButton.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/BottomLeftPlayerControls.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/PlayerControls.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/SpeedControlSlider.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/PlayerUpdates.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/GestureHandler.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerEnums.kt
-- app/src/main/java/eu/kanade/tachiyomi/ui/player/settings/PlayerPreferences.kt
-- app/src/main/java/eu/kanade/presentation/more/settings/screen/player/PlayerSettingsPlayerScreen.kt
-- app/src/test/java/eu/kanade/tachiyomi/ui/player/controls/HoldFor2xSpeedPolicyTest.kt
-- .agent/hold-for-2x-static-proxy.md
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerSyncWorker.kt
+- app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStore.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/LocalTrackingStoreTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerSyncLockTest.kt
+- app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt
+- .agent/tracker-offline-sync-static-proxy.md
 
 Last passing checks:
 - Item 192: MigrationUtils helper/callsites and HorizontalSwipeGestureMigration statically audited; collision, identity mapping, malformed string-set handling and preservation of unrelated volume/brightness preferences covered by source tests. Static proxy 21/21; evidence .agent/preference-migration-static-proxy.md. No BRIGHTNESS→VOLUME migration exists among 53 migration files; item 222 tracks provenance clarification. JUnit not run.
@@ -52,9 +47,10 @@ Last passing checks:
 - Item 223: added eight fake-SharedPreferences regression tests for Anime/Manga stores covering invalid values, malformed prior replacement, monotonic progress and valid neighbors. Static assertions 15/15; evidence .agent/tracking-queue-malformed-value-static-proxy.md. Gradle/JUnit/Android SharedPreferences/WorkManager not run; runtime item 263.
 - Item 224: confirmed separate Anime/Manga SQLDelight primary-key spaces collide in the shared raw-ID preference file; identified non-atomic max writes and unconditional stale removal. Evidence in schemas, repositories, stores, callsites and workers; implementation item 264; TrackEpisode failure asymmetry item 265.
 - Item 225: re-audited grouped notification lock, pending-post accounting, fresh active-notification snapshot and Anime/Manga posting brackets. Static assertions 11/11; evidence .agent/grouped-notification-auto-cancel-static-proxy.md. Gradle/JUnit/Android timing not run; runtime item 266.
+- Item 227: re-audited HoldFor2xButton pointer/accessibility/disposal handling, duplicate-start guard, exact speed capture/restore, HUD preference, speed lock and tests. Static assertions 19/19; evidence .agent/hold-for-2x-static-proxy.md. Gradle/JUnit/Compose/device playback not run; runtime item 267.
 - Item 262: corrected MigrationUtilsTest replay expectation; second pass now asserts the existing destination value.
 - Item 245: catalogue search/Add/Connect controls now respect the selected Anime/Manga capability; included in the 24/24 source proxy above.
-- Latest audit .agent/audit-4bfd075efbf5b9d5d794a3f4f41afa0961ffa7cd.md covers the focused grouped notification auto-cancel scope at code HEAD 4bfd075efbf5b9d5d794a3f4f41afa0961ffa7cd; it is partial and other changed paths remain outside scope. The later tracking namespace/concurrency investigation identified findings; implementation item 264 is pending before a clean tracking audit artifact.
+- Latest audit .agent/audit-ec5a5271fbd1327a7fea0adff3308431526017cb.md covers the focused hold-for-2× player control scope at code HEAD ec5a5271fbd1327a7fea0adff3308431526017cb; it is partial and other changed paths remain outside scope. The later tracking namespace/concurrency investigation identified findings; implementation item 264 is pending before a clean tracking audit artifact.
 - No Gradle/JUnit/Compose/device checks or APK builds were run. GitHub connector has no local command runner.
 
 Exact next command:

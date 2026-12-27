@@ -145,3 +145,12 @@ class TrackerHomeFeedTest {
         assertTrue(result.isFailure)
     }
 
+    @Test
+    fun `tracker Result fallback rethrows cancellation failures`() {
+        val cancellation = CancellationException("superseded request")
+        val result = Result.failure<List<String>>(cancellation)
+        assertThrows(CancellationException::class.java) {
+            result.getOrElseRethrowingCancellation { emptyList() }
+        }
+    }
+

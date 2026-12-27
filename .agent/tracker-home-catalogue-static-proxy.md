@@ -1,23 +1,34 @@
 # Tracker Home feed and catalogue capability static proxy
 
-## Inspected
-- `app/src/main/java/eu/kanade/tachiyomi/ui/discover/ProviderMiniApps.kt`
-- `app/src/main/java/eu/kanade/tachiyomi/ui/discover/TrackingScreenModel.kt`
-- `app/src/main/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinator.kt`
-- `app/src/test/java/eu/kanade/tachiyomi/ui/discover/TrackerHomeFeedTest.kt`
-- `app/src/test/java/eu/kanade/tachiyomi/ui/discover/TrackerProviderStateTest.kt`
-- `app/src/test/java/eu/kanade/tachiyomi/data/discover/tracking/TrackerLibraryCoordinatorTest.kt`
-- `app/build.gradle.kts`
+Audited tree: 5b8a4b64e23334e8fcf51bf8ee6c72aa8f668db3
 
-## Regression coverage added
-- Home feed tests now cover alphabetical In progress ordering independently of sync timestamps, Recently changed ordering by local `modifiedAt`, positive-score filtering and deterministic score ties, completed-state filtering, and `finishedAt` ordering while excluding missing finish dates.
-- Provider state tests cover Trakt catalogue search without account add, self-hosted providers without catalogue operations, unauthenticated add gating, already-linked add suppression, and explicit unsupported/login-required add block reasons.
-- Coordinator tests prove remote bind completes before local merge and that a failed bind never invokes the local merge callback.
-- Existing capability tests cover supported list-provider search/add and unsupported server adapters. The model trims blank queries, enforces provider search capability, and filters invalid IDs/blank titles/duplicate remote IDs.
-- `app/build.gradle.kts` declares `testImplementation(libs.kotlinx.coroutines.test)`, used by the suspend bind-order tests.
+Static source assertions: 24/24 passed after fetching the committed files from master.
 
-## Static verification
-12/12 focused source assertions passed for the above behaviors and test coverage.
+1. In-progress feed filters normalized CURRENT status and sorts titles alphabetically.
+2. Recently changed sorts by local modifiedAt, with deterministic title tie-break, not provider sync time.
+3. Top rated excludes non-positive scores and sorts by score descending, then title.
+4. Recently completed requires COMPLETED status and a positive finishedAt.
+5. Recently completed sorts by finish time descending.
+6. TrackerHomeFeedTest covers alphabetical In progress, local modification time, score tie-breaking, zero/negative scores, completed filtering, and finish-date ordering.
+7. TrackerProviderStateTest covers CONNECTED, EMPTY, DISCONNECTED, CACHED_OFFLINE, SYNC_ERROR, and UNSUPPORTED states.
+8. Trakt exposes catalogue search but not account add.
+9. Self-hosted and unknown adapters default to no catalogue search/add.
+10. Provider capabilities carry the catalogue search/add flags from the adapter capability map.
+11. Catalogue UI policy gates search/add/connect actions by supportsAnime/supportsManga for the selected media type.
+12. MiniDiscover's initial policy call passes the selected isManga value.
+13. The selected-result dialog policy call passes the selected isManga value.
+14. TrackerProviderStateTest proves an Anime-only adapter cannot expose Manga search/add/connect actions.
+15. Provider catalogue search trims the query, returns early for blank input, and checks adapter search capability.
+16. Search dispatches to the matching MangaTracker or AnimeTracker adapter.
+17. Search results reject non-positive IDs/blank titles and deduplicate by remote ID.
+18. Catalogue add validates provider capability and login before remote binding.
+19. bindThenMerge invokes merge only after bind returns a confirmed provider response.
+20. TrackerLibraryCoordinatorTest covers bind-before-merge and confirms failed bind never invokes local merge.
+21. Discover UI detects already-linked provider remote IDs and suppresses Add.
+22. Discover UI rethrows coroutine CancellationException from asynchronous search/add.
+23. Provider state tests cover login-required and already-linked add suppression.
+24. Provider state tests confirm self-hosted adapters do not expose catalogue operations.
 
 ## Limitations
-No Gradle/JUnit execution, Compose UI test, authenticated provider request, or device validation was available through the GitHub connector. This is source-level regression coverage only; no test or build pass is claimed.
+
+No Gradle/JUnit execution, Compose UI test, authenticated provider request, or device validation was available through the GitHub connector. This is source-level verification only; no test/build pass is claimed. Runtime verification remains backlog item 246.

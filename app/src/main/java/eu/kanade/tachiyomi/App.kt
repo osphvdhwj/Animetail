@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.Trace
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -313,7 +314,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @SuppressLint("LaunchActivityFromNotification")
     @Suppress("LongMethod")
-    override fun onCreate() = traceSection("Animetail.App.onCreate") {
+    override fun onCreate() {
+        Trace.beginSection("Animetail.App.onCreate")
+        try {
         super<Application>.onCreate()
 
         // The Android application is Rust-first: fail immediately rather than silently
@@ -427,7 +430,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                     logcat(LogPriority.WARN, error) { "Failed to run startup task: $task" }
                 },
             )
+        } finally {
+            Trace.endSection()
         }
+    }
 
     private fun setupInjekt(graph: AppGraph) {
         Injekt.addSingleton<Application>(this)

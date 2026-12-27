@@ -673,7 +673,7 @@ fun PlayerControls(
                                 expandedIndicator = holdSpeedSliderExpanded,
                                 speedStops = speedStops,
                                 onHoldStart = {
-                                    val previousSpeed = validHoldRestoreSpeed(viewModel.playbackSpeed.value)
+                                    val previousSpeed = holdRestoreSpeed(speedBeforeHold, viewModel.playbackSpeed.value)
                                     if (previousSpeed == null) {
                                         false
                                     } else {

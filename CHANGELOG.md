@@ -88,6 +88,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 
 ### Fixed
+- Player: prevent overlapping pointer/accessibility hold starts from replacing the original playback speed restored when the 2× hold ends.
 - Download queue rows now expose per-item Pause/Resume for Anime and Manga; pause state survives app restarts, pausing one item leaves unrelated downloads running, and Manga rows display the paused state.
 - Browse Sources sorting now changes visible section order (name, language, or a dedicated pinned-first section); search trims surrounding whitespace, and Anime/Manga/category collapse keys remain isolated while persisting through the shared preference.
 - History: Anime/Manga pagination and recently deleted lists now use deterministic ID tie-breakers; automatic cleanup also purges recently deleted records older than the selected retention period, while restore continues to preserve the original read/watch timestamp.

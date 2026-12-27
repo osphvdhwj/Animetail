@@ -17,6 +17,13 @@ class HoldFor2xSpeedPolicyTest {
     }
 
     @Test
+    fun `a second hold cannot replace the first restore speed`() {
+        assertEquals(1.375f, holdRestoreSpeed(null, 1.375f) ?: Float.NaN, 0f)
+        assertNull(holdRestoreSpeed(1.375f, 2f))
+        assertNull(holdRestoreSpeed(null, Float.NaN))
+    }
+
+    @Test
     fun `restore policy rejects invalid prior speeds`() {
         assertNull(validHoldRestoreSpeed(0f))
         assertNull(validHoldRestoreSpeed(-1f))

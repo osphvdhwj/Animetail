@@ -54,6 +54,9 @@ internal const val HOLD_FOR_2X_SPEED = 2f
 internal fun validHoldRestoreSpeed(speed: Float): Float? =
     speed.takeIf { it.isFinite() && it > 0f }
 
+internal fun holdRestoreSpeed(existingRestoreSpeed: Float?, currentSpeed: Float): Float? =
+    if (existingRestoreSpeed == null) validHoldRestoreSpeed(currentSpeed) else null
+
 /**
  * An accessible temporary 2× playback-speed control.
  *

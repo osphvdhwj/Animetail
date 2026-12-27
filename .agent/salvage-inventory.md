@@ -174,7 +174,8 @@ Potentially applicable to restored-fork modules, subject to per-path status:
 - Appearance/blur/theme: 90–91, 96–99, 105–109.
 - Notifications/deep links/PendingIntent identity: 120–124, 130–134, 151–157.
 - Preference migration/replay safety: 125–129, 135–145, 147–149.
-- History, Downloads, Player, casting and Network Stream: 164–180 and related source changes where the target file exists.
+- Player/decoder/Network Stream, History query/retention, Anime4K, Browse sorting, and download pause/resume: 164–180 are later backlog items outside the requested 92–158 window; they are noted as implementation candidates in Section 4, not counted as backlog items in this reconciliation.
+- Remaining in-range items 114–117 and 139–145 cover intent producers, migration replay/failure policy, and audit evidence; item 158 is changelog traceability rather than a standalone feature.
 
 Mixed or N/A because some implementations depend on week-only components: SAF fake-provider harness/LocalVideoCopyWorker (94); overlay focus/root components (96, 105–106); custom theme and appearance surfaces (98–99, 107–109); standalone extensions route/ProviderMiniApps (118–119, 138, 150); HistoryContinueWatchingRow; Anime4K shader catalog/manager; DownloadQueueSettingsDialog; NetworkConnectionSecurity; SourceBrowsePolicy; HoldFor2xButton.
 

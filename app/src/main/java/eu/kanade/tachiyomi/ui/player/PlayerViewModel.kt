@@ -1786,20 +1786,18 @@ class PlayerViewModel(
         lastLocalResumeUri = null
         lastLocalResumePositionSeconds = 0L
         val localUri = LocalVideoRecentHistoryPolicy.isLocalUri(activeRequest.url)
+        val storedPositionSeconds = LocalVideoResumePolicy.read(
+            playerPreferences.localVideoResumePositions().get(),
+            Uri.encode(activeRequest.url),
+        )
         val savedPositionSeconds = if (
             LocalVideoResumePolicy.shouldRestore(
                 enabled = playerPreferences.localVideoResumePlaybackEnabled().get(),
                 isLocalUri = localUri,
-                savedPositionSeconds = LocalVideoResumePolicy.read(
-                    playerPreferences.localVideoResumePositions().get(),
-                    Uri.encode(activeRequest.url),
-                ),
+                savedPositionSeconds = storedPositionSeconds,
             )
         ) {
-            LocalVideoResumePolicy.read(
-                playerPreferences.localVideoResumePositions().get(),
-                Uri.encode(activeRequest.url),
-            )
+            storedPositionSeconds
         } else {
             0L
         }

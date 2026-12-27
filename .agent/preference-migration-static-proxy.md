@@ -29,3 +29,10 @@
 
 ## Limitations
 No Gradle/JUnit runner is available through the GitHub connector, and the repository is not mounted in a local checkout. Tests were added/extended but not executed. This is a static source proxy, not runtime migration verification.
+
+
+## Current session re-audit (2026-12-27)
+
+15/15 focused assertions passed for deterministic migration order, identity handling, fresh destination snapshots, primitive/string-set type validation, source preservation on incompatible values, write-before-delete ordering, private/app-state prefix mappings, HorizontalSwipeGesture behavior, collision/identity/malformed-set test coverage, and unrelated volume/brightness preference preservation.
+
+Found and corrected a stale assertion in the replay test: after the first pass preserves the existing `current` destination and deletes the legacy source, the second pass must continue to expect `current`, not `12`. The test now asserts idempotent preservation. Gradle/JUnit remains unexecuted; runtime item 261.

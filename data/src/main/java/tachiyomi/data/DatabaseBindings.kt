@@ -81,6 +81,7 @@ object DatabaseBindings {
             historyAdapter = History.Adapter(
                 read_atAdapter = DateColumnAdapter,
                 deleted_atAdapter = DateColumnAdapter,
+                deleted_read_atAdapter = DateColumnAdapter,
             ),
             mangaAdapter = Manga.Adapter(
                 remote_genreAdapter = StringListColumnAdapter,
@@ -127,6 +128,7 @@ object DatabaseBindings {
             animehistoryAdapter = Animehistory.Adapter(
                 last_seenAdapter = DateColumnAdapter,
                 deleted_atAdapter = DateColumnAdapter,
+                deleted_last_seenAdapter = DateColumnAdapter,
             ),
             animesAdapter = Animes.Adapter(
                 genreAdapter = StringListColumnAdapter,

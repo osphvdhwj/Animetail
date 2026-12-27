@@ -1120,6 +1120,7 @@ Same as v0.19.6
 ### Known limitations
 - Appearance blur: same-window app overlays (sheets, alert dialogs, dialogs and anchored dropdown menus) sample the activity's Haze source. TooltipBox popups remain separate by design; native reader pages and MPV SurfaceView/video layers are not Compose sources, and third-party/system windows remain outside the app overlay host.
 
+- Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
 - Startup now reports fully drawn after the first Compose content frame; the Macrobenchmark target package was corrected and named App, Activity, graph-injection, database and first-content trace spans were added for cold/warm/hot profiling.
 - MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
 - Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.

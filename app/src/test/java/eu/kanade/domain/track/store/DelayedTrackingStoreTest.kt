@@ -150,6 +150,55 @@ class DelayedTrackingStoreTest {
         assertEquals(12f, mangaStore.getMangaItems().single().lastChapterRead)
     }
 
+
+    @Test
+    fun `Anime conditional removal preserves progress queued after the sync snapshot`() {
+        val preferences = FakeSharedPreferences()
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
+
+        store.addAnime(42L, 10.0)
+        store.addAnime(42L, 12.0)
+        store.removeAnimeItem(42L, syncedPosition = 10.0)
+
+        assertEquals(12f, preferences.all["42"])
+        store.removeAnimeItem(42L, syncedPosition = 12.0)
+        assertTrue(preferences.all.isEmpty())
+    }
+
+    @Test
+    fun `Manga conditional removal preserves progress queued after the sync snapshot`() {
+        val preferences = FakeSharedPreferences()
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
+
+        store.addManga(42L, 10.0)
+        store.addManga(42L, 12.0)
+        store.removeMangaItem(42L, syncedPosition = 10.0)
+
+        assertEquals(12f, preferences.all["42"])
+        store.removeMangaItem(42L, syncedPosition = 12.0)
+        assertTrue(preferences.all.isEmpty())
+    }
+
+    @Test
+    fun `legacy import commits only a non regressing Anime position`() {
+        val preferences = FakeSharedPreferences(mapOf("42" to 8f))
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
+
+        assertTrue(store.importLegacyItem(42L, 5f))
+        assertTrue(store.importLegacyItem(42L, 10f))
+        assertEquals(10f, preferences.all["42"])
+    }
+
+    @Test
+    fun `legacy import commits only a non regressing Manga position`() {
+        val preferences = FakeSharedPreferences(mapOf("42" to 8f))
+        val store = DelayedMangaTrackingStore(contextFor(mangaPreferences = preferences))
+
+        assertTrue(store.importLegacyItem(42L, 5f))
+        assertTrue(store.importLegacyItem(42L, 10f))
+        assertEquals(10f, preferences.all["42"])
+    }
+
     private class FakeSharedPreferences(
         initialValues: Map<String, Any?> = emptyMap(),
     ) : SharedPreferences {

@@ -47,7 +47,6 @@ import androidx.core.net.toUri
 import aniyomi.util.trimOrNull
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
-import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
 import eu.kanade.tachiyomi.util.system.toast
@@ -100,17 +99,6 @@ fun NetworkStreamScreen() {
             }
         }
 
-        val localPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-            contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-        ) { permissions ->
-            if (permissions.values.any { it }) {
-                localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-            } else {
-                context.toast("Storage permission is required to browse and play video files")
-                localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-            }
-        }
-
     Scaffold(
             topBarScrollBehavior = scrollBehavior,
             topBar = { behavior ->
@@ -130,11 +118,9 @@ fun NetworkStreamScreen() {
             ) {
                 OutlinedButton(
                     onClick = {
-                        if (PlayerPermissionHelper.hasVideoPlaybackPermission(context)) {
-                            localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-                        } else {
-                            localPermissionLauncher.launch(PlayerPermissionHelper.getVideoPlaybackPermissions())
-                        }
+                        // OpenDocument grants access to the selected content URI; broad media
+                        // permissions are neither required nor appropriate for this picker.
+                        localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {

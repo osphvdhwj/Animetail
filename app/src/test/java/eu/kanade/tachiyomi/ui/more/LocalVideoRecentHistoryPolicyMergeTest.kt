@@ -36,6 +36,7 @@ class LocalVideoRecentHistoryPolicyMergeTest {
                 isRecentPage = true,
                 isRecentFolder = false,
                 isFilesPage = false,
+                isPlaylistsPage = false,
             ),
         )
         assertTrue(
@@ -52,6 +53,15 @@ class LocalVideoRecentHistoryPolicyMergeTest {
                 isRecentPage = false,
                 isRecentFolder = false,
                 isFilesPage = false,
+            ),
+        )
+        assertFalse(
+            LocalVideoRecentHistoryPolicy.shouldShowMediaStoreEmptyState(
+                videosEmpty = true,
+                isRecentPage = false,
+                isRecentFolder = false,
+                isFilesPage = false,
+                isPlaylistsPage = true,
             ),
         )
     }

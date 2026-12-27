@@ -97,6 +97,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fixed SAF multi-file sharing MIME resolution: if any provider returns an unknown/blank MIME type, use `*/*` instead of narrowing the Sharesheet to the remaining known file types.
 - Fixed stale storyboard seek previews when switching videos: clear the prior tile metadata/bitmap state, ignore late results from superseded videos, and synchronize the three-entry bitmap cache across IO and UI access.
 - Fixed Network Stream's duplicated nested screen/form by consolidating it into one layout while retaining the local-file picker, stream headers/subtitles, reset action, and saved SMB/FTP/WebDAV connection browser.
+- Fixed the Network Stream local-file picker requesting broad media/storage permissions before launching Android's OpenDocument SAF picker; the selected content URI already grants the app access.
 - Fixed Anime and Manga History paged search to include source-ID matches in the SQL predicates, so matching entries beyond the first 200 results remain discoverable.
 
 ### Other

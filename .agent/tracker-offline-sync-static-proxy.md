@@ -49,3 +49,14 @@ No Gradle/JUnit execution was available. These tests are source-added and static
 23/23 focused assertions passed for pause/disconnect eligibility, deadline preservation, reconnect resume, backoff/retry policy, pending queue filtering/order, permanent-failure requeue, progress/score/normalized-status conflicts, conflict resolution, Trakt watched-history filtering, coordinator serialization, and AtomicFile start/finish/fail plus process-wide mutex/snapshot wiring. Date conflict semantics remain separately tracked by item 230.
 
 Gradle/JUnit, WorkManager, live provider APIs and real AtomicFile recovery were not run; runtime item 268.
+
+
+## Start/finish date conflict handling (2026-12-27)
+
+Extended persisted TrackerSyncConflict with zero-default start/finish date fields so older snapshots remain decodable. Remote date changes now conflict only when they differ from both the last successful provider baseline and the pending local edit. Conflict resolution checks both dates when deciding whether remote state matches the pending edit or has returned to baseline.
+
+Keep local refreshes the provider date baseline and clears the conflict. Accept remote applies dates to the unified entry and selected provider, removes that provider's pending revision, and rebases other provider queues and conflicts to the accepted dates. The conflict card now renders differing start/finish dates through the localized relative-date utility.
+
+Added tests for date-only conflicts, start-only and finish-only divergence, matching-pending/baseline resolution, and accepted-remote date rebasing of pending changes and other conflicts.
+
+Static source assertions: 19/19 passed. Gradle/JUnit and Compose rendering were not run; runtime verification is tracked separately. This proxy is source-level evidence, not test execution.

@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 324. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 325. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -11,6 +11,7 @@ Recent source fixes on master:
 - `9a9030716a4754459e22accb65ec6f314171885b` and `e1461655d1f4a110689cb2540655c8e5eeca928a`: Discover filter/refresh loading state and results are guarded by request generations; tests cover stale and cleared generations.
 - `5ca958f765a66b00a5137f3e1f59c2323c0a934b` and `02ad13fcacf315d04886bbac726c0788fbe3f56b`: tracker account imports are serialized process-wide to protect incremental cursor/bootstrap reconciliation; concurrency test added.
 - `40022745a5a0ee7802cd2fb4d4c4611bdd7d5f15` and follow-up `d65faff96115772b6e68de3ca92116d4c0c3539f` / `fd7fec7723a0493d571c2e76ffbb59e34fff7a66`: Discover one-shot loaders now mark success only after successful loads, permit retry after failure/login, and guard replaced jobs with generations.
+- `48bdb9edc41b5556326f35fa38648f08398b2943` and `fce6a98a47f575983d9e852e09f37e1afd6c31b8`: tracker imports no longer repeatedly copy the full entry list; an instrumentation test protects cross-provider merge semantics.
 - Static source checks passed for all lock sites and all five provider fallback call sites. Gradle/JUnit and Android instrumentation were not run.
 
 User explicitly requested no CI run. Do not poll, dispatch, rerun, or otherwise interact with CI. Do not edit workflow files. Continue direct source audit and repairs on `master` only; preserve existing app features and do not create/switch branches.

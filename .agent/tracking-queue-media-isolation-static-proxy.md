@@ -32,3 +32,24 @@
 
 ### Verification limitations
 No Gradle/Kotlin/JUnit execution, real SharedPreferences process-restart test, WorkManager test, concurrent Android storage test, or offline/online provider sync test was run. The available GitHub connector does not provide a local Gradle runner. Runtime verification remains open in backlog items 263 and 268. Static source proxy only; no runtime claim.
+
+
+## Item 265 — Anime online tracking failure retry parity
+
+Re-audited TrackEpisode and TrackChapter failure paths. Manga queued the attempted progress and scheduled DelayedMangaTrackingUpdateJob when online refresh/update/insert failed. Anime wrapped the same online operations in runCatching but only logged the failure, losing progress when connectivity/provider errors occurred after the initial online check.
+
+Added shared `withDelayedTrackingRetry`: ordinary exceptions enqueue the exact attempted progress, optionally schedule the media worker, then rethrow for existing logging/aggregation. CancellationException is rethrown without queueing or scheduling. Both Anime and Manga now use the same helper. Worker replays pass `setupJobOnFailure = false`, so a failed worker attempt preserves queue data without enqueueing duplicate work; WorkManager owns retry.
+
+Added DelayedTrackingFailurePolicyTest for ordinary failure, worker retry mode, cancellation, and success.
+
+Static source proxy: 15/15 assertions passed:
+- Ordinary failures enqueue and rethrow.
+- Cancellation is propagated before ordinary exception handling.
+- Retry scheduling obeys setupJobOnFailure.
+- Anime online refresh/update/insert uses the shared helper and queues exact progress.
+- Manga uses the same helper.
+- Worker mode avoids duplicate scheduling.
+- Tests cover failure, cancellation, worker retry and success.
+- CHANGELOG documents the behavior.
+
+No Gradle/JUnit/provider API/WorkManager/device tests were run. Static source verification only; runtime remains in items 263 and 268.

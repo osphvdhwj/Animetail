@@ -101,6 +101,14 @@ internal fun trackerCatalogUiPolicy(
     )
 }
 
+/** Provider APIs may encode cancellation in Result.failure; imports must not treat it as an empty library. */
+internal inline fun <T> Result<T>.getOrElseRethrowingTrackerCancellation(
+    onFailure: (Throwable) -> T,
+): T = getOrElse { error ->
+    if (error is CancellationException) throw error
+    onFailure(error)
+}
+
 internal suspend fun <T> bindThenMerge(
     bind: suspend () -> T,
     merge: suspend (T) -> Unit,
@@ -425,7 +433,7 @@ class TrackerLibraryCoordinator(
         val myAnimeList = trackerManager.myAnimeList
         if (importRemoteAccounts && myAnimeList.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElse { error ->
+                val entries = myAnimeList.getUserLibraryEntries(isManga).getOrElseRethrowingTrackerCancellation { error ->
                     providerErrors[1L] = error.message ?: "MyAnimeList library import failed."
                     emptyList()
                 }
@@ -459,7 +467,7 @@ class TrackerLibraryCoordinator(
         val kitsu = trackerManager.kitsu
         if (importRemoteAccounts && kitsu.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = kitsu.getUserLibraryEntries(isManga).getOrElse { error ->
+                val entries = kitsu.getUserLibraryEntries(isManga).getOrElseRethrowingTrackerCancellation { error ->
                     providerErrors[TrackerManager.KITSU] = error.message ?: "Kitsu library import failed."
                     emptyList()
                 }
@@ -498,7 +506,7 @@ class TrackerLibraryCoordinator(
         val shikimori = trackerManager.shikimori
         if (importRemoteAccounts && shikimori.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = shikimori.getUserLibraryEntries(isManga).getOrElse { error ->
+                val entries = shikimori.getUserLibraryEntries(isManga).getOrElseRethrowingTrackerCancellation { error ->
                     providerErrors[4L] = error.message ?: "Shikimori library import failed."
                     emptyList()
                 }
@@ -533,7 +541,7 @@ class TrackerLibraryCoordinator(
         val bangumi = trackerManager.bangumi
         if (importRemoteAccounts && bangumi.isLoggedIn) {
             for (isManga in listOf(false, true)) {
-                val entries = bangumi.getUserLibraryEntries(isManga).getOrElse { error ->
+                val entries = bangumi.getUserLibraryEntries(isManga).getOrElseRethrowingTrackerCancellation { error ->
                     providerErrors[5L] = error.message ?: "Bangumi library import failed."
                     emptyList()
                 }
@@ -801,7 +809,7 @@ class TrackerLibraryCoordinator(
         val simkl = trackerManager.simkl
         if (importRemoteAccounts && simkl.isLoggedIn) {
             for (type in listOf("anime", "shows", "movies")) {
-                val entries = simkl.getUserLibraryEntries(type).getOrElse { error ->
+                val entries = simkl.getUserLibraryEntries(type).getOrElseRethrowingTrackerCancellation { error ->
                     providerErrors[TrackerManager.SIMKL] = error.message ?: "Simkl $type library import failed."
                     emptyList()
                 }

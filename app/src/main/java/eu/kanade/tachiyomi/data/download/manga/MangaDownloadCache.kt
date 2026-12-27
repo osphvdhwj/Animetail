@@ -246,16 +246,20 @@ class MangaDownloadCache(
      * @param manga the manga of the chapter.
      */
     suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile, manga: Manga) {
+        val cachedSourceDir = readRootDownloadsDir { it.sourceDirs[manga.source] }
+        val sourceDirToCreate = if (cachedSourceDir == null) {
+            val source = sourceManager.get(manga.source) ?: return@mutateRootDownloadsDir
+            val sourceUniFile = provider.findSourceDir(source) ?: return@mutateRootDownloadsDir
+            SourceDirectory(sourceUniFile)
+        } else {
+            null
+        }
         rootDownloadsDirMutex.withLock {
-            mutateRootDownloadsDir { _ ->
+            mutateRootDownloadsDir { root ->
             // Retrieve the cached source directory or cache a new one
-            var sourceDir = getRootDownloadsDir().sourceDirs[manga.source]
-            if (sourceDir == null) {
-                val source = sourceManager.get(manga.source) ?: return
-                val sourceUniFile = provider.findSourceDir(source) ?: return
-                sourceDir = SourceDirectory(sourceUniFile)
-                getRootDownloadsDir().sourceDirs += manga.source to sourceDir
-            }
+            val sourceDir = root.sourceDirs[manga.source]
+                ?: sourceDirToCreate?.also { root.sourceDirs[manga.source] = it }
+                ?: return@mutateRootDownloadsDir@mutateRootDownloadsDir
 
             // Retrieve the cached manga directory or cache a new one
             val mangaDirName = provider.getMangaDirName(manga.title)
@@ -282,8 +286,8 @@ class MangaDownloadCache(
     suspend fun removeChapter(chapter: Chapter, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
-            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return@mutateRootDownloadsDir
+            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return@mutateRootDownloadsDir
             provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).forEach {
                 if (it in mangaDir.chapterDirs) {
                     mangaDir.chapterDirs -= it
@@ -304,8 +308,8 @@ class MangaDownloadCache(
     suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
-            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return@mutateRootDownloadsDir
+            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.title)] ?: return@mutateRootDownloadsDir
             chapters.forEach { chapter ->
                 provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).forEach {
                     if (it in mangaDir.chapterDirs) {
@@ -327,7 +331,7 @@ class MangaDownloadCache(
     suspend fun removeManga(manga: Manga) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return@mutateRootDownloadsDir
             val mangaDirName = provider.getMangaDirName(manga.title)
             if (sourceDir.mangaDirs.containsKey(mangaDirName)) {
                 sourceDir.mangaDirs -= mangaDirName
@@ -341,12 +345,12 @@ class MangaDownloadCache(
     suspend fun renameManga(manga: Manga, oldDir: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
             mutateRootDownloadsDir { _ ->
-            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return
+            val sourceDir = getRootDownloadsDir().sourceDirs[manga.source] ?: return@mutateRootDownloadsDir
             val oldName = oldDir.name ?: provider.getMangaDirName(manga.title)
-            val mangaDir = sourceDir.mangaDirs[oldName] ?: return
+            val mangaDir = sourceDir.mangaDirs[oldName] ?: return@mutateRootDownloadsDir
             val newName = provider.getMangaDirName(newTitle)
 
-            if (oldName == newName) return
+            if (oldName == newName) return@mutateRootDownloadsDir
 
             sourceDir.mangaDirs -= oldName
             sourceDir.mangaDirs += newName to mangaDir

@@ -151,7 +151,7 @@ class BackupCreator(
                 // The replacement is already valid. Rotation and timestamp bookkeeping are
                 // maintenance: a failure here must not delete the only newly validated backup.
                 rotateValidatedAutoBackups(
-                    files = autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty(),
+                    files = autoBackupDirectory?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty().toList(),
                     maxBackups = MAX_AUTO_BACKUPS,
                     fileName = { it.name },
                     delete = { it.delete() },

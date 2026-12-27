@@ -420,7 +420,7 @@ class AnimeDownloadManager(
         }
     }
 
-    private fun deleteAnimeDirectoryNow(anime: Anime, source: AnimeSource) {
+    private suspend fun deleteAnimeDirectoryNow(anime: Anime, source: AnimeSource) {
         val animeDir = provider.findAnimeDir(anime.title, source)
         if (animeDir == null || animeDir.delete()) {
             cache.removeAnime(anime)

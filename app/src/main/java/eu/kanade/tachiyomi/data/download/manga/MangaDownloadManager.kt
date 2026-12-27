@@ -291,7 +291,7 @@ class MangaDownloadManager(
         }
     }
 
-    private fun deleteMangaDirectoryNow(manga: Manga, source: MangaSource) {
+    private suspend fun deleteMangaDirectoryNow(manga: Manga, source: MangaSource) {
         val mangaDir = provider.findMangaDir(manga.title, source)
         if (mangaDir == null || mangaDir.delete()) {
             cache.removeManga(manga)
@@ -420,7 +420,7 @@ class MangaDownloadManager(
             newName += ".cbz"
         }
 
-        if (oldDownload.name == newName) return@withChapterLocks
+        if (oldDownload.name == newName) return@chapterLock
 
         if (oldDownload.renameTo(newName)) {
             cache.removeChapter(oldChapter, manga)

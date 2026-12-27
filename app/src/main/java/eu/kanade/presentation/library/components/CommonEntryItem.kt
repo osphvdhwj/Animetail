@@ -195,6 +195,7 @@ fun EntryComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueViewing: (() -> Unit)? = null,
+    continueViewingIsRead: Boolean = false,
 ) {
     GridItemSelectable(
         isSelected = isSelected,

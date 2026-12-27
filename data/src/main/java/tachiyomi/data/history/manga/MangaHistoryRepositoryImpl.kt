@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -179,6 +180,8 @@ class MangaHistoryRepositoryImpl(
     override suspend fun resetMangaHistory(historyId: Long) {
         try {
             withContext(Dispatchers.IO) { database.historyQueries.resetHistoryById(Date(), historyId) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -187,6 +190,8 @@ class MangaHistoryRepositoryImpl(
     override suspend fun restoreMangaHistory(historyId: Long, readAt: Date) {
         try {
             withContext(Dispatchers.IO) { database.historyQueries.restoreHistory(readAt, historyId) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -195,6 +200,8 @@ class MangaHistoryRepositoryImpl(
     override suspend fun resetHistoryByMangaId(mangaId: Long) {
         try {
             withContext(Dispatchers.IO) { database.historyQueries.resetHistoryByMangaId(Date(), mangaId) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -204,6 +211,8 @@ class MangaHistoryRepositoryImpl(
         return try {
             withContext(Dispatchers.IO) { database.historyQueries.removeAllHistory() }
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false
@@ -221,6 +230,8 @@ class MangaHistoryRepositoryImpl(
     override suspend fun deleteMangaHistoryBefore(cutoff: Date) {
         try {
             withContext(Dispatchers.IO) { database.historyQueries.removeHistoryBefore(cutoff) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -229,6 +240,8 @@ class MangaHistoryRepositoryImpl(
     override suspend fun purgeDeletedMangaHistoryBefore(cutoff: Date) {
         try {
             withContext(Dispatchers.IO) { database.historyQueries.purgeDeletedHistoryBefore(cutoff) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -243,6 +256,8 @@ class MangaHistoryRepositoryImpl(
                     readDuration = historyUpdate.sessionReadDuration,
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }

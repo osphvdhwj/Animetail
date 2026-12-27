@@ -59,3 +59,23 @@ internal fun parseLegacyDelayedTrackingQueueEntries(entries: Map<String, *>): Li
     }
     return positions.values.toList()
 }
+
+internal enum class DelayedTrackingMedia {
+    ANIME,
+    MANGA,
+}
+
+/** Returns an owner only when exactly one media database contains the legacy numeric ID. */
+internal fun resolveLegacyDelayedTrackingOwner(
+    trackId: Long,
+    animeTrackIds: Set<Long>,
+    mangaTrackIds: Set<Long>,
+): DelayedTrackingMedia? {
+    val isAnime = trackId in animeTrackIds
+    val isManga = trackId in mangaTrackIds
+    return when {
+        isAnime && !isManga -> DelayedTrackingMedia.ANIME
+        isManga && !isAnime -> DelayedTrackingMedia.MANGA
+        else -> null
+    }
+}

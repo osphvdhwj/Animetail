@@ -122,6 +122,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.core.metro.IsDebugBuild
+import mihon.core.migration.Migration
 import mihon.data.cache.ChapterCache
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStoreCountAsFlow
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
@@ -269,6 +270,8 @@ interface AppGraph : ViewModelGraph {
     fun inject(openingEndingDetectionJob: OpeningEndingDetectionJob)
 
     val context: Context
+
+    val migrations: Set<Migration>
 
     val viewModelFactory: MetroViewModelFactory
 

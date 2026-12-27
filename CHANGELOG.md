@@ -1122,6 +1122,7 @@ Same as v0.19.6
 
 - MPV configuration copying now marks the session complete only after all files are copied successfully; failures are logged and remain retryable without cancelling the long-lived copy scope.
 - Returning from an external player no longer blocks MainActivity with runBlocking; saved Anime/Episode identity is restored asynchronously before progress is applied, and partial or invalid saved state cannot update a stale episode.
+- MPV configuration copies now serialize scheduling across concurrent Activity/settings callers, preventing overlapping forced and automatic copies; failed or cancelled copies remain eligible for retry.
 - Startup now reports fully drawn after the first Compose content frame; the Macrobenchmark target package was corrected and named App, Activity, graph-injection, database and first-content trace spans were added for cold/warm/hot profiling.
 - MainActivity now installs the system splash before injecting its app-wide managers and caches, avoiding a blank launch frame while startup dependencies initialize.
 - Anime cover fetches now wait off the main thread for source-manager initialization before selecting source-specific clients and headers, preventing early cover requests from falling back to the generic client while extensions are still loading.

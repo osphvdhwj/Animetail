@@ -56,6 +56,7 @@ class LocalVideoRecentHistoryPolicyMergeTest {
                 isRecentPage = false,
                 isRecentFolder = false,
                 isFilesPage = false,
+                isPlaylistsPage = false,
             ),
         )
         assertFalse(

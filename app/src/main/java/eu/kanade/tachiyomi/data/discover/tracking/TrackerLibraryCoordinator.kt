@@ -995,6 +995,14 @@ class TrackerLibraryCoordinator(
         trackerId: Long,
         item: TrackerCatalogItem,
         isManga: Boolean,
+    ): LocalTrackerSnapshot = withContext(Dispatchers.IO) {
+        addCatalogEntryOnIo(trackerId, item, isManga)
+    }
+
+    private suspend fun addCatalogEntryOnIo(
+        trackerId: Long,
+        item: TrackerCatalogItem,
+        isManga: Boolean,
     ): LocalTrackerSnapshot {
         require(item.remoteId > 0L) { "This catalogue result has no valid provider ID." }
         require(item.title.isNotBlank()) { "This catalogue result has no title." }

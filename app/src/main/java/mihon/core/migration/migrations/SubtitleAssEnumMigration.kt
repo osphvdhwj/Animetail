@@ -9,28 +9,34 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import mihon.core.migration.Migration
 import mihon.core.migration.MigrationContext
-import tachiyomi.core.common.preference.PreferenceStore
-import tachiyomi.core.common.preference.getEnum
 
 @Inject
 @ContributesIntoSet(AppScope::class)
 class SubtitleAssEnumMigration(
     private val context: Context,
-    private val preferenceStore: PreferenceStore,
 ) : Migration {
     override val version = 131f
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val existing = prefs.all
+        val oldKey = "pref_override_subtitles_ass"
+        val newKey = "pref_override_subtitles_ass_enum"
+        val converted = legacySubtitleAssOverride(existing[oldKey])
 
-        val overrideAss = preferenceStore.getBoolean("pref_override_subtitles_ass", false).get()
-        prefs.edit {
-            remove("pref_override_subtitles_ass")
-            preferenceStore.getEnum("pref_override_subtitles_ass_enum", SubtitleAssOverride.No).set(
-                if (overrideAss) SubtitleAssOverride.Force else SubtitleAssOverride.No,
-            )
+        prefs.edit(commit = true) {
+            if (existing[newKey] !is String) {
+                if (converted != null) putString(newKey, converted.name)
+                else if (existing[newKey] != null) remove(newKey)
+            }
+            remove(oldKey)
         }
 
         return true
     }
+}
+
+internal fun legacySubtitleAssOverride(value: Any?): SubtitleAssOverride? = when (value) {
+    is Boolean -> if (value) SubtitleAssOverride.Force else SubtitleAssOverride.No
+    else -> null
 }

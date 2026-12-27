@@ -1,7 +1,7 @@
 package mihon.core.migration.migrations
 
 import android.content.Context
-import androidx.core.content.edit
+import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -26,23 +26,57 @@ class NavigationOptionsMigration(
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 
         val bottomNavStyle = preferenceStore.getInt("bottom_nav_style", 0)
-
         val isDefaultTabManga = preferenceStore.getBoolean("default_home_tab_library", false)
-        prefs.edit {
-            remove("bottom_nav_style")
-            remove("default_home_tab_library")
 
-            val startScreen = if (isDefaultTabManga.get()) StartScreen.MANGA else StartScreen.ANIME
-            val navStyle = when (bottomNavStyle.get()) {
-                0 -> NavStyle.MOVE_HISTORY_TO_MORE
-                1 -> NavStyle.MOVE_UPDATES_TO_MORE
-                else -> NavStyle.MOVE_MANGA_TO_MORE
-            }
+        // Capture legacy values before removing them. Missing legacy keys must not replace
+        // current defaults, and an already-migrated modern preference always takes precedence.
+        val legacyBottomNavStyle = bottomNavStyle.takeIf { it.isSet() }?.get()
+        val legacyDefaultTabManga = isDefaultTabManga.takeIf { it.isSet() }?.get()
+        val startScreenPreference = preferenceStore.getEnum("start_screen", StartScreen.HOME)
+        val navStylePreference = preferenceStore.getEnum(
+            "bottom_rail_nav_style",
+            NavStyle.MOVE_HISTORY_TO_MORE,
+        )
 
-            preferenceStore.getEnum("start_screen", StartScreen.ANIME).set(startScreen)
-            preferenceStore.getEnum("bottom_rail_nav_style", NavStyle.MOVE_HISTORY_TO_MORE).set(navStyle)
+        val migratedStartScreen = migratedStartScreen(legacyDefaultTabManga, startScreenPreference.isSet())
+        val migratedNavStyle = migratedNavStyle(legacyBottomNavStyle, navStylePreference.isSet())
+        check(commitNavigationOptionsMigration(prefs, migratedStartScreen, migratedNavStyle)) {
+            "Failed to commit navigation preference migration"
         }
 
         return true
     }
+}
+
+internal fun migratedStartScreen(
+    defaultTabLibrary: Boolean?,
+    hasCurrentPreference: Boolean,
+): StartScreen? = defaultTabLibrary
+    ?.takeUnless { hasCurrentPreference }
+    ?.let { if (it) StartScreen.MANGA else StartScreen.ANIME }
+
+internal fun migratedNavStyle(
+    bottomNavStyle: Int?,
+    hasCurrentPreference: Boolean,
+): NavStyle? = bottomNavStyle
+    ?.takeUnless { hasCurrentPreference }
+    ?.let {
+        when (it) {
+            0 -> NavStyle.MOVE_HISTORY_TO_MORE
+            1 -> NavStyle.MOVE_UPDATES_TO_MORE
+            else -> NavStyle.MOVE_MANGA_TO_MORE
+        }
+    }
+
+internal fun commitNavigationOptionsMigration(
+    preferences: SharedPreferences,
+    startScreen: StartScreen?,
+    navStyle: NavStyle?,
+): Boolean {
+    val editor = preferences.edit()
+    startScreen?.let { editor.putString("start_screen", it.name) }
+    navStyle?.let { editor.putString("bottom_rail_nav_style", it.name) }
+    editor.remove("bottom_nav_style")
+    editor.remove("default_home_tab_library")
+    return editor.commit()
 }

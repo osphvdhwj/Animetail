@@ -27,20 +27,19 @@ class ResetSortPreferenceRemovedMigration(
             0,
         )
 
-        if (oldMangaSortingMode == 5) { // SOURCE = 5
-            prefs.edit {
-                putInt(libraryPreferences.mangaSortingMode.key(), 0) // ALPHABETICAL = 0
-            }
-        }
-
         val oldAnimeSortingMode = prefs.getInt(
             libraryPreferences.animeSortingMode.key(),
             0,
         )
 
-        if (oldAnimeSortingMode == 5) { // SOURCE = 5
-            prefs.edit {
-                putInt(libraryPreferences.animeSortingMode.key(), 0) // ALPHABETICAL = 0
+        if (oldMangaSortingMode == 5 || oldAnimeSortingMode == 5) {
+            prefs.edit(commit = true) {
+                if (oldMangaSortingMode == 5) {
+                    putInt(libraryPreferences.mangaSortingMode.key(), 0) // ALPHABETICAL = 0
+                }
+                if (oldAnimeSortingMode == 5) {
+                    putInt(libraryPreferences.animeSortingMode.key(), 0) // ALPHABETICAL = 0
+                }
             }
         }
 

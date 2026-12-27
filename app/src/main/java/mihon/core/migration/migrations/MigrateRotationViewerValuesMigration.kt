@@ -17,29 +17,38 @@ class MigrateRotationViewerValuesMigration(
 ) : Migration {
     override val version = 60f
 
-    // Migrate Rotation and Viewer values to default values for viewer_flags
+    // Migrate Rotation and Viewer values to default values for viewer_flags.
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val existing = prefs.all
 
-        val newOrientation = when (prefs.getInt("pref_rotation_type_key", 1)) {
-            1 -> ReaderOrientation.FREE.flagValue
-            2 -> ReaderOrientation.PORTRAIT.flagValue
-            3 -> ReaderOrientation.LANDSCAPE.flagValue
-            4 -> ReaderOrientation.LOCKED_PORTRAIT.flagValue
-            5 -> ReaderOrientation.LOCKED_LANDSCAPE.flagValue
-            else -> ReaderOrientation.FREE.flagValue
-        }
+        val oldOrientationKey = "pref_rotation_type_key"
+        val newOrientationKey = "pref_default_orientation_type_key"
+        val oldReadingModeKey = "pref_default_viewer_key"
+        val newReadingModeKey = "pref_default_reading_mode_key"
 
-        // Reading mode flag and prefValue is the same value
-        val newReadingMode = prefs.getInt("pref_default_viewer_key", 1)
-
-        prefs.edit {
-            putInt("pref_default_orientation_type_key", newOrientation)
-            remove("pref_rotation_type_key")
-            putInt("pref_default_reading_mode_key", newReadingMode)
-            remove("pref_default_viewer_key")
+        prefs.edit(commit = true) {
+            if (newOrientationKey !in existing) {
+                val oldRotation = existing[oldOrientationKey] as? Int ?: 1
+                putInt(newOrientationKey, legacyReaderOrientationFlag(oldRotation))
+            }
+            if (newReadingModeKey !in existing) {
+                val oldReadingMode = existing[oldReadingModeKey] as? Int ?: 1
+                putInt(newReadingModeKey, oldReadingMode)
+            }
+            remove(oldOrientationKey)
+            remove(oldReadingModeKey)
         }
 
         return true
     }
+}
+
+internal fun legacyReaderOrientationFlag(rotationType: Int): Int = when (rotationType) {
+    1 -> ReaderOrientation.FREE.flagValue
+    2 -> ReaderOrientation.PORTRAIT.flagValue
+    3 -> ReaderOrientation.LANDSCAPE.flagValue
+    4 -> ReaderOrientation.LOCKED_PORTRAIT.flagValue
+    5 -> ReaderOrientation.LOCKED_LANDSCAPE.flagValue
+    else -> ReaderOrientation.FREE.flagValue
 }

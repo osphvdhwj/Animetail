@@ -18,9 +18,10 @@ class MoveChapterPreferencesMigration(
 ) : Migration {
     override val version = 85f
 
-    // Move chapter preferences from PreferencesHelper to LibraryPrefrences
+    // Move chapter preferences from PreferencesHelper to LibraryPreferences.
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val existing = prefs.all
 
         val preferences = listOf(
             libraryPreferences.filterChapterByRead,
@@ -37,16 +38,25 @@ class MoveChapterPreferencesMigration(
             libraryPreferences.sortEpisodeByAscendingOrDescending,
         )
 
-        prefs.edit {
+        prefs.edit(commit = true) {
             preferences.forEach { preference ->
                 val key = preference.key()
-                val value = prefs.getInt(key, Int.MIN_VALUE)
-                if (value == Int.MIN_VALUE) return@forEach
-                remove(key)
-                putLong(key, value.toLong())
+                val value = existing[key]
+                val migratedValue = migratedChapterPreferenceValue(value)
+                when {
+                    value is Int && migratedValue != null -> putLong(key, migratedValue)
+                    value is Long -> Unit
+                    value != null -> remove(key)
+                }
             }
         }
 
         return true
     }
+}
+
+internal fun migratedChapterPreferenceValue(value: Any?): Long? = when (value) {
+    is Int -> value.toLong()
+    is Long -> value
+    else -> null
 }

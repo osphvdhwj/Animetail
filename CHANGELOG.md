@@ -14,6 +14,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - Home-screen CastManager instances now release discovery callbacks, session listeners, jobs, and multicast locks when their Compose owner is disposed.
+- Discover cache files now use crash-safe atomic replacement, and cache clearing is serialized with writes so interrupted saves cannot leave truncated JSON behind.
+- Home and Discover refreshes now reject stale airing/tracker cache completions, and tracker-library imports propagate cancellation through best-effort status/score mapping.
 - Discover cache operations now propagate coroutine cancellation instead of swallowing it as a cache miss or best-effort failure.
 - Discover cache size is now calculated on IO instead of during Settings > Data composition, avoiding a recursive filesystem walk on the main thread.
 - TrackingScreenModel now uses the AppGraph-provided Context, and DiscoverCacheStore/DiscoverPreferences are app-scoped Metro bindings so the tracker screen can be constructed.

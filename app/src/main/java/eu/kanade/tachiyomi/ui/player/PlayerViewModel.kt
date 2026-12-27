@@ -904,7 +904,7 @@ class PlayerViewModel(
         }
     }
 
-    private fun setCurrentVideo(video: Video?) {
+    private fun setCurrentVideo(video: Video?): Any {
         val playbackIdentity = Any()
         thumbnailPlaybackIdentity = playbackIdentity
         thumbnailPlaybackGuard.select(playbackIdentity)
@@ -912,6 +912,7 @@ class PlayerViewModel(
         thumbnailJob = null
         clearThumbnailState()
         _currentVideo.update { video }
+        return playbackIdentity
     }
 
     private fun clearThumbnailState() {
@@ -2212,7 +2213,7 @@ class PlayerViewModel(
         }
 
         updateVideoState(hosterIndex, videoIndex, resolvedVideo, Video.State.READY)
-        setCurrentVideo(resolvedVideo)
+        val playbackIdentity = setCurrentVideo(resolvedVideo)
 
         qualityIndex = Pair(hosterIndex, videoIndex)
 
@@ -2220,7 +2221,6 @@ class PlayerViewModel(
             // Seek previews often come from the video's host, which may rate limit the video itself
             // if both are asked for while it opens.
             isLoadingEpisode.first { !it }
-            val playbackIdentity = thumbnailPlaybackIdentity
             if (thumbnailPlaybackGuard.isCurrent(playbackIdentity)) {
                 loadThumbnails(resolvedVideo, source, playbackIdentity)
             }

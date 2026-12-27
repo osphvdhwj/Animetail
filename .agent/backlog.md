@@ -401,3 +401,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 251. [ ] Run Anime4KShaderCatalogTest and Anime4KShaderManagerTest on Gradle. Verify Android AssetManager first install/stale refresh/missing asset/partial-copy retry, MPV shader property read/write failures, OFF behavior, unmanaged shader preservation, and actual preset application on a supported MPV/GPU device. Static proxy: .agent/anime4k-catalog-static-proxy.md. Do not claim runtime/GLSL/GPU verification until actually executed.
+
+
+252. [ ] Prevent delayed storyboard metadata preload from capturing the shared current playback token after suspending on isLoadingEpisode. Return the token from setCurrentVideo and capture it before launching/waiting; verify stale completions retain their original token and cannot publish metadata for a later video selection.

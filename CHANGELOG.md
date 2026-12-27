@@ -16,7 +16,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Manga History reset, restore, cleanup, purge and upsert operations now await their SQLDelight async writes instead of silently dropping unawaited database operations.
 
 ### Fixed
-- Saved network connections now refresh the encrypted backup before primary writes and mark it authoritative during fallback recovery, preventing stale primary or backup snapshots from replacing newer data; malformed primary JSON also falls back while a valid empty primary list preserves intentional deletion.\n- Generic linked Anime/Manga tracker updates now map planning, paused, dropped, and repeating states only when the provider exposes those native statuses; unsupported states become permanent sync failures instead of silently retaining the previous provider status.
+- Saved network connections now refresh the encrypted backup before primary writes and mark it authoritative during fallback recovery, preventing stale primary or backup snapshots from replacing newer data; malformed primary JSON also falls back while a valid empty primary list preserves intentional deletion.
+- Generic linked Anime/Manga tracker updates now map planning, paused, dropped, and repeating states only when the provider exposes those native statuses; unsupported states become permanent sync failures instead of silently retaining the previous provider status.
 
 
 ### Fixed

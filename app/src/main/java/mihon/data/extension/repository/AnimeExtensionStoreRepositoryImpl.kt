@@ -29,7 +29,21 @@ class AnimeExtensionStoreRepositoryImpl(
     private val preferences: SourcePreferences,
 ) : AnimeExtensionStoreRepository {
     override suspend fun insert(indexUrl: String): Result<Unit> {
-        return service.fetch(indexUrl).mapCatching { upsert(it) }
+        val fetched = service.fetch(indexUrl)
+        val fetchError = fetched.exceptionOrNull()
+        if (fetchError != null) {
+            if (fetchError is CancellationException) throw fetchError
+            return Result.failure(fetchError)
+        }
+
+        return try {
+            upsert(fetched.getOrThrow())
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun insertFromPreference(indexUrl: String, name: String) {

@@ -15,7 +15,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `anime store rejects invalid incoming positions before writing`() {
         val preferences = FakeSharedPreferences()
-        val store = DelayedAnimeTrackingStore(contextFor(preferences))
+        val store = DelayedAnimeTrackingStore(contextFor(animePreferences = preferences))
 
         listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -1.0).forEach {
             store.addAnime(trackId = 42L, lastEpisodeSeen = it)
@@ -27,7 +27,7 @@ class DelayedTrackingStoreTest {
     @Test
     fun `anime store replaces malformed prior progress with valid progress`() {
         val preferences = FakeSharedPreferences(mapOf("42" to "malformed"))
-        val store = DelayedAnimeTrackingStore(contextFor(preferences))
+        val store = DelayedAnimeTrackingStore(contextFor(mangaPreferences = preferences))
 
         store.addAnime(trackId = 42L, lastEpisodeSeen = 2.5)
 
@@ -118,10 +118,36 @@ class DelayedTrackingStoreTest {
         )
     }
 
-    private fun contextFor(preferences: SharedPreferences): Context = mockk<Context>().also { context ->
+    private fun contextFor(
+        animePreferences: SharedPreferences = FakeSharedPreferences(),
+        mangaPreferences: SharedPreferences = FakeSharedPreferences(),
+    ): Context = mockk<Context>().also { context ->
         every {
-            context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
-        } returns preferences
+            context.getSharedPreferences("tracking_queue_anime", Context.MODE_PRIVATE)
+        } returns animePreferences
+        every {
+            context.getSharedPreferences("tracking_queue_manga", Context.MODE_PRIVATE)
+        } returns mangaPreferences
+    }
+
+    @Test
+    fun `Anime and Manga queues isolate identical numeric track IDs`() {
+        val animePreferences = FakeSharedPreferences()
+        val mangaPreferences = FakeSharedPreferences()
+        val context = contextFor(animePreferences, mangaPreferences)
+        val animeStore = DelayedAnimeTrackingStore(context)
+        val mangaStore = DelayedMangaTrackingStore(context)
+
+        animeStore.addAnime(trackId = 42L, lastEpisodeSeen = 5.0)
+        mangaStore.addManga(trackId = 42L, lastChapterRead = 12.0)
+
+        assertEquals(5f, animePreferences.all["42"])
+        assertEquals(12f, mangaPreferences.all["42"])
+
+        animeStore.removeAnimeItem(42L)
+        assertEquals(12f, mangaPreferences.all["42"])
+        assertEquals(emptyList<DelayedAnimeTrackingStore.DelayedAnimeTrackingItem>(), animeStore.getAnimeItems())
+        assertEquals(12f, mangaStore.getMangaItems().single().lastChapterRead)
     }
 
     private class FakeSharedPreferences(

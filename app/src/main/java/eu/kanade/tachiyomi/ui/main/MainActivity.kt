@@ -529,14 +529,15 @@ class MainActivity : BaseActivity() {
                 if (result.resultCode == Activity.RESULT_OK) {
                     lifecycleScope.launch {
                         val externalIntents = ExternalIntents.externalIntents(this@MainActivity)
+                        val restoredIds = savedInstanceState?.let { state ->
+                            if (state.containsKey(SAVED_STATE_ANIME_KEY) && state.containsKey(SAVED_STATE_EPISODE_KEY)) {
+                                state.getLong(SAVED_STATE_ANIME_KEY) to state.getLong(SAVED_STATE_EPISODE_KEY)
+                            } else {
+                                null
+                            }
+                        }
                         val hasAnimeId = savedInstanceState?.containsKey(SAVED_STATE_ANIME_KEY) == true
                         val hasEpisodeId = savedInstanceState?.containsKey(SAVED_STATE_EPISODE_KEY) == true
-                        val restoredIds = if (hasAnimeId && hasEpisodeId) {
-                            savedInstanceState?.getLong(SAVED_STATE_ANIME_KEY)!! to
-                                savedInstanceState.getLong(SAVED_STATE_EPISODE_KEY)
-                        } else {
-                            null
-                        }
 
                         dispatchExternalPlayerResult(
                             restoredIds = restoredIds,

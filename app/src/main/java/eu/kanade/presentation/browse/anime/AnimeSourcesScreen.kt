@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -220,12 +221,15 @@ private fun AnimeSourceHeader(
     val context = LocalContext.current
     Row(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(start = DS.Spacing.lg, end = DS.Spacing.lg, top = DS.Spacing.md, bottom = DS.Spacing.xs),
+            .padding(start = DS.Spacing.lg, end = DS.Spacing.lg, top = DS.Spacing.md, bottom = DS.Spacing.xs)
+            .testTag("anime-source-header-${sourceSectionKey(AnimeSourceUiModel.Header(language, isCategory))}"),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Text(
             text = "${if (!isCategory) LocaleHelper.getSourceDisplayName(language, context) else language} ($count)",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag(
+                "anime-source-header-count-${sourceSectionKey(AnimeSourceUiModel.Header(language, isCategory))}",
+            ),
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

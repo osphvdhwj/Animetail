@@ -81,6 +81,24 @@ internal class HomeFeedUpdateGeneration {
     }
 }
 
+internal data class HomeCandidateKey(
+    val mediaType: MediaType,
+    val id: Long,
+    val canonicalHash: Long,
+)
+
+internal fun <K> distinctIndicesByKey(
+    size: Int,
+    keyAt: (Int) -> K,
+): List<Int> {
+    val seen = HashSet<K>(size)
+    val indices = ArrayList<Int>(size)
+    for (index in 0 until size) {
+        if (seen.add(keyAt(index))) indices += index
+    }
+    return indices
+}
+
 class HomeFeedScreenModel(
     private val getAnimeHistory: GetAnimeHistory,
     private val getMangaHistory: GetMangaHistory,
@@ -876,7 +894,7 @@ class HomeFeedScreenModel(
 
                 // 4. "Because you watched" & personalized recommendations via Rust genre affinity
                 val lastInteractedItem = unifiedContinue.firstOrNull()
-                val candidatePool = when (heroSource) {
+                val candidateItems = when (heroSource) {
                     HeroSource.LIBRARY_ONLY -> (animeItems + mangaItems)
 
                     HeroSource.TRACKERS_ONLY -> (processedRemoteAnime + processedRemoteManga + movieSeriesList)
@@ -886,16 +904,33 @@ class HomeFeedScreenModel(
                             mangaItems
                         )
                 }
-                    .distinctBy {
-                        "${it.mediaType.name}_${it.id}_${eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(it.title)}"
-                    }
+                // One JNI crossing for all candidate titles instead of canonicalMatchKey per item.
+                val candidateHashes = if (candidateItems.isEmpty()) {
+                    emptyList()
+                } else {
+                    eu.kanade.tachiyomi.rust.RustCoreEngine.batchCanonicalHashes(candidateItems.map { it.title })
+                }
+                val candidateIndices = distinctIndicesByKey(candidateItems.size) { index ->
+                    val item = candidateItems[index]
+                    HomeCandidateKey(item.mediaType, item.id, candidateHashes[index])
+                }
+                val candidatePool = candidateIndices.map { candidateItems[it] }
 
                 val becauseYouWatchedList = if (lastInteractedItem != null && lastInteractedItem.genres.isNotBlank()) {
-                    val targetKey = eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(lastInteractedItem.title)
-                    val eligible = candidatePool.filter { item ->
-                        item.id != lastInteractedItem.id &&
-                            eu.kanade.tachiyomi.rust.RustCoreEngine.canonicalMatchKey(item.title) != targetKey &&
-                            (!hideCompleted || item.progress < 1.0f)
+                    val targetHash = eu.kanade.tachiyomi.rust.RustCoreEngine
+                        .batchCanonicalHashes(listOf(lastInteractedItem.title))
+                        .firstOrNull()
+                    val eligible = buildList(candidateIndices.size) {
+                        for (index in candidateIndices) {
+                            val item = candidateItems[index]
+                            if (
+                                item.id != lastInteractedItem.id &&
+                                candidateHashes[index] != targetHash &&
+                                (!hideCompleted || item.progress < 1.0f)
+                            ) {
+                                add(item)
+                            }
+                        }
                     }
                     eu.kanade.tachiyomi.rust.RustCoreEngine.rankByGenreAffinity(
                         targetGenres = lastInteractedItem.genres,

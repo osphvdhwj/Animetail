@@ -111,4 +111,24 @@ class DelayedTrackingQueueItemParserTest {
             ),
         )
     }
+
+    @Test
+    fun `legacy queue ownership requires exactly one matching media database`() {
+        assertEquals(
+            DelayedTrackingMedia.ANIME,
+            resolveLegacyDelayedTrackingOwner(42L, setOf(42L), emptySet()),
+        )
+        assertEquals(
+            DelayedTrackingMedia.MANGA,
+            resolveLegacyDelayedTrackingOwner(42L, emptySet(), setOf(42L)),
+        )
+        assertEquals(
+            null,
+            resolveLegacyDelayedTrackingOwner(42L, setOf(42L), setOf(42L)),
+        )
+        assertEquals(
+            null,
+            resolveLegacyDelayedTrackingOwner(42L, emptySet(), emptySet()),
+        )
+    }
 }

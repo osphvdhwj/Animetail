@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Completed through backlog item 327. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
+Completed through backlog item 328. Discord Rich Presence remains explicitly descoped; do not implement or restore any Discord dependencies or integration.
 
 Recent source fixes on master:
 - `80f58e175d8e7dd436a6abe987e43dc0a33977b1`: all five Result-returning provider account-library imports now rethrow `CancellationException` instead of converting cancellation into an empty provider list.
@@ -15,6 +15,7 @@ Recent source fixes on master:
 - `b7e2bed8fe8ae6e9fed550d7e7c939ecb58480a5`, `c075abf25398e7e965f75cff46604e4262f3c8ab` and `5f2ec1edaf5364a1b1faadd255db1e77f98db052`: imports and queued sync batches now share one process-wide lock; concurrency test added.
 - Static source checks passed for all LocalTrackingStore lock sites and provider fallback call sites. Gradle/JUnit and Android instrumentation were not run.
 - `bca3a832fb7db54449cef2f80143223f25fe6e84`: Discover cache auto-refresh cooldown now advances only after successful preload; failed attempts remain eligible for retry.
+- `7376c8fa730567206067bee7afe06f2f4f15de14` and `7d4318b2c6b44a3ff241d476db069dc76facd4f3`: Home feed trend requests are cancelled and generation-guarded so stale AniList/TMDB responses cannot overwrite newer provider settings.
 
 User explicitly requested no CI run. Do not poll, dispatch, rerun, or otherwise interact with CI. Do not edit workflow files. Continue direct source audit and repairs on `master` only; preserve existing app features and do not create/switch branches.
 

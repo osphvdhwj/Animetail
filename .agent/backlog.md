@@ -393,3 +393,6 @@ Session setup: checked for .agent/resume.md (absent); reviewed open issues, late
 
 
 248. [ ] Run NetworkStreamScreen Compose/UI tests and verify the OpenDocument picker on Android devices/API levels. Confirm selected content URI grants survive the PlayerActivity handoff and MPV can open the document; exercise stream form validation, headers, subtitles, reset, SMB/FTP/WebDAV browsing and playback, and permission-denied/invalid URI paths. Static proxy: .agent/network-stream-static-proxy.md. Do not claim Compose/device/server verification until actually executed.
+
+
+250. [ ] Align local video resume policy/progress tests with the configured JUnit Jupiter test runtime. The 15 focused tests currently import JUnit4 org.junit.Test/Assert, while the app unit-test bundle declares JUnit Jupiter and the JUnit platform launcher only. Convert imports and verify no JUnit4 references remain; Gradle execution remains a separate runtime check.

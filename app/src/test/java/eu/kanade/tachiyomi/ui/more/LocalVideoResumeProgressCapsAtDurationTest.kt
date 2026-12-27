@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class LocalVideoResumeProgressCapsAtDurationTest {
     @Test fun fractionHandlesExpectedInput() {

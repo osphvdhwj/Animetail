@@ -52,6 +52,17 @@ private const val SEARCH_DEBOUNCE_MS = 350L
 /** Airing schedule cache is only trusted for 3 hours before refreshing. */
 private const val AIRING_CACHE_TTL_MS = 3 * 3600 * 1000L
 
+/** Prevents cancelled, superseded screen operations from publishing stale completion state. */
+internal class TrackingRequestGeneration {
+    private var current = 0L
+
+    @Synchronized
+    fun next(): Long = ++current
+
+    @Synchronized
+    fun isCurrent(generation: Long): Boolean = current == generation
+}
+
 /**
  * Enumeration of all supported tracking services and catalog providers for the Discover module.
  *
@@ -169,6 +180,8 @@ class TrackingScreenModel(
     private var airingJob: Job? = null
     private var searchDebounceJob: Job? = null
     private var refreshJob: Job? = null
+    private val refreshGeneration = TrackingRequestGeneration()
+    private val filterGeneration = TrackingRequestGeneration()
 
     init {
         loadInitialData()
@@ -859,6 +872,7 @@ class TrackingScreenModel(
      * [TrackingState.isRefreshing][isRefreshing] stays true until all loads finish.
      */
     fun forceRefreshAllTrackers() {
+        val generation = refreshGeneration.next()
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _isRefreshing.value = true
@@ -869,7 +883,9 @@ class TrackingScreenModel(
                     launch { refreshAiringSchedule(forceRefresh = true) }
                 }
             } finally {
-                _isRefreshing.value = false
+                if (refreshGeneration.isCurrent(generation)) {
+                    _isRefreshing.value = false
+                }
             }
         }
     }
@@ -953,6 +969,7 @@ class TrackingScreenModel(
      */
     fun applyAdvancedFilter(filter: DailyALFilterState) {
         _advancedFilter.value = filter
+        val generation = filterGeneration.next()
         filterJob?.cancel()
         filterJob = viewModelScope.launch {
             _isLoadingFilterResults.value = true
@@ -971,20 +988,28 @@ class TrackingScreenModel(
                     cacheStore.saveAdvancedFilterCache(cacheKey, fresh)
                     results = fresh.map { it.toAnimeTrackSearch() }
                 }
-                _advancedFilterResults.value = results
+                if (filterGeneration.isCurrent(generation)) {
+                    _advancedFilterResults.value = results
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                _advancedFilterResults.value = emptyList()
+                if (filterGeneration.isCurrent(generation)) {
+                    _advancedFilterResults.value = emptyList()
+                }
             } finally {
-                _isLoadingFilterResults.value = false
+                if (filterGeneration.isCurrent(generation)) {
+                    _isLoadingFilterResults.value = false
+                }
             }
         }
     }
 
     fun clearAdvancedFilter() {
+        filterGeneration.next()
         filterJob?.cancel()
         _advancedFilter.value = null
         _advancedFilterResults.value = emptyList()
+        _isLoadingFilterResults.value = false
     }
 
     // ── AniList profile & activity sync (M5) ─────────────────────────────────

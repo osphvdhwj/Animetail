@@ -21,6 +21,7 @@ class PlayerPreferences(
     )
     fun progressPreference() = preferenceStore.getFloat("pref_progress_preference", 0.85F)
     fun rememberLastVideo() = preferenceStore.getBoolean("pref_remember_last_video", true)
+    fun preloadNextEpisode() = preferenceStore.getBoolean("pref_preload_next_episode", true)
     fun defaultPlayerOrientationType() = preferenceStore.getEnum(
         "pref_default_player_orientation_type_key",
         PlayerOrientation.Video,

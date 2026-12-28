@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.ui.download.library.model.DownloadedItem
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitleDetails
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -159,6 +160,31 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
         }
     }
 
+    fun playItemsInternally(items: List<DownloadedItem>) {
+        if (!anime || items.isEmpty()) return
+        scope.launch {
+            val uris = withContext(Dispatchers.IO) {
+                items.map { item ->
+                    if (!viewModel.isOnDisk(true, titleId, item.id)) return@withContext null
+                    item.file?.videoUri
+                }
+            }
+            if (uris.any { it == null } || uris.isEmpty()) {
+                viewModel.refresh(true)
+                return@launch
+            }
+            val playableUris = uris.filterNotNull()
+            context.startActivity(
+                PlayerActivity.newFileIntent(
+                    context = context,
+                    videoUri = playableUris.first(),
+                    title = details?.title?.title,
+                    queue = playableUris,
+                ),
+            )
+        }
+    }
+
     fun openItem(item: DownloadedItem, external: Boolean? = null) {
         scope.launch {
             if (!withContext(Dispatchers.IO) { viewModel.isOnDisk(anime, titleId, item.id) }) {
@@ -201,6 +227,9 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                             IconButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsExternally) }) {
                                 Icon(Icons.Outlined.PlayArrow, contentDescription = "Play selected externally")
                             }
+                            TextButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsInternally) }) {
+                                Text("Play internally")
+                            }
                         }
                         IconButton(onClick = { updateFinished(true) }) {
                             Icon(Icons.Outlined.Check, contentDescription = "Mark completed")
@@ -225,6 +254,12 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                                     Icon(Icons.Outlined.MoreVert, contentDescription = "Title actions")
                                 }
                                 DropdownMenu(expanded = titleMenuExpanded, onDismissRequest = { titleMenuExpanded = false }) {
+                                    if (anime) {
+                                        DropdownMenuItem(text = { Text("Play all internally") }, onClick = {
+                                            titleMenuExpanded = false
+                                            playItemsInternally(items)
+                                        })
+                                    }
                                     DropdownMenuItem(text = { Text("Mark all unfinished") }, onClick = {
                                         titleMenuExpanded = false
                                         scope.launch {

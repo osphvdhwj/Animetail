@@ -261,6 +261,21 @@ internal class DownloadedTitlesViewModel(
     suspend fun deleteSelection(anime: Boolean, selection: Map<Long, Set<Long>>) =
         media(anime).deleteSelection(selection)
 
+    suspend fun isOnDisk(anime: Boolean, titleId: Long, itemId: Long): Boolean =
+        media(anime).isOnDisk(titleId, itemId)
+
+    suspend fun updateFinished(anime: Boolean, titleId: Long, item: DownloadedItem): Boolean =
+        media(anime).updateFinished(titleId, item)
+
+    suspend fun updateBookmark(anime: Boolean, titleId: Long, item: DownloadedItem): Boolean =
+        media(anime).updateBookmark(titleId, item)
+
+    suspend fun setFinished(anime: Boolean, selection: Map<Long, List<Long>>, finished: Boolean): Boolean =
+        media(anime).setFinished(selection, finished)
+
+    suspend fun setBookmarks(anime: Boolean, titleId: Long, ids: Set<Long>, bookmarked: Boolean) =
+        media(anime).setBookmarks(titleId, ids, bookmarked)
+
     override fun onCleared() {
         titleDetails.values.forEach { it.scope.cancel() }
         titleDetails.clear()

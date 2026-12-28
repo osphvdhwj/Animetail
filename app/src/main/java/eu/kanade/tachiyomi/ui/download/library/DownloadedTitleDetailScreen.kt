@@ -362,7 +362,6 @@ private fun DownloadedTitleItemRow(
     onToggleBookmark: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val context = LocalContext.current
     val viewModel = metroViewModel<DownloadedTitlesViewModel>()
     val file = item.file
     val cachedThumbnail = remember(file) { file?.let(viewModel::cachedThumbnail) }

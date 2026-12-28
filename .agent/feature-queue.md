@@ -37,18 +37,34 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 5: DONE — date normalization and grouping-aware separators. Commit: `fd72b2b319a11297d5d8580372af49f17276b6d4`.
 - CHUNK 6: DONE — grouped sticky headers and persisted collapse behavior in both screens. Commit: `062bc0eb40caee49edf0ef86fbe9469f5efd68ef`.
 - CHUNK 7: DONE — shared ContinueWatching row/model and Anime/Manga integration. Commit: `18392d76ab4f3e576627ae211a83342781a99eb6`.
-- CHUNK 8: DONE — Anime/Manga source filter chips, preserving existing time/favorite/in-progress/search/sort controls. Commit: `de518c5adc8d9052b7056dc24d29b363d26380cc`.
+- CHUNK 8: DONE — Anime/Manga source filter chips, preserving existing time/favorite/in-progress/search/sort controls. Commit: `de518d5adc8d9052b7056dc24d29b363d26380cc`.
 - CHUNK 9: DONE — bulk-delete cancellation propagation, page-generation invalidation, paging-cache reset, duplicate-delete guard, and post-operation refresh in both ViewModels. Repository delete-all remains a single SQL statement; no partial-row loop. No separate usage-stat refresh API/UI exists in this History path.
 - CHUNK 9 FEATURE COMMIT: `4b17bfc1d0d709c93d5b9784ec409a8f1dbc2dc9`.
 - CLEANUP: Existing loading, error/retry, and filtered-empty states were retained; no duplicate cleanup UI or schema changes.
 
 ## 5. Local video resume
-- STATUS: PARTIAL_PRESENT
-- REFERENCE FILES: `EpisodeProgressSaver.kt`, `PlayerViewModel.kt`
-- SYMBOL CHECK: Master has `PlayerViewModel`; reference adds `EXTRACTION_PERMITS`, `REMEMBERED_VIDEO`, `PRELOAD_NEXT_EPISODE_PROGRESS`, `STALL_TIMEOUT_SECONDS`, and `ABLoopState`. Reference-only `EpisodeProgressSaver` with `save` is absent on master.
-- NOTES: Player foundation exists, but the dedicated progress saver and several reference playback/resume capabilities are missing.
-- SESSION SKIP: PlayerViewModel reference has a broad ~450-line net expansion and over 1,100 reference-only nonblank lines by rough symbol comparison, plus the saver and multiple supporting playback types. Exceeds the 500-line limit; retain as PENDING.
-- SESSION SKIP: PlayerViewModel reference has a broad ~450-line net expansion and over 1,100 reference-only nonblank lines by rough symbol comparison, plus the saver and multiple supporting playback types. Exceeds the 500-line limit; retain as PENDING.
+- STATUS: IN_PROGRESS
+- REFERENCE FILES: `ui/player/PlayerViewModel.kt`, `ui/player/PlayerActivity.kt`, `ui/player/utils/EpisodeProgressSaver.kt`, `PlaybackStallDetector.kt`, `PlaybackEarlyEndDetector.kt`, remembered-track storage, and player preferences.
+- MASTER BASE: `c9d5906e98fa580f007fcd965cc6376139ee8748`.
+- EXISTING FOUNDATION: Master already persists local URI resume positions in `PlayerPreferences.localVideoResumePositions()`, has `localVideoResumePlaybackEnabled()`, `LocalVideoResumePolicy`, throttled position writes, immediate persistence from Activity pause/stop/destroy, clear-position support, and recent-local-video history. Do not recreate these.
+- GAP ASSESSMENT (reference 85860370):
+  | Gap | Type | Est. size |
+  |---|---|---:|
+  | `EpisodeProgressSaver`: serialize episode progress writes with a Mutex so an older unseen snapshot cannot overwrite a later seen snapshot | helper + ViewModel integration | ~35 lines |
+  | `updatePlayBackPos(Float): Boolean`: reject unasked jumps to EOF and prevent invalid progress/chapter-skip processing | ViewModel + Activity call site | ~35-55 lines |
+  | Early-end detection: distinguish truncated/broken stream EOF from genuine completion; wire start/seek/restart/end events and optional error handling | helper + ViewModel + Activity | ~110-160 lines |
+  | Stall detection/watchdog: timeout, pause/background suspension, loading-progress allowances, restart and failure handling | helper + ViewModel + Activity | ~150-210 lines |
+  | Local resume policy hardening: restore only eligible local URIs, avoid writes before playback starts, remove completed positions, and gate throttled writes | policy + ViewModel | ~45-75 lines |
+  | Remembered audio/subtitle choices per source, including incognito handling and background writes | storage + model + ViewModel | ~130-190 lines |
+  | Remembered hoster video selection and bounded hoster extraction / next-episode progress preload | ViewModel + loader state | ~100-160 lines |
+  | Activity lifecycle/event wiring for playback restart, stall watchdog and progress persistence | Activity | ~35-60 lines |
+- SCHEMA_CHANGE_NEEDED: no. Local-video positions already use a string preference; episode progress uses the existing episode update interactor. No new DB table/column is indicated by this gap assessment.
+- DEPENDENCY_NEEDED: no. Reference additions use existing Kotlin coroutines, serialization, Android and project APIs; no new library is apparent in `gradle/libs.versions.toml`.
+- ARCHITECTURE_CONFLICT: no blocking conflict identified. Master and reference both use the same MPV-backed `PlayerViewModel` / `PlayerActivity` structure. The missing work is broad but can be split into isolated helpers and narrow integrations.
+- CONTINUE-WATCHING CHECK: #4's ContinueWatching row is the Anime/Manga episode-history surface, not the local-file resume surface. It is not wired to the local URI position preference. Local video resume is reached through the local media browser/player flow; keep the two progress systems separate.
+- CHUNK 1 CANDIDATE: add `EpisodeProgressSaver` and use it for the existing episode-progress update path. This is the smallest isolated correctness improvement; defer broader player changes to later chunks.
+- SESSION NOTE: No chunk implemented in this assessment session. Next: Chunk 1 — serialized episode progress saver.
+- PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
 ## 6. Per-item Manga pause/resume
 - STATUS: PARTIAL_PRESENT
@@ -93,14 +109,14 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: The reference workspace's new `TrackerCatalogItem` type and `onSearchCatalog` / `onAddCatalogEntry` callback contract are not present in master’s tracking data/model or screen model. The missing provider/catalog integration needs a broader data/API wiring pass, not just copying the two UI files; retain for a dedicated tracker integration. No files changed.
 
 ## Session queue summary
-- DONE: 4 (#1, #2, #3, #8)
-- IN_PROGRESS: #4 History
-- DEFERRED: #5 Local video resume, #6 Manga pause/resume
-- PENDING: 0 (among active deferred-feature work)
-- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
+- DONE: 5 (#1, #2, #3, #4, #8)
+- IN_PROGRESS: 1 (#5 Local video resume)
+- DEFERRED: 1 (#6 Manga pause/resume)
+- SKIPPED_FOR_NOW: 4 (#7, #9, #10, #11)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.
-- Session 6: #4 collapsed-group headers and conditional item rendering completed in Anime/Manga History screens.
+- Session 6: #4 collapsed-group headers and conditional item rendering in both History screens.
 - Session 7: shared ContinueWatching row, per-type item derivation and top-of-list insertion completed.
+- #5 assessment session: verified existing local URI resume persistence; identified helper/state/lifecycle gaps; no code chunk implemented.

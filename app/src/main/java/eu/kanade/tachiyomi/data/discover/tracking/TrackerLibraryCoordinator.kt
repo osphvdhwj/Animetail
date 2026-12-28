@@ -42,7 +42,91 @@ data class TrackerProviderCapabilities(
     val supportsQueuedUpdates: Boolean,
     val loggedIn: Boolean,
     val limitation: String? = null,
+    val supportsCatalogSearch: Boolean = false,
+    val supportsCatalogAdd: Boolean = false,
 )
+
+/** Catalogue operations are enabled only for adapters with real search/add implementations. */
+internal data class TrackerCatalogSupport(
+    val supportsSearch: Boolean,
+    val supportsAdd: Boolean,
+)
+
+internal enum class TrackerCatalogAddBlockReason {
+    UNSUPPORTED,
+    LOGIN_REQUIRED,
+}
+
+internal fun trackerCatalogAddBlockReason(
+    support: TrackerCatalogSupport,
+    loggedIn: Boolean,
+): TrackerCatalogAddBlockReason? = when {
+    !support.supportsAdd -> TrackerCatalogAddBlockReason.UNSUPPORTED
+    !loggedIn -> TrackerCatalogAddBlockReason.LOGIN_REQUIRED
+    else -> null
+}
+
+internal data class TrackerCatalogUiPolicy(
+    val showSearch: Boolean,
+    val showAddUnavailable: Boolean,
+    val showConnectAccount: Boolean,
+    val canAdd: Boolean,
+)
+
+internal fun trackerCatalogUiPolicy(
+    capability: TrackerProviderCapabilities,
+    alreadyLinked: Boolean,
+    isManga: Boolean? = null,
+): TrackerCatalogUiPolicy {
+    val supportsMediaType = when (isManga) {
+        true -> capability.supportsManga
+        false -> capability.supportsAnime
+        null -> true
+    }
+    val supportsSearch = capability.supportsCatalogSearch && supportsMediaType
+    val supportsAdd = capability.supportsCatalogAdd && supportsMediaType
+    return TrackerCatalogUiPolicy(
+        showSearch = supportsSearch,
+        showAddUnavailable = supportsSearch && !supportsAdd && !alreadyLinked,
+        showConnectAccount = supportsAdd && !capability.loggedIn && !alreadyLinked,
+        canAdd = supportsAdd && capability.loggedIn && !alreadyLinked,
+    )
+}
+
+/** Metadata returned by a provider's own catalogue search endpoint. */
+data class TrackerCatalogItem(
+    val remoteId: Long,
+    val title: String,
+    val coverUrl: String? = null,
+    val summary: String = "",
+    val authors: List<String> = emptyList(),
+    val artists: List<String> = emptyList(),
+    val totalUnits: Long = 0L,
+    val publishingStatus: String = "",
+    val publishingType: String = "",
+    val startDate: String = "",
+    val trackingUrl: String = "",
+)
+
+/** Keep this allow-list tied to implemented adapter search/bind operations, not provider branding. */
+internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = when (trackerId) {
+    1L,
+    TrackerManager.ANILIST,
+    TrackerManager.KITSU,
+    TrackerManager.SHIKIMORI,
+    TrackerManager.BANGUMI,
+    7L, // MangaUpdates
+    10L, // Hikka
+    TrackerManager.MANGABAKA,
+    TrackerManager.SIMKL,
+    200L // TMDB
+        -> TrackerCatalogSupport(supportsSearch = true, supportsAdd = true)
+
+    TrackerManager.TRAKT ->
+        TrackerCatalogSupport(supportsSearch = true, supportsAdd = false)
+
+    else -> TrackerCatalogSupport(supportsSearch = false, supportsAdd = false)
+}
 
 data class TrackerSyncReport(
     val importedEntries: Int = 0,
@@ -96,6 +180,8 @@ class TrackerLibraryCoordinator(
                 supportsQueuedUpdates = fullImport || supportsAnime || supportsManga,
                 loggedIn = tracker.isLoggedIn,
                 limitation = limitation,
+                supportsCatalogSearch = trackerCatalogSupport(tracker.id).supportsSearch,
+                supportsCatalogAdd = trackerCatalogSupport(tracker.id).supportsAdd,
             )
         }
 

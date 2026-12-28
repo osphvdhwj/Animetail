@@ -206,6 +206,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## 11. Tracker redesign
 - STATUS: IN_PROGRESS
+- CHUNK 1: DONE — catalog item model, provider capability flags, provider support allow-list, add-block reason and media/login/duplicate UI policy. No adapter methods changed; existing AnimeTracker/MangaTracker search/bind APIs remain the source of capability.
 - ASSESSMENT BASE: reference `85860370f877d94df105f39841d30c4cce63a84a`; target `master-copy` HEAD `3fd77b528d59ed9548c5fc355e66daae2e6b095f`. `master` is separate and untouched.
 - VERDICT: CHUNKABLE. The target already has the four-page Tracker workspace shell (Home/Library/Discover/Profile), provider mini-apps, local-first aggregate store, sync queue/conflict handling, provider adapters, and AniList search/add primitives. The missing work is catalog policy/model metadata, generic provider search/add orchestration, and UI callback integration; this is not a tracker rewrite.
 - SCREEN AUDIT (reference): Home = aggregate counts, library preview, connected-provider/sync status and shortcuts; Library = local cross-provider entries with filters/edit/progress/sync; Discover = provider-specific catalog search/add in mini-apps plus the standalone AniList discovery feed (trending/popular anime+manga, airing rail and tracked rail); Profile = account/service settings and sync activity. The target already has Home/Library/Profile surfaces and provider mini-app page navigation; its Discover page lacks working catalog callbacks/search/add. Reference-only standalone `TrackerDiscoverScreen.kt` and `TrackerProviderState.kt` are absent on target.
@@ -227,17 +228,17 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ARCHITECTURE_CONFLICT: yes, low-to-moderate. Target uses Voyager `ScreenModel`/scope; adapt reference screen-model methods to `screenModelScope` and keep current navigation/workspace state. Do not port Nav3 navigation wrappers or replace offline-first store/sync/conflict architecture.
 - ESTIMATE: 4 chunks for a working minimal provider catalog search + add flow; 5 chunks for the fuller reference Discover/provider-state surface (plus focused tests folded into relevant chunks).
 - SCOPE RECOMMENDATION: minimal search+add first. It delivers a usable feature through existing provider adapters while avoiding the reference's broader AniList feed/recommendations and profile expansion. Treat standalone AniList Discover and provider-state notices as a later optional fifth chunk.
-- CHUNK PLAN: (1) catalog model/support mapping/add policy + capability flags; (2) coordinator remote add/bind/merge and safe provider dispatch; (3) ScreenModel generic search/add wrappers and state; (4) callback wiring through workspace/router + provider Discover search/select/add UI and focused tests; (5, optional full redesign) standalone `TrackerDiscoverScreen`, provider-state notice and integration tests.
-- ASSESSMENT ONLY: no feature code changed in this session. Chunk 1 is intentionally not started; next session begins with catalog model/support policy.
+- CHUNK PLAN: (1) DONE — catalog model/support mapping/add policy + capability flags; (2) NEXT — coordinator remote add/bind/merge and safe provider dispatch; (3) ScreenModel generic search/add wrappers and state; (4) callback wiring through workspace/router + provider Discover search/select/add UI and focused tests; (5, optional full redesign) standalone `TrackerDiscoverScreen`, provider-state notice and integration tests.
+- CHUNK 1 IMPLEMENTATION: additive changes only in `TrackerLibraryCoordinator.kt`; no schema/dependency changes and no existing tracker operations modified. Capability flags default false for compatibility. Support map follows reference: MAL, AniList, Kitsu, Shikimori, Bangumi, MangaUpdates, Hikka, MangaBaka, Simkl and TMDB support search+add; Trakt supports search only; remaining providers unsupported. Add policy gates media type, provider add support, login and already-linked status.
 
 ## Session queue summary
 - DONE: 8 (#1, #2, #3, #4, #5, #6, #7, #8)
-- PARTIAL: 1 (#10)
-- READY_FOR_PORT: 1 (#11)
+- PARTIAL: 2 (#10, #11)
+- READY_FOR_PORT: 0
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 initially skipped for architecture/size/dependency gaps.
-- Parallel-branch reassessment: #7 is adapter-compatible and now IN_PROGRESS for the full persisted four-mode sort adaptation (3–5 chunks); #10 has a complete reference screen/ViewModel but needs 6–8 integration chunks; #11 needs bounded catalog models/coordinator/screen-model callbacks and 3–4 chunks. #10 and #11 remain READY_FOR_PORT; #9 remains skipped.
+- Parallel-branch reassessment: #7 is adapter-compatible and now IN_PROGRESS for the full persisted four-mode sort adaptation (3–5 chunks); #10 has a complete reference screen/ViewModel but needs 6–8 integration chunks; #11 gap assessment completed and chunk 1 is now done; coordinator/screen-model/UI work remains IN_PROGRESS. #10 remains READY_FOR_PORT; #9 remains skipped.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.

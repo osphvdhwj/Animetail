@@ -72,10 +72,11 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: Missing assets include multiple large CNN GLSL files (roughly 400 KB combined) and the reference queue calls for decoder integration; this exceeds the 500-line feature budget. Retain for a dedicated shader/assets port; no files changed.
 
 ## 10. Downloads Library foundation
-- STATUS: PARTIAL_PRESENT
+- STATUS: SKIPPED_FOR_NOW
 - REFERENCE FILE: `DownloadedTitlesViewModel.kt` and related download-library UI
 - SYMBOL CHECK: Reference `DownloadedTitlesViewModel` defines/uses `DownloadsState`, `DownloadedTitle`, and `DownloadedMedia`; the file and those UI state/controller definitions are absent on master. Master does have supporting download-library data/domain/model types.
-- NOTES: Data/model foundation exists, but the user-facing library viewmodel/controller layer is missing.
+- NOTES: Master contains the supporting library data/domain/model layer, but the reference's `DownloadedTitlesViewModel.kt` (14,890 bytes) and `DownloadedTitlesScreen.kt` (8,451 bytes) are both absent; the library screen/controller route is not implemented.
+- SESSION SKIP: The missing user-facing viewmodel plus Compose screen is a multi-file feature well beyond the 500-line limit. Retain for a dedicated Downloads Library implementation; no files changed.
 
 ## 11. Tracker redesign
 - STATUS: PARTIAL_PRESENT
@@ -85,7 +86,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 4 (#1, #2, #3, #8)
-- PENDING: 5 (#4–#7, #10–#11)
-- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap).
-- Session 2: #4, #5, #6 intentionally not retried; #7 and #9 skipped for architecture/size.
-- Next feature: #10 Downloads Library foundation.
+- PENDING: 4 (#4–#7, #11)
+- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap).
+- Session 2: #4, #5, #6 intentionally not retried; #7, #9 and #10 skipped for architecture/size.
+- Next feature: #11 Tracker redesign.

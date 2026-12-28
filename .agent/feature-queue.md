@@ -2,20 +2,22 @@
 
 Reference: `master-before-restore-2026-12-27` at `85860370f877d94df105f39841d30c4cce63a84a`
 Target: `master` (session base `ab4bcef3235fdb73da23364296eb4b024f4419af`)
-Method: read reference symbols and compare with master; re-implement against master APIs; never cherry-pick.
+Method: read reference symbols and compare with master; complete only verified gaps against master APIs; never cherry-pick.
+Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (not the first ABSENT feature).
 
 ## 1. Reader auto-scroll toolbar setting
 - STATUS: DONE
 - NOTES: Already verified on master. Persisted `show_auto_scroll_bar` preference (default true), Settings Reader switch, and reader toolbar controls exist. No duplicate implementation needed.
 
 ## 2. Aniyomi Plus detail presentation changes
-- STATUS: PARTIAL_PRESENT
+- STATUS: DONE
 - REFERENCE FILES: `presentation/entries/anime/AnimeScreen.kt`, `presentation/entries/manga/MangaScreen.kt`
 - SYMBOL CHECK: Both master and reference contain `AnimeScreen`, `AnimeScreenSmallImpl`, `MangaScreen`, `MangaScreenSmallImpl`, and the shared entry header/tracking/cover structure. Reference MangaScreen additionally contains `showChapterTimestamps`, absent in master.
-- NOTES: Main detail screens are present, but the reference-specific presentation behavior is incomplete. Master files are shorter (Anime 75,771 vs 79,660 chars; Manga 46,629 vs 47,965). Implement only the verified reference deltas.
+- COMPLETED GAP: Wired `UiPreferences.showChapterTimestamps` into both compact and tablet Manga detail chapter lists, passing the value into `sharedChapterItems`; upload dates now render only when the existing preference is enabled. AnimeScreen had no verified missing behavior in the inspected delta.
+- COMMIT: `4e853b8cdba60d58f629b490d8b96c4a8c607bd6`
 
 ## 3. Video / Matroska metadata support
-- STATUS: ALREADY_PRESENT
+- STATUS: DONE
 - REFERENCE FILES: `DownloadedVideoMetadata.kt`, `MatroskaMetadata.kt`
 - SYMBOL CHECK: Master and reference both contain `DownloadedVideoMetadata`, `MatroskaMetadata`, `MatroskaTrack`, `MatroskaVideo`, and `MatroskaAudio`; file lengths match (6,718 and 9,975 chars).
 - NOTES: Metadata extraction and EBML/Matroska parsing are already present. Do not duplicate.
@@ -25,6 +27,7 @@ Method: read reference symbols and compare with master; re-implement against mas
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
 - NOTES: Existing history foundation is present, but continue-watching row and request-generation policy are missing. Collapsed-group behavior still needs a targeted diff.
+- SESSION SKIP: Both helper files are absent, and the reference changes both history screens by ~277 lines each plus both viewmodels. Full gap exceeds the 500-line session limit; retain as PENDING.
 - SESSION SKIP: Reference adds both helper files plus extensive changes to both history screens and both viewmodels (screens alone are ~277 extra lines each). Full gap exceeds the 500-line session limit; retain as PENDING.
 
 ## 5. Local video resume
@@ -33,12 +36,14 @@ Method: read reference symbols and compare with master; re-implement against mas
 - SYMBOL CHECK: Master has `PlayerViewModel`; reference adds `EXTRACTION_PERMITS`, `REMEMBERED_VIDEO`, `PRELOAD_NEXT_EPISODE_PROGRESS`, `STALL_TIMEOUT_SECONDS`, and `ABLoopState`. Reference-only `EpisodeProgressSaver` with `save` is absent on master.
 - NOTES: Player foundation exists, but the dedicated progress saver and several reference playback/resume capabilities are missing.
 - SESSION SKIP: PlayerViewModel reference has a broad ~450-line net expansion and over 1,100 reference-only nonblank lines by rough symbol comparison, plus the saver and multiple supporting playback types. Exceeds the 500-line limit; retain as PENDING.
+- SESSION SKIP: PlayerViewModel reference has a broad ~450-line net expansion and over 1,100 reference-only nonblank lines by rough symbol comparison, plus the saver and multiple supporting playback types. Exceeds the 500-line limit; retain as PENDING.
 
 ## 6. Per-item Manga pause/resume
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`
 - SYMBOL CHECK: Reference-only `DownloadWorkerSupervision` exposes `attach`, `detachIfIdle`, `detach`, and `startSupervised`; reference-only policy exposes `shouldResumeMangaDownloads` and `shouldRestartMangaSourceJobs`. Master has `MangaDownloader`, but it lacks these two supporting files.
 - NOTES: Manga download pipeline exists; supervised per-item pause/resume and restart policy are missing.
+- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The helper files alone cannot complete the feature safely without reworking the incompatible scheduler; retain as PENDING.
 - SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The two small helper files cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
 
 ## 7. Download queue sorting
@@ -71,8 +76,8 @@ Method: read reference symbols and compare with master; re-implement against mas
 - SYMBOL CHECK: Master and reference both have `TrackerWorkspace` with HOME/LIBRARY/DISCOVER/PROFILE navigation. Reference-only `TrackerDiscoverScreen` and `TrackerProviderState` are absent on master; reference workspace also includes `TrackerCatalogItem` not present in master workspace.
 - NOTES: Workspace shell exists, but Discover UI/provider state and catalog-item integration are missing.
 
-## Pre-scan summary
-- ALREADY_PRESENT: 1 (#3)
-- PARTIAL_PRESENT: 9 (#2, #4–#11)
-- ABSENT: 0
-- No feature qualifies for the requested first-ABSENT implementation step. Continue by selecting a PARTIAL_PRESENT feature for targeted re-implementation after approval/instruction.
+## Session queue summary
+- DONE: 3 (#1, #2, #3)
+- PENDING: 8 (#4–#11)
+- SESSION SKIPPED: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible).
+- Next feature: #7 Download queue sorting.

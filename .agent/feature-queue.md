@@ -25,18 +25,21 @@ Method: read reference symbols and compare with master; re-implement against mas
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
 - NOTES: Existing history foundation is present, but continue-watching row and request-generation policy are missing. Collapsed-group behavior still needs a targeted diff.
+- SESSION SKIP: Reference adds both helper files plus extensive changes to both history screens and both viewmodels (screens alone are ~277 extra lines each). Full gap exceeds the 500-line session limit; retain as PENDING.
 
 ## 5. Local video resume
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `EpisodeProgressSaver.kt`, `PlayerViewModel.kt`
 - SYMBOL CHECK: Master has `PlayerViewModel`; reference adds `EXTRACTION_PERMITS`, `REMEMBERED_VIDEO`, `PRELOAD_NEXT_EPISODE_PROGRESS`, `STALL_TIMEOUT_SECONDS`, and `ABLoopState`. Reference-only `EpisodeProgressSaver` with `save` is absent on master.
 - NOTES: Player foundation exists, but the dedicated progress saver and several reference playback/resume capabilities are missing.
+- SESSION SKIP: PlayerViewModel reference has a broad ~450-line net expansion and over 1,100 reference-only nonblank lines by rough symbol comparison, plus the saver and multiple supporting playback types. Exceeds the 500-line limit; retain as PENDING.
 
 ## 6. Per-item Manga pause/resume
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`
 - SYMBOL CHECK: Reference-only `DownloadWorkerSupervision` exposes `attach`, `detachIfIdle`, `detach`, and `startSupervised`; reference-only policy exposes `shouldResumeMangaDownloads` and `shouldRestartMangaSourceJobs`. Master has `MangaDownloader`, but it lacks these two supporting files.
 - NOTES: Manga download pipeline exists; supervised per-item pause/resume and restart policy are missing.
+- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The two small helper files cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
 
 ## 7. Download queue sorting
 - STATUS: PARTIAL_PRESENT

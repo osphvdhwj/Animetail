@@ -43,7 +43,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CLEANUP: Existing loading, error/retry, and filtered-empty states were retained; no duplicate cleanup UI or schema changes.
 
 ## 5. Local video resume
-- STATUS: IN_PROGRESS
+- STATUS: DONE
 - REFERENCE FILES: `ui/player/PlayerViewModel.kt`, `ui/player/PlayerActivity.kt`, `ui/player/utils/EpisodeProgressSaver.kt`, `PlaybackStallDetector.kt`, `PlaybackEarlyEndDetector.kt`, remembered-track storage, and player preferences.
 - MASTER BASE: `c9d5906e98fa580f007fcd965cc6376139ee8748`.
 - EXISTING FOUNDATION: Master already persists local URI resume positions in `PlayerPreferences.localVideoResumePositions()`, has `localVideoResumePlaybackEnabled()`, `LocalVideoResumePolicy`, throttled position writes, immediate persistence from Activity pause/stop/destroy, clear-position support, and recent-local-video history. Do not recreate these.
@@ -76,8 +76,10 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 7: DONE — parts A, B1 and C complete. B2 remains explicitly NO TIMEOUT PORT because the reference has no elapsed-time timeout.
 - CHUNK 8 PART A: DONE — added `RememberedTracksStore` with audio/subtitle choices keyed by source ID (matching the reference's cross-episode/source scope), bounded to 500 source entries, JSON persistence with atomic temp-file replacement, and stable track identity using name + normalized language (never MPV IDs or list indices). Added `rememberTrackChoices` preference, default true. The stored subtitle `OFF` sentinel is supported for the user's explicit no-subtitle choice. Incognito read/write suppression is wired in Part B/C, not yet active. Commits: `dc14f21e6cf8d529984538b02ba41b62eb3e2eba` (store/model), `6f8cf55c20212fb687df4a10ab6868143b699fe1` (preference).
 - CHUNK 8 PART B: DONE — `selectAudio` and `selectSub` persist only explicit user picks; MPV observer/default-track updates do not write. Audio OFF is not remembered; explicit subtitle OFF is persisted via the `OFF` sentinel. Writes are serialized through a process-lifecycle IO channel so closing the player does not cancel a queued choice. Both read/write paths are gated by `rememberTrackChoices` and incognito mode. Commit: `6eafef92c4bb1c287be3fc9818c038d503303a5b`.
-- CHUNK 8 PART C: PENDING — restore remembered tracks after MPV track discovery, preserving explicit user choices and preferred-track fallback.
-- NEXT CHUNK: Chunk 8 Part C — restore after track population and before default track selection.
+- CHUNK 8 PART C: DONE — `onFinishLoadingTracks()` now restores source-wide remembered choices after MPV track discovery and before preferred-track fallback. Matching uses stable name + normalized language identity; subtitle OFF explicitly disables `sid`/`secondary-sid`. Missing/renamed tracks are logged and fall through independently to master's existing preferred/first-track selection. Reads are gated by `rememberTrackChoices`, incognito mode, HTTP source identity, and non-local video URI. Commit: `f030717f4c470cfed77fdefa0a871ae2e91893de`.
+- CHUNK 8: DONE — parts A, B and C complete.
+- #5 COMPLETE — 8 chunks across 3 documented sessions. No schema or dependency changes.
+- NEXT FEATURE: #6 Manga pause/resume (begin only after user review in a new session).
 
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
@@ -124,8 +126,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: The reference workspace's new `TrackerCatalogItem` type and `onSearchCatalog` / `onAddCatalogEntry` callback contract are not present in master’s tracking data/model or screen model. The missing provider/catalog integration needs a broader data/API wiring pass, not just copying the two UI files; retain for a dedicated tracker integration. No files changed.
 
 ## Session queue summary
-- DONE: 5 (#1, #2, #3, #4, #8)
-- IN_PROGRESS: 1 (#5 Local video resume)
+- DONE: 6 (#1, #2, #3, #4, #5, #8)
+- IN_PROGRESS: 0
 - DEFERRED: 1 (#6 Manga pause/resume)
 - SKIPPED_FOR_NOW: 4 (#7, #9, #10, #11)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
@@ -136,3 +138,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - Session 7: shared ContinueWatching row, per-type item derivation and top-of-list insertion completed.
 - #5 assessment session: verified existing local URI resume persistence; identified helper/state/lifecycle gaps.
 - #5 implementation session: Chunk 1 serialized episode progress saver integrated; no schema/dependency changes.
+- #5 completion session: Chunk 8 Part C restored remembered audio/subtitle choices before defaults; #5 marked DONE. #6 intentionally left untouched for user review.

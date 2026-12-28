@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitleDetails
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedFile
+import eu.kanade.tachiyomi.ui.download.library.model.DownloadedItem
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadVolume
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
 import eu.kanade.tachiyomi.util.storage.DiskUtil

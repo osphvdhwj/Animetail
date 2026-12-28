@@ -261,7 +261,7 @@ private fun AniListHomePage(
     val inProgress = entries.filter { (_, provider) -> isAniListCurrent(provider.status) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
+        contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         item {

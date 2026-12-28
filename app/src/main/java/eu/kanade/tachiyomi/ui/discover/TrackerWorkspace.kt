@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
@@ -170,8 +171,9 @@ internal fun TrackerOverviewScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = DS.Spacing.screenHorizontal,
+            start = DS.Spacing.screenHorizontal,
             top = DS.Spacing.md,
+            end = DS.Spacing.screenHorizontal,
             bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current,
         ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
@@ -534,7 +536,7 @@ internal fun TrackerLibraryScreen(
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, top = DS.Spacing.sm, bottom = DS.Spacing.sm + LocalNavigationBarOverlayClearance.current),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = DS.Spacing.md, top = DS.Spacing.sm, end = DS.Spacing.md, bottom = DS.Spacing.sm + LocalNavigationBarOverlayClearance.current),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(visible, key = { it.id }) { entry ->
@@ -885,7 +887,7 @@ internal fun TrackerServicesScreen(
         HorizontalDivider()
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, top = DS.Spacing.inline, bottom = DS.Spacing.inline + LocalNavigationBarOverlayClearance.current),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = DS.Spacing.md, top = DS.Spacing.inline, end = DS.Spacing.md, bottom = DS.Spacing.inline + LocalNavigationBarOverlayClearance.current),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
@@ -1207,7 +1209,7 @@ internal fun TrackerSyncScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     item(key = "queue_summary") {
@@ -1289,7 +1291,7 @@ internal fun TrackerSyncScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 if (lastSuccessfulByProvider.isNotEmpty()) {

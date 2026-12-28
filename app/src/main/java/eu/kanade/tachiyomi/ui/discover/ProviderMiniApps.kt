@@ -478,7 +478,7 @@ private fun MiniHome(
     val plannedEntries = linked
         .filter { category(capability.trackerId, it.first, it.second) == "PLANNING" }
         .take(6)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             when (spec.style) {
@@ -695,7 +695,7 @@ private fun MiniLibrary(
                 )
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current)) {
                 items(visibleEntries, key = { it.first.id }) { (entry, provider) ->
                     val status = statusLabel(capability.trackerId, entry, provider)
                     val total = provider.totalUnits.takeIf { it > 0L } ?: entry.totalUnits
@@ -817,7 +817,7 @@ private fun MiniStatistics(
     val completed = entries.count { category(capability.trackerId, it.first, it.second) == "COMPLETED" }
     val paused = entries.count { category(capability.trackerId, it.first, it.second) == "PAUSED" }
     val progress = entries.sumOf { it.second.progress.toInt() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Statistics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(
@@ -853,7 +853,7 @@ private fun MiniStatistics(
 
 @Composable
 private fun MiniActivity(spec: MiniSpec, history: List<TrackerSyncHistoryItem>) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Animetail sync activity", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text("This is Animetail's local sync audit trail, not the provider website's social activity feed.",
@@ -888,7 +888,7 @@ private fun MiniSync(
 ) {
     val pending = snapshot.pendingChanges.filter { it.trackerId == capability.trackerId }
     val retryable = pending.count { !it.permanentFailure }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
         item {
             Text("Sync queue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text(
@@ -936,7 +936,7 @@ private fun MiniSettings(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
+        contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         item {
@@ -990,7 +990,7 @@ private fun MiniAccount(
     pending: Int,
     actions: MiniActions,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = DS.Spacing.screenHorizontal, top = DS.Spacing.md, end = DS.Spacing.screenHorizontal, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current), verticalArrangement = Arrangement.spacedBy(DS.Spacing.md)) {
         item {
             Text(spec.name + " account", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = spec.accent)
             Text("Account connection and integration access for this provider.",

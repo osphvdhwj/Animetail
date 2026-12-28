@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
+import eu.kanade.tachiyomi.data.discover.tracking.trackerCatalogUiPolicy
 
 /** Provider-scoped catalogue UI. Search and add lifecycles remain ScreenModel-owned. */
 @Composable

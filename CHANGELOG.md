@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Build: fix the Kotlin compile errors from the master-copy merge (Discover padding and catalogue imports, Downloads Library adapters and screen, and the download queue sort menu) so `master` builds again.
+
 - Navigation: paint the app background behind the bottom navigation area so no black window strip shows behind standard, floating, or local-video navigation bars. Floating pill selected capsule and item colors now use theme colors instead of hard-coded white. In floating pill mode, the pill overlays tab content so content scrolls behind it, and tabs receive bottom clearance from a shared navigation overlay inset instead of a reserved background strip. `TabbedScreen` forwards that clearance to nested tab content without adding it twice; Tracker workspace lists use the same inset.
 
 - Build: resolve the three remaining Kotlin compile errors (History date grouping and the local-video URI helper).

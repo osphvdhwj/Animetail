@@ -471,13 +471,6 @@ data object DownloadsTab : Tab {
                 DownloadQueueSort.PROGRESS -> MR.strings.download_sort_progress
             },
         )
-        if (animeDownloadList.isNotEmpty()) when (sort) {
-                DownloadQueueSort.ADDED_TIME.name -> animeScreenModel.reorderQueue({ it.download.episode.dateFetch })
-                DownloadQueueSort.TITLE.name -> animeScreenModel.reorderQueue({ it.download.episode.name.lowercase() })
-                DownloadQueueSort.PROGRESS.name -> animeScreenModel.reorderQueue({ it.download.progress })
-                else -> Unit
-            }
-        }
         if (animeDownloadList.isNotEmpty()) {
             var sortExpanded by remember { mutableStateOf(false) }
             val onDismissRequest = { sortExpanded = false }
@@ -581,13 +574,6 @@ data object DownloadsTab : Tab {
                 DownloadQueueSort.PROGRESS -> MR.strings.download_sort_progress
             },
         )
-        if (mangaDownloadList.isNotEmpty()) when (sort) {
-                DownloadQueueSort.ADDED_TIME.name -> mangaScreenModel.reorderQueue({ it.download.chapter.dateFetch })
-                DownloadQueueSort.TITLE.name -> mangaScreenModel.reorderQueue({ it.download.chapter.name.lowercase() })
-                DownloadQueueSort.PROGRESS.name -> mangaScreenModel.reorderQueue({ it.download.progress })
-                else -> Unit
-            }
-        }
         if (mangaDownloadList.isNotEmpty()) {
             var sortExpanded by remember { mutableStateOf(false) }
             val onDismissRequest = { sortExpanded = false }

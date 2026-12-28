@@ -165,7 +165,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
         scope.launch {
             val uris = withContext(Dispatchers.IO) {
                 items.map { item ->
-                    if (!viewModel.isOnDisk(true, titleId, item.id)) return@withContext null
+                    if (!viewModel.isOnDisk(true, titleId, item.id)) return@map null
                     item.file?.videoUri
                 }
             }

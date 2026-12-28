@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import tachiyomi.data.entries.manga.MangaMapper.mapManga
 import tachiyomi.data.handlers.manga.MangaDatabaseHandler
@@ -72,7 +76,8 @@ internal class DownloadedManga(
             val files = readDownloadedFiles(provider.findMangaDir(title.title, sources.getOrStub(title.source)), anime = false, includeDetails = true)
             TitleFiles(title, indexed.copy(bytes = files?.bytes), files)
         }
-        return combine(files, chapters.getChapterByMangaIdAsFlow(id)) { entry, items ->
+        val chapterItems = flow { emitAll(chapters.getChapterByMangaIdAsFlow(id)) }
+        return combine(files, chapterItems) { entry, items ->
             entry?.let { (title, card, files) ->
                 val downloaded = items.inPlaybackOrder { it.sourceOrder }.mapNotNull { chapter ->
                     if (!cache.isChapterDownloaded(
@@ -136,7 +141,7 @@ internal class DownloadedManga(
 
     override suspend fun setBookmarks(titleId: Long, ids: Set<Long>, bookmarked: Boolean) {
         val updates = chapters.getChapterByMangaId(titleId).filter { it.id in ids }
-            .map { ChapterUpdate(it.id) { bookmark = bookmarked } }
+            .map { ChapterUpdate(id = it.id, bookmark = bookmarked) }
         chapters.updateAllChapters(updates)
     }
 
@@ -147,7 +152,7 @@ internal class DownloadedManga(
 
     override suspend fun updateBookmark(titleId: Long, item: DownloadedItem): Boolean {
         val chapter = chapters.getChapterById(item.id)?.takeIf { it.mangaId == titleId } ?: return false
-        chapters.update(ChapterUpdate(chapter.id) { bookmark = !item.bookmarked })
+        chapters.updateChapter(ChapterUpdate(id = chapter.id, bookmark = !item.bookmarked))
         return true
     }
 

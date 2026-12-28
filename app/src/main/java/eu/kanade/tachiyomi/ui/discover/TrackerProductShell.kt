@@ -27,8 +27,6 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
-    val catalogSearchState by screenModel.catalogSearchState.collectAsState()
-    val catalogAddState by screenModel.catalogAddState.collectAsState()
     var page by rememberSaveable { mutableStateOf(TrackerDestination.HOME) }
     var profilePage by rememberSaveable { mutableStateOf("MENU") }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -187,6 +185,8 @@ private fun TrackerProviderWorkspaceHost(
     val refreshing by screenModel.aniListRefreshing.collectAsState()
     val lastSyncAt by screenModel.aniListLastSyncAt.collectAsState()
     val syncError by screenModel.aniListSyncError.collectAsState()
+    val catalogSearchState by screenModel.catalogSearchState.collectAsState()
+    val catalogAddState by screenModel.catalogAddState.collectAsState()
     val airingSchedule by screenModel.airingSchedule.collectAsState()
     val uriHandler = LocalUriHandler.current
     val actions = AniListActions(

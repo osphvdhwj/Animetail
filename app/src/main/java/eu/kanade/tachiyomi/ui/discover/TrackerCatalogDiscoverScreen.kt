@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +25,7 @@ internal fun TrackerCatalogDiscoverScreen(
     searchState: CatalogSearchState,
     addState: CatalogAddState,
     onQueryChange: (Long, String, Boolean) -> Unit,
-    onAdd: (Long, TrackerCatalogItem, Boolean) -> Unit,
+    onAdd: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
     onClearAddState: () -> Unit,
     onManageAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -31,6 +33,7 @@ internal fun TrackerCatalogDiscoverScreen(
     var query by rememberSaveable(capability.trackerId, isManga) { mutableStateOf("") }
     var selected by remember { mutableStateOf<TrackerCatalogItem?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(capability.trackerId, isManga) {
         onQueryChange(capability.trackerId, "", isManga)
@@ -205,7 +208,9 @@ internal fun TrackerCatalogDiscoverScreen(
                     policy.showAddUnavailable -> Text("Add unavailable", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     policy.showConnectAccount -> TextButton(onClick = onManageAccount) { Text("Connect account") }
                     policy.canAdd -> Button(
-                        onClick = { onAdd(capability.trackerId, item, isManga) },
+                        onClick = {
+                            scope.launch { onAdd(capability.trackerId, item, isManga) }
+                        },
                         enabled = addState != CatalogAddState.Loading,
                     ) { Text(if (addState == CatalogAddState.Loading) "Adding…" else "Add to ${capability.name}") }
                 }

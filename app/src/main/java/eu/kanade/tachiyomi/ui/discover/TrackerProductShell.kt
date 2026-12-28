@@ -26,6 +26,8 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
+    val catalogSearchState by screenModel.catalogSearchState.collectAsState()
+    val catalogAddState by screenModel.catalogAddState.collectAsState()
     var page by rememberSaveable { mutableStateOf(TrackerDestination.HOME) }
     var profilePage by rememberSaveable { mutableStateOf("MENU") }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -210,6 +212,11 @@ private fun TrackerProviderWorkspaceHost(
             screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
         },
         onRetryChange = screenModel::retryTrackerFailure,
+        catalogSearchState = catalogSearchState,
+        catalogAddState = catalogAddState,
+        onSearchCatalog = screenModel::updateProviderCatalogSearch,
+        onAddCatalogEntry = screenModel::addProviderCatalogEntry,
+        onClearCatalogAddState = screenModel::clearProviderCatalogAddState,
         aniListActions = actions,
         modifier = modifier,
     )

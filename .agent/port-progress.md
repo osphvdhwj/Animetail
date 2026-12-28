@@ -19,14 +19,14 @@ Initialized: 2026-12-28
 - 6a9015c7b6a502da9fd7ffec3cc3c52976441fce | fix(player): fail casting when local server is unavailable | SKIPPED_CONFLICT
 - 292e9e13494d8666532cbca6627aa70a4c694b1f | test(player): use realistic socket readiness timeout | APPLIED | port_attempt_sha: db129d7de42feca9a577a9f06056938066773ae0
 - 3bfc6bc61a126de8294be0c7e5cacfd6a17198d6 | fix(tracking): propagate coroutine cancellation | SKIPPED_CONFLICT
+- 407b6a3b6112bae2ca465a9f069fb700b5384e24 | test(player): cover stale playback event filtering | APPLIED | port_attempt_sha: 623fe66178fe04c463a23ef7884750d73186df1d
+- f9400169c53074fa4435ddc45af9a7113c87e2d9 | fix(player): add playback event identity guard | APPLIED | port_attempt_sha: 22611f77a3937e2ceb5e5a6ae5869b6ae52e2864
 
 ## REMAINING
 
 - f70a5f4d94568546b039e2a733dc102b40b7f683 | 2026-12-26T06:26:00Z | fix(tracking): propagate coroutine cancellation
 - ba49d97a369653c8d4d1d8740438f737f1dc6187 | 2026-12-26T06:27:00Z | fix(player): validate custom stream headers before playback
 - e942b7af042e79bc564977d4fb13dd608514ebbe | 2026-12-26T06:27:05Z | test(player): cover custom stream header validation
-- 407b6a3b6112bae2ca465a9f069fb700b5384e24 | 2026-12-26T06:30:29Z | test(player): cover stale playback event filtering
-- f9400169c53074fa4435ddc45af9a7113c87e2d9 | 2026-12-26T06:30:47Z | fix(player): add playback event identity guard
 - 175912914cde0af7ef1e793b369fecf85132c767 | 2026-12-26T06:31:15Z | fix(player): ignore stale playback work
 - 8d6205baf9ad45b0c42b470655ae1dab1c252b83 | 2026-12-26T06:31:25Z | fix(player): suppress stale torrent feedback
 - 273703b43dc9ec0dc132e5cda68e5a8f663d944f | 2026-12-26T06:32:18Z | fix(player): bind cache state to selected playback

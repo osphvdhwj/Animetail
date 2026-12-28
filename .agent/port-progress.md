@@ -6,23 +6,22 @@ Target branch: `port-attempt`
 Initialized: 2026-12-28
 
 ## PROCESSED
-
 - 7ed282127db947a564495069e273deffff0304f6 | test(trakt): cover optional OAuth client secret | APPLIED | port_attempt_sha: 42d71475fe32c0c5b16573ae466330d27d3e7d49
+- ffeeb20d5ad4b8c36fc5c207796cd6462634d0c1 | feat(trakt): resolve OAuth secret from build configuration | APPLIED | port_attempt_sha: 4b1682428fdf4318059ff6aeea446871d4640e6b
+- a485a330426750a1f94b7f0d4928ec627aeb42a5 | fix(trakt): remove committed OAuth client secret | SKIPPED_CONFLICT
+- c7dadc13557e16bfa3d8ccd876390649e33b55a5 | fix(build): fall back when Trakt secret property is blank | SKIPPED_CONFLICT
+- 258c3d1fe0f365844bdb61d8c481eb6e2dd1505b | test(backup): cover mixed anime and manga streaming | SKIPPED_NO_BASE
+- 82e0392cfe3fea2f911b726c380ffed41abeecf1 | test(tracking): cover invalid score selection | APPLIED | port_attempt_sha: 000c3395d4cfcd71e27889fa4a8902598d4c739d
+- 7982e765e5dcf1e989d5ed9653c0b7bd28ecc493 | fix(tracking): reject unsupported score values | SKIPPED_CONFLICT
+- bdf73715bc5128411e54ef16e91ab499812fe916 | fix(tracking): ignore invalid anime tracker scores | SKIPPED_CONFLICT
+- 5c9e8202faa8e9a7fbf397e5b62f344a0412ce18 | fix(tracking): ignore invalid manga tracker scores | SKIPPED_CONFLICT
+- c9fa2cfa0998360d0a6ba1842f7d5dc48df3e354 | test(player): cover local cast server readiness | APPLIED | port_attempt_sha: b41dd6fa97c5c9aa25a9a0858f6a47a7d06c13e7
+- 6a9015c7b6a502da9fd7ffec3cc3c52976441fce | fix(player): fail casting when local server is unavailable | SKIPPED_CONFLICT
+- 292e9e13494d8666532cbca6627aa70a4c694b1f | test(player): use realistic socket readiness timeout | APPLIED | port_attempt_sha: db129d7de42feca9a577a9f06056938066773ae0
+- 3bfc6bc61a126de8294be0c7e5cacfd6a17198d6 | fix(tracking): propagate coroutine cancellation | SKIPPED_CONFLICT
 
 ## REMAINING
 
-- ffeeb20d5ad4b8c36fc5c207796cd6462634d0c1 | 2026-12-26T06:12:14Z | feat(trakt): resolve OAuth secret from build configuration
-- a485a330426750a1f94b7f0d4928ec627aeb42a5 | 2026-12-26T06:12:27Z | fix(trakt): remove committed OAuth client secret
-- c7dadc13557e16bfa3d8ccd876390649e33b55a5 | 2026-12-26T06:13:10Z | fix(build): fall back when Trakt secret property is blank
-- 258c3d1fe0f365844bdb61d8c481eb6e2dd1505b | 2026-12-26T06:22:17Z | test(backup): cover mixed anime and manga streaming
-- 82e0392cfe3fea2f911b726c380ffed41abeecf1 | 2026-12-26T06:22:44Z | test(tracking): cover invalid score selection
-- 7982e765e5dcf1e989d5ed9653c0b7bd28ecc493 | 2026-12-26T06:22:50Z | fix(tracking): reject unsupported score values
-- bdf73715bc5128411e54ef16e91ab499812fe916 | 2026-12-26T06:22:52Z | fix(tracking): ignore invalid anime tracker scores
-- 5c9e8202faa8e9a7fbf397e5b62f344a0412ce18 | 2026-12-26T06:22:54Z | fix(tracking): ignore invalid manga tracker scores
-- c9fa2cfa0998360d0a6ba1842f7d5dc48df3e354 | 2026-12-26T06:24:21Z | test(player): cover local cast server readiness
-- 6a9015c7b6a502da9fd7ffec3cc3c52976441fce | 2026-12-26T06:24:27Z | fix(player): fail casting when local server is unavailable
-- 292e9e13494d8666532cbca6627aa70a4c694b1f | 2026-12-26T06:24:58Z | test(player): use realistic socket readiness timeout
-- 3bfc6bc61a126de8294be0c7e5cacfd6a17198d6 | 2026-12-26T06:25:59Z | fix(tracking): propagate coroutine cancellation
 - f70a5f4d94568546b039e2a733dc102b40b7f683 | 2026-12-26T06:26:00Z | fix(tracking): propagate coroutine cancellation
 - ba49d97a369653c8d4d1d8740438f737f1dc6187 | 2026-12-26T06:27:00Z | fix(player): validate custom stream headers before playback
 - e942b7af042e79bc564977d4fb13dd608514ebbe | 2026-12-26T06:27:05Z | test(player): cover custom stream header validation
@@ -246,4 +245,3 @@ Initialized: 2026-12-28
 - 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | 2026-12-26T17:03:36Z | fix(migrations): normalize malformed stored sort directions
 - 9d732e59a0c4da03b231855902272f5f8fc69b54 | 2026-12-26T17:06:17Z | test(notifications): cover Airing PendingIntent hash collisions
 - b03b5de47a050f9d95dfeb88f432491eb78d6ec4 | 2026-12-26T17:14:40Z | fix(player): apply persisted HUD appearance preferences
-

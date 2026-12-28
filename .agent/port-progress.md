@@ -7,7 +7,7 @@ Initialized: 2026-12-28
 
 ## PROCESSED
 
-- 7ed282127db947a564495069e273deffff0304f6 | test(trakt): cover optional OAuth client secret | APPLIED | port_attempt_sha: pending
+- 7ed282127db947a564495069e273deffff0304f6 | test(trakt): cover optional OAuth client secret | APPLIED | port_attempt_sha: 42d71475fe32c0c5b16573ae466330d27d3e7d49
 
 ## REMAINING
 

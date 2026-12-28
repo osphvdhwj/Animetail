@@ -6,9 +6,9 @@ Method: read reference, re-implement against current master APIs; never cherry-p
 
 ## 1. Reader auto-scroll toolbar setting
 - Reference: presentation/more/settings/screen/SettingsReaderScreen.kt; presentation/reader/appbars/ReaderAppBars.kt
-- STATUS: PENDING
-- COMMIT: —
-- NOTES: Not started.
+- STATUS: DONE
+- COMMIT: — (already present at baseline; no code commit needed)
+- NOTES: Verified against reference. Master already contains the persisted `show_auto_scroll_bar` preference (default true), the Settings Reader switch, the reader toolbar `ExhUtils` controls, and identical `ReaderAppBars`/`ExhUtils` implementations. No missing behavior found; avoided a duplicate implementation.
 
 ## 2. Aniyomi Plus detail presentation changes
 - Reference: presentation/anime/details/; presentation/manga/details/

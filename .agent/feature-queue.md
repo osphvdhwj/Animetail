@@ -62,8 +62,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - DEPENDENCY_NEEDED: no. Reference additions use existing Kotlin coroutines, serialization, Android and project APIs; no new library is apparent in `gradle/libs.versions.toml`.
 - ARCHITECTURE_CONFLICT: no blocking conflict identified. Master and reference both use the same MPV-backed `PlayerViewModel` / `PlayerActivity` structure. The missing work is broad but can be split into isolated helpers and narrow integrations.
 - CONTINUE-WATCHING CHECK: #4's ContinueWatching row is the Anime/Manga episode-history surface, not the local-file resume surface. It is not wired to the local URI position preference. Local video resume is reached through the local media browser/player flow; keep the two progress systems separate.
-- CHUNK 1: DONE — added `EpisodeProgressSaver` using a coroutine `Mutex` and routed the existing `saveEpisodeProgress` path through it. Existing network-stream and incognito/tracker gates are unchanged. Commit: pending.
-- NEXT CHUNK: Boolean playback-position guard (`updatePlayBackPos(Float): Boolean`) and Activity caller; preserve existing callers/signature compatibility until every call site is checked.
+- CHUNK 1: DONE — added `EpisodeProgressSaver` using a coroutine `Mutex` and routed the existing `saveEpisodeProgress` path through it. Existing network-stream and incognito/tracker gates are unchanged. Commit: `a14541cb7847b94623b6b3809e9bce0d76bd7a21`.
+- NEXT CHUNK: Early-end detector helper and state integration. The reference Boolean playback-position guard depends on `earlyEndDetector` (and `stallDetector`), so implement the detector prerequisites before changing the Activity call site; do not add a nonfunctional Boolean overload.
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
 ## 6. Per-item Manga pause/resume

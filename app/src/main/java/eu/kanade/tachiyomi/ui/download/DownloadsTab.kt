@@ -86,6 +86,7 @@ import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadHeaderItem
+import eu.kanade.tachiyomi.ui.download.library.DownloadsLibraryScreen
 import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadQueueViewModel
 import eu.kanade.tachiyomi.ui.download.anime.animeDownloadTab
 import eu.kanade.tachiyomi.ui.download.manga.MangaDownloadHeaderItem
@@ -252,8 +253,8 @@ data object DownloadsTab : Tab {
                             }
                         } else {
                             when (state.currentPage) {
-                                0 -> AnimeActions(animeScreenModel, animeDownloadList, downloadPreferences) { showDownloadSettings = true }
-                                1 -> MangaActions(mangaScreenModel, mangaDownloadList, downloadPreferences) { showDownloadSettings = true }
+                                0 -> AnimeActions(animeScreenModel, animeDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { navigator.push(DownloadsLibraryScreen(true)) })
+                                1 -> MangaActions(mangaScreenModel, mangaDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { navigator.push(DownloadsLibraryScreen(false)) })
                             }
                         }
                     },
@@ -457,6 +458,7 @@ data object DownloadsTab : Tab {
         animeDownloadList: List<AnimeDownloadHeaderItem>,
         downloadPreferences: DownloadPreferences,
         onSettingsClick: () -> Unit,
+        onOpenLibrary: () -> Unit,
     ) {
         val sort by downloadPreferences.downloadQueueSort.collectAsState()
         val selectedSort = DownloadQueueSort.values().firstOrNull { it.name == sort }
@@ -534,6 +536,10 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
+                        title = "Downloads Library",
+                        onClick = onOpenLibrary,
+                    ),
+                    AppBar.OverflowAction(
                         title = stringResource(MR.strings.download_settings),
                         onClick = onSettingsClick,
                     ),
@@ -552,7 +558,7 @@ data object DownloadsTab : Tab {
                 ),
             )
         } else {
-            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = "Downloads Library", onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 
@@ -562,6 +568,7 @@ data object DownloadsTab : Tab {
         mangaDownloadList: List<MangaDownloadHeaderItem>,
         downloadPreferences: DownloadPreferences,
         onSettingsClick: () -> Unit,
+        onOpenLibrary: () -> Unit,
     ) {
         val sort by downloadPreferences.downloadQueueSort.collectAsState()
         val selectedSort = DownloadQueueSort.values().firstOrNull { it.name == sort }
@@ -639,6 +646,10 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
+                        title = "Downloads Library",
+                        onClick = onOpenLibrary,
+                    ),
+                    AppBar.OverflowAction(
                         title = stringResource(MR.strings.download_settings),
                         onClick = onSettingsClick,
                     ),
@@ -657,7 +668,7 @@ data object DownloadsTab : Tab {
                 ),
             )
         } else {
-            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = "Downloads Library", onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 

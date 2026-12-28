@@ -1,0 +1,313 @@
+package eu.kanade.tachiyomi.ui.download.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import coil3.compose.AsyncImage
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.util.Screen as VoyagerScreen
+import eu.kanade.tachiyomi.ui.download.library.domain.DownloadSort
+import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSortTitles
+import eu.kanade.tachiyomi.ui.download.library.domain.occupiedBytes
+import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
+import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
+import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
+import java.text.Collator
+
+/** Voyager entry point for the Downloads Library. */
+data class DownloadsLibraryScreen(val anime: Boolean) : VoyagerScreen() {
+    @Composable
+    override fun Content() {
+        DownloadedTitlesScreen(initialAnime = anime)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
+    val viewModel = metroViewModel<DownloadedTitlesViewModel>()
+    val navigator = LocalNavigator.currentOrThrow
+    var anime by rememberSaveable { mutableStateOf(initialAnime) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(DownloadSort.Title) }
+    var sortExpanded by remember { mutableStateOf(false) }
+    val state by viewModel.titles(anime).collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Downloads Library") },
+                navigationIcon = {
+                    IconButton(onClick = navigator::pop) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.refresh(anime) }) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh downloads")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = anime,
+                    onClick = { anime = true; query = "" },
+                    label = { Text("Anime") },
+                    leadingIcon = { Icon(Icons.Outlined.VideoLibrary, null, Modifier.size(18.dp)) },
+                )
+                FilterChip(
+                    selected = !anime,
+                    onClick = { anime = false; query = "" },
+                    label = { Text("Manga") },
+                    leadingIcon = { Icon(Icons.Outlined.Book, null, Modifier.size(18.dp)) },
+                )
+            }
+
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                singleLine = true,
+                label = { Text("Search titles and sources") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        TextButton(onClick = { query = "" }) { Text("Clear") }
+                    }
+                },
+            )
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Sort by", style = MaterialTheme.typography.labelLarge)
+                Box {
+                    TextButton(onClick = { sortExpanded = true }) { Text(sort.label) }
+                    DropdownMenu(
+                        expanded = sortExpanded,
+                        onDismissRequest = { sortExpanded = false },
+                    ) {
+                        DownloadSort.entries.forEach { choice ->
+                            DropdownMenuItem(
+                                text = { Text(choice.label) },
+                                onClick = { sort = choice; sortExpanded = false },
+                            )
+                        }
+                    }
+                }
+            }
+
+            when (val result = state) {
+                DownloadsState.Loading -> Box(
+                    Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator() }
+
+                DownloadsState.Failed -> Column(
+                    Modifier.fillMaxWidth().weight(1f).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("Couldn't load downloaded titles.")
+                    Button(onClick = viewModel::retry) { Text("Retry") }
+                }
+
+                is DownloadsState.Ready -> DownloadedTitleCatalog(
+                    catalog = result.data,
+                    anime = anime,
+                    query = query,
+                    sort = sort,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadedTitleCatalog(
+    catalog: DownloadCatalog,
+    anime: Boolean,
+    query: String,
+    sort: DownloadSort,
+) {
+    val collator = remember { Collator.getInstance() }
+    val titles = remember(catalog.titles, query, sort) {
+        filterAndSortTitles(
+            titles = catalog.titles,
+            inLibrary = null,
+            sourceId = null,
+            sort = sort,
+            query = query,
+            collator = collator,
+        )
+    }
+    val occupied = remember(catalog.titles) { occupiedBytes(catalog.titles) }
+    Column(Modifier.fillMaxSize()) {
+        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Downloaded storage", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (catalog.measuring) "Measuring downloaded files…" else formatDownloadBytes(occupied),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    "${catalog.titles.size} titles · ${catalog.titles.sumOf { it.count }} ${if (anime) "episodes" else "chapters"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                catalog.volume?.let { volume ->
+                    Text(
+                        "Free on ${volume.path}: ${formatDownloadBytes(volume.availableBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        if (titles.isEmpty()) {
+            Box(
+                Modifier.fillMaxWidth().weight(1f).padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (catalog.titles.isEmpty()) "No downloaded titles yet" else "No matching titles",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 148.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(titles, key = { it.id }) { title ->
+                    DownloadedTitleCard(title = title, anime = anime)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadedTitleCard(title: DownloadedTitle, anime: Boolean) {
+    Card(Modifier.fillMaxWidth()) {
+        Column {
+            AsyncImage(
+                model = title.cover,
+                contentDescription = title.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.68f),
+            )
+            Column(
+                Modifier.fillMaxWidth().padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    title.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${title.count} ${if (anime) "episodes" else "chapters"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    title.sourceName,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                title.bytes?.let {
+                    Text(formatDownloadBytes(it), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+private val DownloadSort.label: String
+    get() = when (this) {
+        DownloadSort.Title -> "Title"
+        DownloadSort.Recent -> "Recently downloaded"
+        DownloadSort.Size -> "Largest first"
+        DownloadSort.Count -> "Most items"
+    }
+
+private fun formatDownloadBytes(bytes: Long?): String {
+    if (bytes == null) return "Unknown size"
+    if (bytes < 1024L) return "$bytes B"
+    val units = listOf("KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var unit = -1
+    do {
+        value /= 1024.0
+        unit++
+    } while (value >= 1024.0 && unit < units.lastIndex)
+    return String.format("%.1f %s", value, units[unit])
+}

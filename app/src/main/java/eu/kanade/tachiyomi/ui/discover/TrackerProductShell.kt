@@ -367,20 +367,33 @@ private fun TrackerProfileContent(
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val catalogProviders = providers.filter { it.supportsCatalogSearch }
     LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
         item {
-            Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Discover provider catalogues", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Choose a service with catalogue search support. Anime and manga options are limited by each provider's adapter capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(providers, key = { it.trackerId }) { item ->
+        if (catalogProviders.isEmpty()) {
+            item {
+                Text(
+                    "No connected provider adapter currently exposes catalogue search.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(catalogProviders, key = { it.trackerId }) { item ->
             Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusHero) {
                 Column(Modifier.fillMaxWidth().padding(DS.Spacing.screenHorizontal)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text((if (item.loggedIn) "Connected" else "Not connected") + " · " +
                         (if (item.supportsAnime) "Anime " else "") + (if (item.supportsManga) "Manga" else ""),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (item.importsFullAccountLibrary) "Full account library import" else if (item.importsExistingAnimetailLinks) "Linked-title import" else "Import not declared",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (item.supportsCatalogAdd) "Search and add" else "Search only",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }

@@ -137,12 +137,18 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - NOTES: Master catalog already defines the A/B/C and plus presets and all 22 shader filenames. Master has 10 of the 24 reference shader assets; 14 reference assets are absent, including the S-tier restore/soft-restore, upscale and denoise-upscale shaders, plus Thin variants and LICENSE. The reference catalog also adds validation and managed-path merge helpers.
 - SESSION SKIP: Missing assets include multiple large CNN GLSL files (roughly 400 KB combined) and the reference queue calls for decoder integration; this exceeds the 500-line feature budget. Retain for a dedicated shader/assets port; no files changed.
 
-## 10. Downloads Library foundation
-- STATUS: SKIPPED_FOR_NOW
-- REFERENCE FILE: `DownloadedTitlesViewModel.kt` and related download-library UI
-- SYMBOL CHECK: Reference `DownloadedTitlesViewModel` defines/uses `DownloadsState`, `DownloadedTitle`, and `DownloadedMedia`; the file and those UI state/controller definitions are absent on master. Master does have supporting download-library data/domain/model types.
-- NOTES: Master contains the supporting library data/domain/model layer, but the reference's `DownloadedTitlesViewModel.kt` (14,890 bytes) and `DownloadedTitlesScreen.kt` (8,451 bytes) are both absent; the library screen/controller route is not implemented.
-- SESSION SKIP: The missing user-facing viewmodel plus Compose screen is a multi-file feature well beyond the 500-line limit. Retain for a dedicated Downloads Library implementation; no files changed.
+## 10. Downloads Library
+- STATUS: READY_FOR_PORT
+- VERDICT: CHUNKABLE — the reference is not merely a foundation: it contains a working catalog screen, title-detail screen, ViewModel, controllers, batch actions, media indexers, and presentation components. Master has only part of the lower-level data/domain/model foundation.
+- REFERENCE FILES: `DownloadedTitlesViewModel.kt`, `DownloadedTitlesScreen.kt`, `DownloadedTitleScreen.kt`, both controllers, `DownloadBatchActions.kt`, `data/DownloadedAnime.kt`, `data/DownloadedManga.kt`, plus `presentation/download/library/**`.
+- MASTER GAP: master already has `DownloadCatalog`, `DownloadedTitle`, `DownloadedFile`, `DownloadsState`, shared format/playback/storage/visibility/progress/filter helpers, and low-level `DownloadedFiles` / video metadata utilities. It lacks the Anime/Manga media index adapters, thumbnail cache, full ViewModel, screen/controllers/batch-action layer, and the catalog/title presentation components. The reference also includes the complete list + per-title flows, not just model scaffolding.
+- WORKING-FEATURE PATH: adapt the reference media adapters to master's current Anime/Manga download manager/provider APIs; port the ViewModel and index state; add catalog and title-detail UI; wire navigation/routes and batch actions; then cover file inspection, playback/cast, metadata and deletion paths.
+- SCHEMA_CHANGE_NEEDED: none identified in the reference path; it builds on the existing downloaded-file layout and domain models.
+- DEPENDENCY_NEEDED: no new external dependency identified; existing Compose, storage, playback and cast facilities are used.
+- ARCHITECTURE_CONFLICT: moderate integration work. Master already has compatible shared domain/model primitives, but lacks the screen route and adapter/controller layer. This is not a direct file copy; reconcile manager/provider method signatures and current navigation.
+- ESTIMATE: 6–8 chunks. This is a substantial multi-layer feature, approaching the size of the prior #5 port; split into media adapters/indexing, ViewModel, catalog UI, title-detail UI, actions/navigation, then integration tests/polish.
+- CHUNK PLAN: first chunk should port the Anime/Manga downloaded-media adapters and verify their manager/provider API fit, without exposing UI until indexed data is stable.
+- ASSESSMENT ONLY: no code changed; implementation waits for user review of APK result.
 
 ## 11. Tracker redesign
 - STATUS: SKIPPED_FOR_NOW

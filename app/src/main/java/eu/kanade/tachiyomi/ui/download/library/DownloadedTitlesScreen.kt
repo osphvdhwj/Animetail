@@ -227,6 +227,11 @@ private fun DownloadedTitleCatalog(
                 onClick = { onLibraryFilter(if (inLibrary == true) null else true) },
                 label = { Text("In library") },
             )
+            FilterChip(
+                selected = inLibrary == false,
+                onClick = { onLibraryFilter(if (inLibrary == false) null else false) },
+                label = { Text("Not in library") },
+            )
             Box {
                 FilterChip(
                     selected = sourceId != null,

@@ -7,11 +7,10 @@ Initialized: 2026-12-28
 
 ## PROCESSED
 
-- None yet.
+- 7ed282127db947a564495069e273deffff0304f6 | test(trakt): cover optional OAuth client secret | APPLIED | port_attempt_sha: pending
 
 ## REMAINING
 
-- 7ed282127db947a564495069e273deffff0304f6 | 2026-12-26T06:12:10Z | test(trakt): cover optional OAuth client secret
 - ffeeb20d5ad4b8c36fc5c207796cd6462634d0c1 | 2026-12-26T06:12:14Z | feat(trakt): resolve OAuth secret from build configuration
 - a485a330426750a1f94b7f0d4928ec627aeb42a5 | 2026-12-26T06:12:27Z | fix(trakt): remove committed OAuth client secret
 - c7dadc13557e16bfa3d8ccd876390649e33b55a5 | 2026-12-26T06:13:10Z | fix(build): fall back when Trakt secret property is blank

@@ -1,7 +1,8 @@
-package eu.kanade.presentation.browse.anime
+﻿package eu.kanade.presentation.browse.anime
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
-import dev.icerock.moko.resources.StringResource
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.BaseBrowseItem
 import eu.kanade.presentation.browse.anime.components.AnimeExtensionIcon
 import eu.kanade.presentation.browse.components.ExtensionPill
@@ -47,6 +47,9 @@ import eu.kanade.presentation.browse.manga.ExtensionInstallErrorDialog
 import eu.kanade.presentation.browse.manga.ExtensionSplitButton
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.entries.components.DotSeparatorNoSpaceText
+import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
@@ -184,7 +187,10 @@ private fun AnimeExtensionContent(
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
                                 {
-                                    Button(onClick = { onClickUpdateAll() }) {
+                                    Button(
+                                        onClick = { onClickUpdateAll() },
+                                        shape = DS.radiusPill,
+                                    ) {
                                         Text(
                                             text = stringResource(MR.strings.ext_update_all),
                                             style = LocalTextStyle.current.copy(
@@ -217,15 +223,18 @@ private fun AnimeExtensionContent(
                 contentType = { "item" },
                 key = { item ->
                     when (item.extension) {
-                        is AnimeExtension.NotLoaded -> "extension-not-loaded-${item.hashCode()}"
-                        is AnimeExtension.Loaded -> "extension-loaded-${item.hashCode()}"
-                        is AnimeExtension.Available -> "extension-available-${item.hashCode()}"
+                        is AnimeExtension.Untrusted -> "extension-untrusted-${item.extension.pkgName}"
+                        is AnimeExtension.Installed -> "extension-installed-${item.extension.pkgName}"
+                        is AnimeExtension.Available -> "extension-available-${item.extension.pkgName}"
                     }
                 },
             ) { item ->
                 AnimeExtensionItem(
                     item = item,
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = DS.Motion.gentle(),
+                        fadeOutSpec = DS.Motion.fast(),
+                    ),
                     onClickItem = {
                         when (it) {
                             is AnimeExtension.Available -> onInstallExtension(it)
@@ -331,7 +340,31 @@ private fun AnimeExtensionItem(
         onClickItem = { onClickItem(extension) },
         onLongClickItem = { onLongClickItem(extension) },
         icon = {
-            AnimeExtensionItemIcon(extension = extension, installStep = installStep)
+            Box(
+                modifier = Modifier
+                    .size(DS.Size.controlStandard),
+                contentAlignment = Alignment.Center,
+            ) {
+                val idle = installStep.isCompleted()
+                if (!idle) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(DS.Size.controlStandard),
+                        strokeWidth = DS.strokeThick,
+                    )
+                }
+
+                val padding by animateDpAsState(
+                    targetValue = if (idle) DS.Spacing.none else DS.Spacing.sm,
+                    animationSpec = DS.Motion.emphasized(),
+                    label = "iconPadding",
+                )
+                AnimeExtensionIcon(
+                    extension = extension,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(padding),
+                )
+            }
         },
         action = {
             AnimeExtensionItemActions(
@@ -361,7 +394,7 @@ private fun AnimeExtensionItemContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(start = MaterialTheme.padding.medium),
+        modifier = modifier.padding(start = DS.Spacing.lg),
     ) {
         Text(
             text = extension.name,
@@ -369,6 +402,20 @@ private fun AnimeExtensionItemContent(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
+        // Won't look good but it's not like we can ellipsize overflowing content
+        FlowRow(
+            modifier = Modifier.secondaryItemAlpha(),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        ) {
+            ProvideTextStyle(value = MaterialTheme.typography.bodySmall) {
+                if (extension is AnimeExtension.Installed && extension.lang.isNotEmpty()) {
+                    Text(
+                        text = LocaleHelper.getSourceDisplayName(
+                            extension.lang,
+                            LocalContext.current,
+                        ),
+                    )
+                }
 
         if (store != null) {
             Text(
@@ -502,8 +549,7 @@ private fun AnimeExtensionItemActions(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         when {
             !installStep.isCompleted() -> {

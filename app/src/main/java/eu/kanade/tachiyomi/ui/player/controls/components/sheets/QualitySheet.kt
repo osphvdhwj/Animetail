@@ -1,5 +1,8 @@
-package eu.kanade.tachiyomi.ui.player.controls.components.sheets
+﻿package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
+import eu.kanade.presentation.design.bouncyClickable
+
+import eu.kanade.presentation.design.DS
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -7,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -387,17 +389,43 @@ fun HosterTrack(
     // Same layout as a single-video row so names and state icons line up.
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(onClick = onClick),
+            .height(DS.Size.controlCompact)
+            .bouncyClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
-        Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            when (hoster) {
-                is HosterState.Loading -> CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
+        Text(
+            text = hoster.name,
+            fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = MaterialTheme.padding.small),
+        )
+
+        when (hoster) {
+            is HosterState.Idle -> {
+                Text(
+                    text = stringResource(AYMR.strings.player_hoster_tap_to_load),
+                    modifier = Modifier.alpha(DISABLED_ALPHA),
+                )
+            }
+
+            is HosterState.Error -> {
+                Text(
+                    text = stringResource(AYMR.strings.player_hoster_failed),
+                    modifier = Modifier.alpha(DISABLED_ALPHA),
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(Icons.Default.ErrorOutline, null, tint = MaterialTheme.colorScheme.error)
+            }
+
+            is HosterState.Loading -> {
+                Spacer(modifier = Modifier.weight(1f))
+                CircularProgressIndicator(
+                    modifier = Modifier.then(Modifier.size(DS.Size.iconLarge)),
+                    strokeWidth = DS.strokeThick,
                 )
 
                 is HosterState.Error -> Icon(
@@ -490,8 +518,7 @@ fun VideoTrack(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = if (hosterName != null) 56.dp else 48.dp)
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
@@ -544,7 +571,7 @@ private fun VideoStateIcon(
     selected: Boolean,
 ) {
     Box(
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(if (noHoster) DS.Size.playerQualityFallbackIcon else DS.Size.playerControlIcon),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -553,11 +580,12 @@ private fun VideoStateIcon(
                 strokeWidth = 2.dp,
             )
 
-            videoState == Video.State.ERROR -> Icon(
-                imageVector = Icons.Default.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
+            Video.State.LOAD_VIDEO -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.fillMaxSize(),
+                    strokeWidth = DS.strokeThick,
+                )
+            }
 
             selected -> Icon(
                 imageVector = Icons.Default.Check,

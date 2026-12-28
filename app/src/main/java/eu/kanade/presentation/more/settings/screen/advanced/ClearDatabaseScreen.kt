@@ -1,6 +1,5 @@
-package eu.kanade.presentation.more.settings.screen.advanced
+﻿package eu.kanade.presentation.more.settings.screen.advanced
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,8 +34,11 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.bouncyClickable
+import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.domain.entries.manga.repository.MangaRepository
+import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import tachiyomi.domain.source.manga.interactor.GetMangaSourcesWithNonLibraryManga
 import tachiyomi.domain.source.manga.model.MangaSourceWithCount
 import tachiyomi.domain.source.manga.model.Source
@@ -74,22 +76,88 @@ fun ClearDatabaseScreen() {
     when (val s = state) {
         is ClearDatabaseViewModel.State.Loading -> LoadingScreen()
 
-        is ClearDatabaseViewModel.State.Ready -> {
-            if (s.showConfirmation) {
-                var keepReadManga by remember { mutableStateOf(true) }
-                AlertDialog(
-                    title = {
-                        Text(text = stringResource(MR.strings.are_you_sure))
-                    },
-                    onDismissRequest = viewModel::hideConfirmation,
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                scope.launchUI {
-                                    viewModel.removeMangaBySourceId(keepReadManga)
-                                    viewModel.clearSelection()
-                                    viewModel.hideConfirmation()
-                                    context.toast(MR.strings.clear_database_completed)
+        when (val s = state) {
+            is ClearDatabaseViewModel.State.Loading -> LoadingScreen()
+
+            is ClearDatabaseViewModel.State.Ready -> {
+                if (s.showConfirmation) {
+                    var keepReadManga by remember { mutableStateOf(true) }
+                    AlertDialog(
+                        title = {
+                            Text(text = stringResource(MR.strings.are_you_sure))
+                        },
+                        onDismissRequest = viewModel::hideConfirmation,
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    scope.launchUI {
+                                        viewModel.removeMangaBySourceId(keepReadManga)
+                                        viewModel.clearSelection()
+                                        viewModel.hideConfirmation()
+                                        context.toast(MR.strings.clear_database_completed)
+                                    }
+                                },
+                            ) {
+                                Text(text = stringResource(MR.strings.action_ok))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = viewModel::hideConfirmation) {
+                                Text(text = stringResource(MR.strings.action_cancel))
+                            }
+                        },
+                        text = {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+                            ) {
+                                Text(text = stringResource(MR.strings.clear_database_text))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(MR.strings.clear_db_exclude_read),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Switch(
+                                        checked = keepReadManga,
+                                        onCheckedChange = { keepReadManga = it },
+                                    )
+                                }
+                                if (!keepReadManga) {
+                                    Text(
+                                        text = stringResource(MR.strings.clear_database_history_warning),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+
+                Scaffold(
+                    topBar = { scrollBehavior ->
+                        AppBar(
+                            title = stringResource(AYMR.strings.pref_clear_manga_database),
+                            navigateUp = navigator::pop,
+                            actions = {
+                                if (s.items.isNotEmpty()) {
+                                    AppBarActions(
+                                        actions = listOf(
+                                            AppBar.Action(
+                                                title = stringResource(MR.strings.action_select_all),
+                                                icon = Icons.Outlined.SelectAll,
+                                                onClick = viewModel::selectAll,
+                                            ),
+                                            AppBar.Action(
+                                                title = stringResource(MR.strings.action_select_inverse),
+                                                icon = Icons.Outlined.FlipToBack,
+                                                onClick = viewModel::invertSelection,
+                                            ),
+                                        ),
+                                    )
                                 }
                             },
                         ) {
@@ -204,12 +272,27 @@ private fun ClearDatabaseItem(
         MangaSourceIcon(source = source)
         Column(
             modifier = Modifier
-                .padding(start = 8.dp)
-                .weight(1f),
+                .selectedBackground(isSelected)
+                .bouncyClickable(onClick = onClickSelect)
+                .padding(horizontal = DS.Spacing.sm)
+                .height(DS.Size.listRowMinimum),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = source.visualName,
-                style = MaterialTheme.typography.bodyMedium,
+            MangaSourceIcon(source = source)
+            Column(
+                modifier = Modifier
+                    .padding(start = DS.Spacing.sm)
+                    .weight(1f),
+            ) {
+                Text(
+                    text = source.visualName,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+            }
+            Checkbox(
+                checked = isSelected,
+                onCheckedChange = { onClickSelect() },
             )
             Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
         }
@@ -225,6 +308,7 @@ private fun ClearDatabaseItem(
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class ClearDatabaseViewModel(
     private val mangaRepository: MangaRepository,
+    private val historyRepository: MangaHistoryRepository,
     private val getSourcesWithNonLibraryManga: GetMangaSourcesWithNonLibraryManga,
 ) : ViewModel() {
 
@@ -248,6 +332,7 @@ class ClearDatabaseViewModel(
     suspend fun removeMangaBySourceId(keepReadManga: Boolean) = withNonCancellableContext {
         val state = state.value as? State.Ready ?: return@withNonCancellableContext
         mangaRepository.deleteNonLibraryManga(state.selection, keepReadManga)
+        historyRepository.deleteResetHistory()
     }
 
     fun toggleSelection(source: Source) = state.update { state ->

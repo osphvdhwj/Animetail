@@ -1,4 +1,6 @@
-package eu.kanade.presentation.more.settings.screen.debug
+﻿package eu.kanade.presentation.more.settings.screen.debug
+
+import eu.kanade.presentation.design.DS
 
 import android.content.Context
 import android.text.format.DateFormat
@@ -110,42 +112,13 @@ fun WorkerInfoScreen() {
     }
 }
 
-@Composable
-private fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(vertical = 8.dp),
-    )
-}
-
-@Composable
-private fun SectionText(text: String) {
-    Text(
-        text = text,
-        softWrap = false,
-        fontFamily = FontFamily.Monospace,
-    )
-}
-
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class)
-class WorkerInfoViewModel(
-    context: Context,
-) : ViewModel() {
-
-    private val workManager = context.workManager
-    private val dateFormatPref = context.appGraph.uiPreferences.dateFormat
-    private val timeFormatPref = context.appGraph.uiPreferences.timeFormat
-    private val is24HourSystem = MutableStateFlow(DateFormat.is24HourFormat(context))
-
-    private val dateTimeFormatter = combine(
-        dateFormatPref.changes(),
-        timeFormatPref.changes(),
-        is24HourSystem,
-    ) { date, time, is24 ->
-        UiPreferences.dateTimeFormat(date, time, Locale.getDefault(), is24)
+    @Composable
+    private fun SectionTitle(title: String) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(vertical = DS.Spacing.sm),
+        )
     }
 
     fun onSystemTimeFormatChanged(value: Boolean) {

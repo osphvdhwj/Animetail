@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.ui.entries.anime
+﻿package eu.kanade.tachiyomi.ui.entries.anime
 
 import android.content.Context
 import android.content.Intent
@@ -40,6 +40,7 @@ import eu.kanade.presentation.entries.anime.AnimeScreen
 import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.entries.anime.EpisodeSettingsDialog
 import eu.kanade.presentation.entries.anime.SeasonSettingsDialog
+import eu.kanade.presentation.entries.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.entries.anime.components.AnimeImagesDialog
 import eu.kanade.presentation.entries.components.DeleteItemsDialog
 import eu.kanade.presentation.entries.components.SetDateDialog
@@ -391,15 +392,35 @@ private fun AnimeDetailContent(
             ChangeCategoryDialog(
                 initialSelection = dialog.initialSelection,
                 onDismissRequest = onDismissRequest,
-                onEditCategories = { navigator.push(CategoryRoute) },
-                onConfirm = { include, _ ->
-                    viewModel.moveAnimeToCategoriesAndAddToLibrary(dialog.anime, include)
-                },
+                anime = successState.anime,
+                onDownloadFilterChanged = viewModel::setDownloadedFilter,
+                onUnseenFilterChanged = viewModel::setUnseenFilter,
+                onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+                onFillermarkedFilterChanged = viewModel::setFillermarkedFilter,
+                onSortModeChanged = viewModel::setSorting,
+                onDisplayModeChanged = viewModel::setDisplayMode,
+                onShowPreviewsEnabled = viewModel::showEpisodePreviews,
+                onShowSummariesEnabled = viewModel::showEpisodeSummaries,
+                onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
+                scanlatorFilterActive = successState.excludedScanlators.isNotEmpty(),
+                onScanlatorFilterClicked = viewModel::showScanlatorFilterDialog,
             )
         }
 
-        AnimeViewModel.Dialog.RemoveFromLibrary -> {
-            RemoveEntryDialog(
+            AnimeViewModel.Dialog.ScanlatorFilter -> {
+                val availableScanlators = successState.episodes
+                    .mapNotNull { it.episode.scanlator }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                ScanlatorFilterDialog(
+                    availableScanlators = availableScanlators,
+                    excludedScanlators = successState.excludedScanlators,
+                    onDismissRequest = viewModel::dismissDialog,
+                    onConfirm = viewModel::setExcludedScanlators,
+                )
+            }
+
+            AnimeViewModel.Dialog.SeasonSettingsSheet -> SeasonSettingsDialog(
                 onDismissRequest = onDismissRequest,
                 onConfirm = {
                     if (successState.anime.favorite) viewModel.toggleFavorite()

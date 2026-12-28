@@ -151,18 +151,26 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ASSESSMENT ONLY: no code changed; implementation waits for user review of APK result.
 
 ## 11. Tracker redesign
-- STATUS: SKIPPED_FOR_NOW
-- REFERENCE FILES: `TrackerWorkspace.kt`, `TrackerDiscoverScreen.kt`, `TrackerProviderState.kt`
-- SYMBOL CHECK: Master and reference both have `TrackerWorkspace` with HOME/LIBRARY/DISCOVER/PROFILE navigation. Reference-only `TrackerDiscoverScreen` and `TrackerProviderState` are absent on master; reference workspace also includes `TrackerCatalogItem` not present in master workspace.
-- NOTES: Master has the large `TrackerWorkspace` shell and `TrackingScreenModel`; the reference adds `TrackerDiscoverScreen.kt` (209 lines), `TrackerProviderState.kt` (state resolver/notice), and 11 workspace-only lines for `TrackerCatalogItem` search/add callbacks plus date-conflict detail.
-- SESSION SKIP: The reference workspace's new `TrackerCatalogItem` type and `onSearchCatalog` / `onAddCatalogEntry` callback contract are not present in master’s tracking data/model or screen model. The missing provider/catalog integration needs a broader data/API wiring pass, not just copying the two UI files; retain for a dedicated tracker integration. No files changed.
+- STATUS: READY_FOR_PORT
+- VERDICT: CHUNKABLE — master already has the tracker workspace shell, local tracking store/coordinator, provider sync state, and TrackingScreenModel. The reference's missing catalog model and callback integration are bounded additions, not a replacement tracker architecture.
+- REFERENCE FILES: `TrackerWorkspace.kt`, `TrackerDiscoverScreen.kt`, `TrackerProviderState.kt`, `ProviderMiniApps.kt`, `TrackingScreenModel.kt`, `data/discover/tracking/TrackerLibraryCoordinator.kt`.
+- MASTER BASE: master has `TrackerWorkspace`, `TrackingScreenModel`, `ProviderMiniApps.kt`, `LocalTrackingStore`, `TrackerLibraryCoordinator`, provider capabilities and sync queue/conflict operations. It lacks `TrackerDiscoverScreen.kt` and `TrackerProviderState.kt`; workspace and provider mini-app UI do not expose catalog search/add.
+- MINIMUM MODEL/GLUE: (1) add `TrackerCatalogItem` plus `TrackerCatalogSupport` and add-policy metadata in the tracking data layer; (2) add coordinator provider-capability mapping and `searchCatalog` / `addCatalogEntry` dispatch; (3) expose those operations from `TrackingScreenModel`; (4) pass the two suspend callbacks through `TrackerWorkspace` into `ProviderMiniAppRouter` and implement search/select/add UI in `ProviderMiniApps.kt`. The reference also adds the standalone discover screen and provider-state notice, which can be ported after callback plumbing.
+- SCHEMA_CHANGE_NEEDED: no new local database schema identified for catalog search/add; catalog results are transient, while added entries use the existing local tracking store and pending-sync model.
+- DEPENDENCY_NEEDED: no new external dependency identified.
+- ARCHITECTURE_CONFLICT: low-to-moderate. Reuse the existing coordinator and screen model; adapt reference tracker IDs/capabilities to the current master provider set and ensure unsupported providers remain safely disabled. Do not replace existing offline-first tracking or sync/conflict behavior.
+- ESTIMATE: 3–4 chunks — catalog model/policy + coordinator dispatch; screen-model wrappers; workspace/mini-app callback + search/add UI; standalone Discover/provider-state UI and focused tests.
+- CHUNK PLAN: first chunk should add the catalog item/support models and pure capability/add-policy mapping only; do not change provider behavior until the mapping is reviewed.
+- ASSESSMENT ONLY: no code changed; implementation waits for user review of APK result.
 
 ## Session queue summary
 - DONE: 7 (#1, #2, #3, #4, #5, #6, #8)
 - IN_PROGRESS: 0
+- READY_FOR_PORT: 3 (#7, #10, #11)
 - DEFERRED: 0
-- SKIPPED_FOR_NOW: 4 (#7, #9, #10, #11)
-- Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
+- SKIPPED_FOR_NOW: 1 (#9)
+- Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 initially skipped for architecture/size/dependency gaps.
+- Parallel-branch reassessment: #7 is adapter-compatible (no grouped StateFlow redesign); #10 has a complete reference screen/ViewModel but needs 6–8 integration chunks; #11 needs bounded catalog models/coordinator/screen-model callbacks and 3–4 chunks. All three marked READY_FOR_PORT; #9 remains skipped.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.

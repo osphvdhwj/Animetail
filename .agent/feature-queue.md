@@ -28,14 +28,20 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - NOTES: Metadata extraction and EBML/Matroska parsing are already present. Do not duplicate.
 
 ## 4. History collapsed groups + continue-watching row
-- STATUS: IN_PROGRESS
-- COMPLETED: pagination policy and paged repository/interactor APIs; generation-based stale-response guards; persisted day/week/month grouping and collapsed keys; grouped headers with collapse behavior; shared continue-watching/reading row and Anime/Manga integration; time-range filters, search, sort controls, hide-completed, selection toolbar, and filtered empty state were already present or completed in earlier chunks.
-- CHUNK 8 STATUS: DONE — added source filter chips to Anime and Manga History. Each screen derives distinct source options from its loaded history, filters rows while preserving date headers, and supports clearing the source filter with “All sources”. Existing time, favorite, in-progress, search, sort, and hide-completed controls were retained without duplication.
-- CHUNK 8 FEATURE COMMIT: pending this session commit.
-- CLEANUP AUDIT: existing top-level error/retry and loading states, plus in-list no-results state, are present. No additional empty-state or progress-bar change was justified by the reference diff in this chunk.
-- REMAINING CHUNK 9: full-history bulk-delete safety and usage-stat refresh around paged data (Anime + Manga ViewModels). This remains unimplemented; current `removeAllHistory()` still directly invokes `removeHistory.awaitAll()`, and the reference does not provide a different guarded delete-all implementation. Do not mark #4 DONE until this is safely addressed.
-- NEXT CHUNK: full-history bulk-delete safety and usage-stat refresh.
-- SQLDelight safety: no SQL or schema changes in this session.
+- STATUS: DONE
+- SUMMARY: 9 chunks implemented across 6 sessions — pagination policy; paged repository/interactor APIs; stale-response guards; persisted grouping/collapse preferences; date grouping; collapsed headers; Continue watching/reading row; source filters and cleanup audit; bulk-delete safety guards.
+- CHUNK 1: DONE — `HistoryPaginationPolicy.kt` request token and stale-request equality guard. Commit: `6ec66147d6531e01b092041d91814b1b65d0ca46`.
+- CHUNK 2: DONE — paged Anime/Manga repository + interactor APIs and SELECT-only SQLDelight queries. Commit: `ecd3414b71d1eb82d84af1c3ec667a788e180d0a`. Schema unchanged.
+- CHUNK 3: DONE — ViewModel generation/query/sort guards, first-page subscription and load-more handling. Commit: `cce69771f3852936ecb392cdb32ae09510a0995f`.
+- CHUNK 4: DONE — persisted day/week/month grouping and separate Anime/Manga collapsed-group preferences. Commit: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
+- CHUNK 5: DONE — date normalization and grouping-aware separators. Commit: `fd72b2b319a11297d5d8580372af49f17276b6d4`.
+- CHUNK 6: DONE — grouped sticky headers and persisted collapse behavior in both screens. Commit: `062bc0eb40caee49edf0ef86fbe9469f5efd68ef`.
+- CHUNK 7: DONE — shared ContinueWatching row/model and Anime/Manga integration. Commit: `18392d76ab4f3e576627ae211a83342781a99eb6`.
+- CHUNK 8: DONE — Anime/Manga source filter chips, preserving existing time/favorite/in-progress/search/sort controls. Commit: `de518c5adc8d9052b7056dc24d29b363d26380cc`.
+- CHUNK 9: DONE — bulk-delete cancellation propagation, page-generation invalidation, paging-cache reset, duplicate-delete guard, and post-operation refresh in both ViewModels. Repository delete-all remains a single SQL statement; no partial-row loop. No separate usage-stat refresh API/UI exists in this History path.
+- CHUNK 9 FEATURE COMMIT: `4b17bfc1d0d709c93d5b9784ec409a8f1dbc2dc9`.
+- CLEANUP: Existing loading, error/retry, and filtered-empty states were retained; no duplicate cleanup UI or schema changes.
+- FEATURE COMPLETE COMMIT: `<pending>`.
 
 ## 5. Local video resume
 - STATUS: PARTIAL_PRESENT

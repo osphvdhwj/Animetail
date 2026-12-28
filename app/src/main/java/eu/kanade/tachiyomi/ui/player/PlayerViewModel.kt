@@ -2625,6 +2625,8 @@ class PlayerViewModel(
     )
 
     suspend fun loadEpisode(episodeId: Long?): EpisodeLoadResult? {
+        nextEpisodePreloadJob?.cancel()
+        nextEpisodePreloadJob = null
         val anime = currentAnime.value ?: return null
         val source = sourceManager.getOrStub(anime.source)
 
@@ -2718,6 +2720,42 @@ class PlayerViewModel(
 
         if (tick.shouldDownloadAhead) {
             downloadNextEpisodes()
+        }
+        if (position.toFloat() / duration >= 0.75f) {
+            preloadNextEpisode()
+        }
+    }
+
+    private var preloadedNextEpisodeId = -1L
+    private var nextEpisodePreloadJob: Job? = null
+
+    /**
+     * Extract the next online episode's hoster list ahead of the transition. The existing
+     * EpisodeStreamCache is the hand-off to loadEpisode(); no active-player state is changed.
+     */
+    private fun preloadNextEpisode() {
+        if (!playerPreferences.preloadNextEpisode().get() || incognitoMode || isNetworkStreamSession) return
+
+        val nextId = getAdjacentEpisodeId(previous = false).takeIf { it > 0L } ?: return
+        if (nextId == preloadedNextEpisodeId) return
+
+        val nextEpisode = currentPlaylist.value.firstOrNull { it.id == nextId }?.toDomainEpisode() ?: return
+        val anime = currentAnime.value ?: return
+        val source = currentSource.value ?: return
+        if (source !is AnimeHttpSource || EpisodeLoader.isDownload(nextEpisode, anime)) return
+
+        preloadedNextEpisodeId = nextId
+        nextEpisodePreloadJob?.cancel()
+        nextEpisodePreloadJob = viewModelScope.launch {
+            try {
+                val hosters = EpisodeLoader.getHosters(nextEpisode, anime, source)
+                if (hosters.isNotEmpty()) {
+                    EpisodeStreamCache.put(anime.id, nextId, anime.source, hosters)
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.WARN, e) { "Couldn't preload the next episode" }
+            }
         }
     }
 

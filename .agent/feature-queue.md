@@ -29,41 +29,13 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## 4. History collapsed groups + continue-watching row
 - STATUS: IN_PROGRESS
-- REMAINING: see chunk list below; pagination request policy, paged data APIs, and ViewModel stale-response protection are complete.
-- GAP ASSESSMENT (reference 85860370 vs master 5fee68d6):
-| Gap | Type | Size estimate |
-|---|---|---:|
-| `HistoryPageRequest` + stale-request equality guard | helper file | ~295 bytes / 10 lines |
-| Request-generation token, paged first-page subscription, append/load-more flow, stale-response guards | viewmodel (Anime + Manga) | ~100–140 lines each |
-| Persisted grouping mode + collapsed-group preference streams and state | preferences + viewmodels | ~40–70 lines total, plus preference definitions |
-| Date normalization/group header generation and group-aware date selection | viewmodels (Anime + Manga) | ~25–40 lines each |
-| Collapsed-group header UI and hiding children when collapsed | UI (Anime + Manga screens) | ~35–55 lines each |
-| Continue-watching/reading item model + horizontal row composable | new UI helper | ~150–190 lines / ~5.5 KB |
-| Continue-watching item derivation, resume callbacks, row insertion | UI (Anime + Manga screens) | ~45–70 lines each |
-| History search/source/time filters, selection toolbar, grouping controls and list polish in reference | UI (Anime + Manga screens) | broad; reference screens ~30.7 KB each vs master ~17.3 KB each |
-| Full-history bulk delete safety and usage-stat refresh around paged data | viewmodels (Anime + Manga) | ~20–40 lines each |
-- ALREADY PRESENT ON MASTER: baseline history screens/viewmodels, basic sort/search, selection actions, time filter bar, and basic per-date headers. These are not to be duplicated.
-- CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) add paged repository/interactor APIs and SQLDelight queries; (3) wire generation token + stale page response checks in both viewmodels; (4) persisted grouping/collapse state; (5) collapsed-group UI; (6) continue-watching row model/composable; (7) derive and insert rows in both screens; (8) remaining reference-only filters/cleanup polish.
-- CHUNK 1 STATUS: DONE — added `HistoryPaginationPolicy.kt` with `HistoryPageRequest(query, sortMode, generation)` and `isCurrentHistoryPageRequest` equality guard. Commit: `6ec66147d6531e01b092041d91814b1b65d0ca46`.
-- CHUNK 2 STATUS: DONE — added additive paged Anime/Manga repository + interactor APIs (`subscribePaged` / `awaitPage`) and SQLDelight page queries. Commit: `ecd3414b71d1eb82d84af1c3ec667a788e180d0a`.
-- CHUNK 3 STATUS: DONE — both ViewModels now use `subscribePaged` for their first page, `awaitPage` for subsequent pages, and a generation/query/sort request token to reject stale page responses. Query, sort, and retry changes invalidate outstanding page requests immediately; cancellation is rethrown and stale completions cannot clear the current loading state. Existing unpaged interactor methods remain available.
-- CHUNK 3 COMMIT: `cce69771f3852936ecb392cdb32ae09510a0995f`.
-- SQLDelight safety: `SCHEMA_UNCHANGED` — only SELECT queries were added; no table/column DDL or migration was required.
-- CHUNK 4 STATUS: DONE — added persisted day/week/month grouping preference and separate Anime/Manga collapsed-group key storage. Both ViewModels expose `groupingMode` and `collapsedGroups` in `State`, with setters that persist changes.
-- CHUNK 4 FEATURE COMMIT: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
-- CHUNK 5 STATUS: DONE — both ViewModels now subscribe to the persisted grouping mode and normalize date separators to day, Monday-based week, or month-start dates. Existing header model remains compatible; the UI receives the normalized date key.
-- CHUNK 5 FEATURE COMMIT: `fd72b2b319a11297d5d8580372af49f17276b6d4`.
-- CHUNK 6 STATUS: DONE — Anime and Manga History screens now render grouping-aware headers, toggle persisted collapsed keys on header tap, and omit item rows for collapsed groups. Existing item composables remain intact.
-- CHUNK 6 FEATURE COMMIT: 062bc0eb40caee49edf0ef86fbe9469f5efd68ef.
-- CHUNK 7 STATUS: DONE — added the shared ContinueWatching row composable/model and derived up to five distinct unfinished Anime/Manga entries from the loaded history list; inserted the row at the top of each History list, hidden during selection mode or when empty.
-- CHUNK 7 FEATURE COMMIT: 18392d76ab4f3e576627ae211a83342781a99eb6.
-- NEXT CHUNK: remaining reference-only History filters and cleanup polish.
-- STATUS: PARTIAL_PRESENT
-- REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
-- SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
-- NOTES: Existing history foundation is present, but continue-watching row and request-generation policy are missing. Collapsed-group behavior still needs a targeted diff.
-- SESSION SKIP: Both helper files are absent, and the reference changes both history screens by ~277 lines each plus both viewmodels. Full gap exceeds the 500-line session limit; retain as PENDING.
-- SESSION SKIP: Reference adds both helper files plus extensive changes to both history screens and both viewmodels (screens alone are ~277 extra lines each). Full gap exceeds the 500-line session limit; retain as PENDING.
+- COMPLETED: pagination policy and paged repository/interactor APIs; generation-based stale-response guards; persisted day/week/month grouping and collapsed keys; grouped headers with collapse behavior; shared continue-watching/reading row and Anime/Manga integration; time-range filters, search, sort controls, hide-completed, selection toolbar, and filtered empty state were already present or completed in earlier chunks.
+- CHUNK 8 STATUS: DONE — added source filter chips to Anime and Manga History. Each screen derives distinct source options from its loaded history, filters rows while preserving date headers, and supports clearing the source filter with “All sources”. Existing time, favorite, in-progress, search, sort, and hide-completed controls were retained without duplication.
+- CHUNK 8 FEATURE COMMIT: pending this session commit.
+- CLEANUP AUDIT: existing top-level error/retry and loading states, plus in-list no-results state, are present. No additional empty-state or progress-bar change was justified by the reference diff in this chunk.
+- REMAINING CHUNK 9: full-history bulk-delete safety and usage-stat refresh around paged data (Anime + Manga ViewModels). This remains unimplemented; current `removeAllHistory()` still directly invokes `removeHistory.awaitAll()`, and the reference does not provide a different guarded delete-all implementation. Do not mark #4 DONE until this is safely addressed.
+- NEXT CHUNK: full-history bulk-delete safety and usage-stat refresh.
+- SQLDelight safety: no SQL or schema changes in this session.
 
 ## 5. Local video resume
 - STATUS: PARTIAL_PRESENT

@@ -117,6 +117,7 @@ class AnimeHistoryViewModel(
     private val baseHistoryCount = MutableStateFlow(0)
     private val hasMoreHistory = MutableStateFlow(true)
     private val loadingMoreHistory = MutableStateFlow(false)
+    private val clearingHistory = MutableStateFlow(false)
 
     private val history = combine(
         searchQuery.debounce(250),
@@ -528,10 +529,20 @@ class AnimeHistoryViewModel(
     }
 
     fun removeAllHistory() {
+        if (clearingHistory.value) return
+        clearingHistory.value = true
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
+        additionalHistory.value = emptyList()
+        selectedIds.value = emptySet()
+        loadingMoreHistory.value = false
         viewModelScope.launchIO {
-            val result = removeHistory.awaitAll()
-            if (!result) return@launchIO
-            _events.send(Event.HistoryCleared)
+            try {
+                val result = removeHistory.awaitAll()
+                if (result) _events.send(Event.HistoryCleared)
+            } finally {
+                clearingHistory.value = false
+                retryTrigger.update { it + 1 }
+            }
         }
     }
 

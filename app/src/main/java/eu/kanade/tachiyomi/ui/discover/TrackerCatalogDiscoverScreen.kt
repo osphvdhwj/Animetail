@@ -53,7 +53,10 @@ internal fun TrackerCatalogDiscoverScreen(
                 selected = null
                 onClearAddState()
             }
-            is CatalogAddState.Error -> snackbar.showSnackbar(addState.message)
+            is CatalogAddState.Error -> {
+                snackbar.showSnackbar(addState.message)
+                onClearAddState()
+            }
             else -> Unit
         }
     }

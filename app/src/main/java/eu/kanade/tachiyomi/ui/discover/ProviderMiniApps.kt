@@ -429,7 +429,6 @@ private fun ProviderMiniApp(
 }
 
 @Composable
-@Composable
 private fun MiniDiscover(
     capability: TrackerProviderCapabilities,
     linked: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,

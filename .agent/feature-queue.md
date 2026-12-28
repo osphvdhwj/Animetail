@@ -205,7 +205,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ASSESSMENT NOTE: the original gap assessment was read-only; implementation is now proceeding in the documented eight chunks.
 
 ## 11. Tracker redesign
-- STATUS: IN_PROGRESS
+- STATUS: DONE (minimal search+add complete; optional full Discover chunk 5 deferred)
 - CHUNK 1: DONE — catalog item model, provider capability flags, provider support allow-list, add-block reason and media/login/duplicate UI policy. No adapter methods changed; existing AnimeTracker/MangaTracker search/bind APIs remain the source of capability.
 - ASSESSMENT BASE: reference `85860370f877d94df105f39841d30c4cce63a84a`; target `master-copy` HEAD `3fd77b528d59ed9548c5fc355e66daae2e6b095f`. `master` is separate and untouched.
 - VERDICT: CHUNKABLE. The target already has the four-page Tracker workspace shell (Home/Library/Discover/Profile), provider mini-apps, local-first aggregate store, sync queue/conflict handling, provider adapters, and AniList search/add primitives. The missing work is catalog policy/model metadata, generic provider search/add orchestration, and UI callback integration; this is not a tracker rewrite.
@@ -232,8 +232,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 1 IMPLEMENTATION: additive changes only in `TrackerLibraryCoordinator.kt`; no schema/dependency changes and no existing tracker operations modified. Capability flags default false for compatibility. Support map follows reference: MAL, AniList, Kitsu, Shikimori, Bangumi, MangaUpdates, Hikka, MangaBaka, Simkl and TMDB support search+add; Trakt supports search only; remaining providers unsupported. Add policy gates media type, provider add support, login and already-linked status.
 
 ## Session queue summary
-- DONE: 8 (#1, #2, #3, #4, #5, #6, #7, #8)
-- PARTIAL: 2 (#10, #11)
+- DONE: 9 (#1, #2, #3, #4, #5, #6, #7, #8, #11 minimal)
+- PARTIAL: 1 (#10)
 - READY_FOR_PORT: 0
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)

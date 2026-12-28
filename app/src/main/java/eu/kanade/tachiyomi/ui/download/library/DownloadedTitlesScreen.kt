@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -245,6 +246,12 @@ private fun DownloadedTitleCatalog(
                 }
             }
         }
+        if (query.isBlank() && catalog.titles.isNotEmpty()) {
+            DownloadedTitlesFeaturedCarousel(
+                titles = catalog.titles.sortedByDescending { it.count }.take(5),
+                anime = anime,
+            )
+        }
         Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -298,6 +305,43 @@ private fun DownloadedTitleCatalog(
     }
 }
 
+@Composable
+private fun DownloadedTitlesFeaturedCarousel(
+    titles: List<DownloadedTitle>,
+    anime: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "Featured downloads",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(titles, key = { "featured-${it.id}" }) { title ->
+                Card(Modifier.size(width = 124.dp, height = 190.dp)) {
+                    Column {
+                        AsyncImage(
+                            model = title.cover,
+                            contentDescription = title.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        )
+                        Column(
+                            Modifier.fillMaxWidth().padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(title.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(title.count.toString() + if (anime) " episodes" else " chapters", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun DownloadedTitleCard(title: DownloadedTitle, anime: Boolean) {
     Card(Modifier.fillMaxWidth()) {

@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - master
-      - port-attempt
   workflow_dispatch:
 
 permissions:

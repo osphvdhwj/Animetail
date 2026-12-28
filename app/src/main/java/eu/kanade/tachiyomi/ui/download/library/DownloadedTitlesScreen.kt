@@ -206,6 +206,7 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                     onSourceFilter = { sourceId = it },
                     selectedIds = selectedIds,
                     onToggleSelection = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                    onOpenTitle = { id -> navigator.push(DownloadedTitleDetailScreen(anime, id)) },
                 )
             }
         }
@@ -254,6 +255,7 @@ private fun DownloadedTitleCatalog(
     onSourceFilter: (Long?) -> Unit,
     selectedIds: Set<Long>,
     onToggleSelection: (Long) -> Unit,
+    onOpenTitle: (Long) -> Unit,
 ) {
     val collator = remember { Collator.getInstance() }
     var sourceExpanded by remember { mutableStateOf(false) }
@@ -314,6 +316,7 @@ private fun DownloadedTitleCatalog(
             DownloadedTitlesFeaturedCarousel(
                 titles = catalog.titles.sortedByDescending { it.count }.take(5),
                 anime = anime,
+                onOpenTitle = onOpenTitle,
             )
         }
         Card(
@@ -370,7 +373,7 @@ private fun DownloadedTitleCatalog(
                         anime = anime,
                         selected = title.id in selectedIds,
                         selecting = selectedIds.isNotEmpty(),
-                        onClick = { onToggleSelection(title.id) },
+                        onClick = { if (selectedIds.isNotEmpty()) onToggleSelection(title.id) else onOpenTitle(title.id) },
                         onLongClick = { if (selectedIds.isEmpty()) onToggleSelection(title.id) },
                     )
                 }
@@ -414,6 +417,7 @@ private fun DownloadedTitleCatalog(
 private fun DownloadedTitlesFeaturedCarousel(
     titles: List<DownloadedTitle>,
     anime: Boolean,
+    onOpenTitle: (Long) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -426,7 +430,7 @@ private fun DownloadedTitlesFeaturedCarousel(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(titles, key = { "featured-${it.id}" }) { title ->
-                Card(Modifier.size(width = 124.dp, height = 190.dp)) {
+                Card(Modifier.size(width = 124.dp, height = 190.dp).clickable { onOpenTitle(title.id) }) {
                     Column {
                         AsyncImage(
                             model = title.cover,

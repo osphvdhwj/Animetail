@@ -460,8 +460,17 @@ data object DownloadsTab : Tab {
         onSettingsClick: () -> Unit,
     ) {
         val sort by downloadPreferences.downloadQueueSort.collectAsState()
-        LaunchedEffect(sort, animeDownloadList.size) {
-            if (animeDownloadList.isNotEmpty()) when (sort) {
+        val selectedSort = DownloadQueueSort.values().firstOrNull { it.name == sort }
+            ?: DownloadQueueSort.ADDED_TIME
+        val selectedSortLabel = stringResource(
+            when (selectedSort) {
+                DownloadQueueSort.ADDED_TIME -> MR.strings.download_sort_added_time
+                DownloadQueueSort.TITLE -> MR.strings.download_sort_title
+                DownloadQueueSort.SIZE -> MR.strings.download_sort_size
+                DownloadQueueSort.PROGRESS -> MR.strings.download_sort_progress
+            },
+        )
+        if (animeDownloadList.isNotEmpty()) when (sort) {
                 DownloadQueueSort.ADDED_TIME.name -> animeScreenModel.reorderQueue({ it.download.episode.dateFetch })
                 DownloadQueueSort.TITLE.name -> animeScreenModel.reorderQueue({ it.download.episode.name.lowercase() })
                 DownloadQueueSort.PROGRESS.name -> animeScreenModel.reorderQueue({ it.download.progress })
@@ -476,58 +485,37 @@ data object DownloadsTab : Tab {
                 onDismissRequest = onDismissRequest,
             ) {
                 NestedMenuItem(
-                    text = { Text(text = stringResource(MR.strings.download_sort_queue)) },
-                    children = { closeMenu ->
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_added_time)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name); animeScreenModel.reorderQueue({ it.download.episode.dateFetch }); closeMenu() })
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_title)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name); animeScreenModel.reorderQueue({ it.download.episode.name.lowercase() }); closeMenu() })
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_progress)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name); animeScreenModel.reorderQueue({ it.download.progress }); closeMenu() })
-                    },
-                )
-                NestedMenuItem(
-                    text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
-                    children = { closeMenu ->
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_newest)) },
-                            onClick = {
-                                animeScreenModel.reorderQueue(
-                                    { it.download.episode.dateUpload },
-                                    true,
-                                )
-                                closeMenu()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_oldest)) },
-                            onClick = {
-                                animeScreenModel.reorderQueue(
-                                    { it.download.episode.dateUpload },
-                                    false,
-                                )
-                                closeMenu()
-                            },
+                    text = {
+                        Text(
+                            text = stringResource(MR.strings.download_sort_queue) + " · " + selectedSortLabel,
                         )
                     },
-                )
-                NestedMenuItem(
-                    text = { Text(text = stringResource(AYMR.strings.action_order_by_episode_number)) },
                     children = { closeMenu ->
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_asc)) },
+                            text = { Text(stringResource(MR.strings.download_sort_added_time)) },
                             onClick = {
-                                animeScreenModel.reorderQueue(
-                                    { it.download.episode.episodeNumber },
-                                    false,
-                                )
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
                                 closeMenu()
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_desc)) },
+                            text = { Text(stringResource(MR.strings.download_sort_title)) },
                             onClick = {
-                                animeScreenModel.reorderQueue(
-                                    { it.download.episode.episodeNumber },
-                                    true,
-                                )
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name)
+                                closeMenu()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(MR.strings.download_sort_size)) },
+                            onClick = {
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.SIZE.name)
+                                closeMenu()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(MR.strings.download_sort_progress)) },
+                            onClick = {
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name)
                                 closeMenu()
                             },
                         )
@@ -577,8 +565,17 @@ data object DownloadsTab : Tab {
         onSettingsClick: () -> Unit,
     ) {
         val sort by downloadPreferences.downloadQueueSort.collectAsState()
-        LaunchedEffect(sort, mangaDownloadList.size) {
-            if (mangaDownloadList.isNotEmpty()) when (sort) {
+        val selectedSort = DownloadQueueSort.values().firstOrNull { it.name == sort }
+            ?: DownloadQueueSort.ADDED_TIME
+        val selectedSortLabel = stringResource(
+            when (selectedSort) {
+                DownloadQueueSort.ADDED_TIME -> MR.strings.download_sort_added_time
+                DownloadQueueSort.TITLE -> MR.strings.download_sort_title
+                DownloadQueueSort.SIZE -> MR.strings.download_sort_size
+                DownloadQueueSort.PROGRESS -> MR.strings.download_sort_progress
+            },
+        )
+        if (mangaDownloadList.isNotEmpty()) when (sort) {
                 DownloadQueueSort.ADDED_TIME.name -> mangaScreenModel.reorderQueue({ it.download.chapter.dateFetch })
                 DownloadQueueSort.TITLE.name -> mangaScreenModel.reorderQueue({ it.download.chapter.name.lowercase() })
                 DownloadQueueSort.PROGRESS.name -> mangaScreenModel.reorderQueue({ it.download.progress })
@@ -593,72 +590,37 @@ data object DownloadsTab : Tab {
                 onDismissRequest = onDismissRequest,
             ) {
                 NestedMenuItem(
-                    text = { Text(text = stringResource(MR.strings.download_sort_queue)) },
-                    children = { closeMenu ->
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_added_time)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name); mangaScreenModel.reorderQueue({ it.download.chapter.dateFetch }); closeMenu() })
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_title)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name); mangaScreenModel.reorderQueue({ it.download.chapter.name.lowercase() }); closeMenu() })
-                        DropdownMenuItem(text = { Text(stringResource(MR.strings.download_sort_progress)) }, onClick = { downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name); mangaScreenModel.reorderQueue({ it.download.progress }); closeMenu() })
-                    },
-                )
-                NestedMenuItem(
-                    text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
-                    children = { closeMenu ->
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_newest)) },
-                            onClick = {
-                                mangaScreenModel.reorderQueue(
-                                    {
-                                        it.download.chapter.let { c ->
-                                            c.dateUploadOverride.takeIf { d -> d > 0 }
-                                                ?: c.dateUpload
-                                        }
-                                    },
-                                    true,
-                                )
-                                closeMenu()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_oldest)) },
-                            onClick = {
-                                mangaScreenModel.reorderQueue(
-                                    {
-                                        it.download.chapter.let { c ->
-                                            c.dateUploadOverride.takeIf { d -> d > 0 }
-                                                ?: c.dateUpload
-                                        }
-                                    },
-                                    false,
-                                )
-                                closeMenu()
-                            },
-                        )
-                    },
-                )
-                NestedMenuItem(
                     text = {
                         Text(
-                            text = stringResource(MR.strings.action_order_by_chapter_number),
+                            text = stringResource(MR.strings.download_sort_queue) + " · " + selectedSortLabel,
                         )
                     },
                     children = { closeMenu ->
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_asc)) },
+                            text = { Text(stringResource(MR.strings.download_sort_added_time)) },
                             onClick = {
-                                mangaScreenModel.reorderQueue(
-                                    { it.download.chapter.chapterNumber },
-                                    false,
-                                )
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
                                 closeMenu()
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_desc)) },
+                            text = { Text(stringResource(MR.strings.download_sort_title)) },
                             onClick = {
-                                mangaScreenModel.reorderQueue(
-                                    { it.download.chapter.chapterNumber },
-                                    true,
-                                )
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.TITLE.name)
+                                closeMenu()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(MR.strings.download_sort_size)) },
+                            onClick = {
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.SIZE.name)
+                                closeMenu()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(MR.strings.download_sort_progress)) },
+                            onClick = {
+                                downloadPreferences.downloadQueueSort.set(DownloadQueueSort.PROGRESS.name)
                                 closeMenu()
                             },
                         )

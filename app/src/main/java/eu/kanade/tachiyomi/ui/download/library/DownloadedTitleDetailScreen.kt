@@ -23,6 +23,8 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +63,10 @@ import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.data.ExternalDownloadEntry
 import eu.kanade.tachiyomi.ui.download.library.data.externalDownloadMimeType
 import eu.kanade.tachiyomi.ui.download.library.data.externalDownloadPlaylist
+import eu.kanade.tachiyomi.ui.download.library.domain.DownloadedItemFilter
+import eu.kanade.tachiyomi.ui.download.library.domain.DownloadedItemOrder
+import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSort
+import eu.kanade.tachiyomi.ui.download.library.domain.nextItem
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedItem
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitleDetails
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
@@ -93,6 +99,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
     var selectedIds by rememberSaveable(anime, titleId) { mutableStateOf(emptySet<Long>()) }
     var pendingDelete by remember { mutableStateOf<Set<Long>?>(null) }
     var detailsItem by remember { mutableStateOf<DownloadedItem?>(null) }
+    var titleMenuExpanded by remember { mutableStateOf(false) }
     val details = (state as? DownloadsState.Ready)?.data
     val visibleIds = remember(details?.items) { details?.items.orEmpty().mapTo(linkedSetOf()) { it.id } }
     val selected = selectedIds intersect visibleIds
@@ -205,6 +212,23 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Delete selected")
                         }
                         TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
+                    } else if (!details?.items.isNullOrEmpty()) {
+                        details?.items?.let { items ->
+                            nextItem(items)?.let { next ->
+                                IconButton(onClick = { openItem(next) }) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = if (next.started && !next.finished) "Resume" else "Play next")
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { titleMenuExpanded = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "Title actions")
+                                }
+                                DropdownMenu(expanded = titleMenuExpanded, onDismissRequest = { titleMenuExpanded = false }) {
+                                    DropdownMenuItem(text = { Text("Delete finished") }, onClick = { titleMenuExpanded = false; pendingDelete = items.filter { it.finished }.mapTo(linkedSetOf()) { it.id }.takeIf { it.isNotEmpty() } })
+                                    DropdownMenuItem(text = { Text("Delete all downloads") }, onClick = { titleMenuExpanded = false; pendingDelete = items.mapTo(linkedSetOf()) { it.id } })
+                                }
+                            }
+                        }
                     }
                 },
             )
@@ -291,6 +315,11 @@ private fun DownloadedTitleDetailList(
     onShowDetails: (DownloadedItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var filter by rememberSaveable(details.title.id) { mutableStateOf(DownloadedItemFilter.All) }
+    var order by rememberSaveable(details.title.id) { mutableStateOf(DownloadedItemOrder.Source) }
+    var filterExpanded by remember { mutableStateOf(false) }
+    var orderExpanded by remember { mutableStateOf(false) }
+    val visibleItems = remember(details.items, filter, order) { filterAndSort(details.items, filter, order) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 28.dp),
@@ -328,22 +357,37 @@ private fun DownloadedTitleDetailList(
                     }
                 }
             }
-            Text(
-                if (anime) "Episodes" else "Chapters",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-            )
+            Text(if (anime) "Episodes" else "Chapters", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
         }
-        if (details.items.isEmpty()) {
+        if (details.items.isNotEmpty()) {
+            item(key = "item-filters") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box {
+                        TextButton(onClick = { filterExpanded = true }) { Icon(Icons.Outlined.FilterList, contentDescription = null); Text(filter.name) }
+                        DropdownMenu(expanded = filterExpanded, onDismissRequest = { filterExpanded = false }) {
+                            DownloadedItemFilter.entries.forEach { option -> DropdownMenuItem(text = { Text(option.name) }, onClick = { filter = option; filterExpanded = false }) }
+                        }
+                    }
+                    Box {
+                        TextButton(onClick = { orderExpanded = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = null); Text(order.name) }
+                        DropdownMenu(expanded = orderExpanded, onDismissRequest = { orderExpanded = false }) {
+                            DownloadedItemOrder.entries.forEach { option -> DropdownMenuItem(text = { Text(option.name) }, onClick = { order = option; orderExpanded = false }) }
+                        }
+                    }
+                    Text(visibleItems.size.toString() + "/" + details.items.size, modifier = Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        if (visibleItems.isEmpty()) {
             item(key = "empty-items") {
                 Text(
-                    if (anime) "No downloaded episodes" else "No downloaded chapters",
+                    if (details.items.isEmpty()) "No downloaded items" else "No items match this filter",
                     modifier = Modifier.padding(vertical = 24.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         } else {
-            items(details.items, key = { it.id }) { item ->
+            items(visibleItems, key = { it.id }) { item ->
                 DownloadedTitleItemRow(
                     item = item,
                     anime = anime,

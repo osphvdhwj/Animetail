@@ -823,7 +823,6 @@ class PlayerViewModel(
         persistLocalVideoResumePosition(uri, safePosition)
     }
 
-    /** Returns false when mpv made an unexplained jump to EOF; callers must not process it as watched time. */
     /** Called before a new file is handed to mpv, including the next local-playlist item. */
     fun onVideoHandedToPlayer() {
         stallWatchdogJob?.cancel()
@@ -911,6 +910,7 @@ class PlayerViewModel(
         return true
     }
 
+    /** Returns false when mpv made an unexplained jump to EOF; callers must not process it as watched time. */
     fun updatePlayBackPos(pos: Float): Boolean {
         stallDetector.onPosition(pos)
         val videoDuration = duration.value

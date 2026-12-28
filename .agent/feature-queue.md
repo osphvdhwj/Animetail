@@ -163,4 +163,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - #6 Part A session: added independent per-item paused state/flow and backward-compatible SharedPreferences JSON persistence. Scheduler, manager, UI and worker lifecycle unchanged.
 - #6 Part B session: added scheduler pause gating, active-job cancellation/join, QUEUE restoration and partial-page reuse.
 - #6 Part C session: completed manager/UI wiring and lease-based WorkManager supervision; final automatic-start supervision fix committed as `4657cedb`.
-- #6 Part D session: added 11 focused JVM tests in 3 files; #6 marked DONE. Tests not run.
+- #6 Part D session: added 12 focused JVM tests in 3 files, including final-item worker wind-down; #6 marked DONE. Tests not run.

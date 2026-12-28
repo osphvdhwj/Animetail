@@ -92,6 +92,8 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.getChangedAt
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeStreamCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
+import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideo
+import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideoStore
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
@@ -2237,6 +2239,21 @@ class PlayerViewModel(
      */
     fun loadHosters(source: AnimeSource, hosterList: List<Hoster>, hosterIndex: Int, videoIndex: Int) {
         val hasFoundPreferredVideo = AtomicBoolean(false)
+        // An explicit hoster choice (for example, a user selection) takes precedence.
+        val rememberedVideo = if (hosterIndex == -1) {
+            val anime = currentAnime.value
+            val episode = currentEpisode.value
+            if (anime != null && episode != null) {
+                LastPlayedVideoStore.shared(context).get(anime.source, episode.url)
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+        val rememberedHosterIndex = rememberedVideo?.let { remembered ->
+            hosterList.indexOfFirst { it.hosterName.equals(remembered.hosterName, ignoreCase = true) }
+        } ?: -1
 
         _hosterList.update { _ -> hosterList }
         _hosterExpandedList.update { _ ->
@@ -2271,6 +2288,20 @@ class PlayerViewModel(
                             _hosterState.updateAt(hosterIdx, hosterState)
 
                             if (hosterState is HosterState.Ready) {
+                                if (hosterIdx == rememberedHosterIndex && rememberedVideo != null) {
+                                    val rememberedIndex = hosterState.videoList.indexOfFirst {
+                                        it.videoTitle.equals(rememberedVideo.videoTitle, ignoreCase = true)
+                                    }
+                                    if (rememberedIndex >= 0 && hasFoundPreferredVideo.compareAndSet(false, true)) {
+                                        val success = loadVideo(
+                                            source,
+                                            hosterState.videoList[rememberedIndex],
+                                            hosterIdx,
+                                            rememberedIndex,
+                                        )
+                                        if (!success) hasFoundPreferredVideo.set(false)
+                                    }
+                                }
                                 if (hosterIdx == hosterIndex) {
                                     hosterState.videoList.getOrNull(videoIndex)?.let {
                                         hasFoundPreferredVideo.set(true)
@@ -2282,7 +2313,7 @@ class PlayerViewModel(
                                 }
 
                                 val prefIndex = hosterState.videoList.indexOfFirst { it.preferred }
-                                if (prefIndex != -1 && hosterIndex == -1) {
+                                if (prefIndex != -1 && hosterIndex == -1 && rememberedHosterIndex == -1) {
                                     if (hasFoundPreferredVideo.compareAndSet(false, true)) {
                                         if (selectedHosterVideoIndex.value == Pair(-1, -1)) {
                                             val success =
@@ -2430,6 +2461,17 @@ class PlayerViewModel(
         )
 
         _currentVideo.update { _ -> resolvedVideo }
+
+        val activeAnime = currentAnime.value
+        val activeEpisode = currentEpisode.value
+        val selectedHoster = _hosterList.value.getOrNull(hosterIndex)
+        if (activeAnime != null && activeEpisode != null && selectedHoster != null) {
+            LastPlayedVideoStore.shared(context).put(
+                sourceId = activeAnime.source,
+                episodeUrl = activeEpisode.url,
+                video = LastPlayedVideo(selectedHoster.hosterName, resolvedVideo.videoTitle),
+            )
+        }
 
         qualityIndex = Pair(hosterIndex, videoIndex)
         val activeAnime = currentAnime.value

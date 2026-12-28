@@ -29,7 +29,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## 4. History collapsed groups + continue-watching row
 - STATUS: IN_PROGRESS
-- REMAINING: see chunk list below; first chunk selected is the isolated pagination request policy helper.
+- REMAINING: see chunk list below; pagination request policy, paged data APIs, and ViewModel stale-response protection are complete.
 - GAP ASSESSMENT (reference 85860370 vs master 5fee68d6):
 | Gap | Type | Size estimate |
 |---|---|---:|
@@ -43,10 +43,13 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 | History search/source/time filters, selection toolbar, grouping controls and list polish in reference | UI (Anime + Manga screens) | broad; reference screens ~30.7 KB each vs master ~17.3 KB each |
 | Full-history bulk delete safety and usage-stat refresh around paged data | viewmodels (Anime + Manga) | ~20–40 lines each |
 - ALREADY PRESENT ON MASTER: baseline history screens/viewmodels, basic sort/search, selection actions, time filter bar, and basic per-date headers. These are not to be duplicated.
-- CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) wire generation token + stale page response checks in both viewmodels; (3) persisted grouping/collapse state; (4) collapsed-group UI; (5) continue-watching row model/composable; (6) derive and insert rows in both screens; (7) remaining reference-only filters/cleanup polish.
+- CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) add paged repository/interactor APIs and SQLDelight queries; (3) wire generation token + stale page response checks in both viewmodels; (4) persisted grouping/collapse state; (5) collapsed-group UI; (6) continue-watching row model/composable; (7) derive and insert rows in both screens; (8) remaining reference-only filters/cleanup polish.
 - CHUNK 1 STATUS: DONE — added `HistoryPaginationPolicy.kt` with `HistoryPageRequest(query, sortMode, generation)` and `isCurrentHistoryPageRequest` equality guard. Commit: `6ec66147d6531e01b092041d91814b1b65d0ca46`.
 - CHUNK 2 STATUS: DONE — added additive paged Anime/Manga repository + interactor APIs (`subscribePaged` / `awaitPage`) and SQLDelight page queries. Commit: `ecd3414b71d1eb82d84af1c3ec667a788e180d0a`.
-- NEXT CHUNK: pagination generation and stale-response protection in AnimeHistoryViewModel and MangaHistoryViewModel; use the new paged APIs. Existing unpaged methods remain unchanged.
+- CHUNK 3 STATUS: DONE — both ViewModels now use `subscribePaged` for their first page, `awaitPage` for subsequent pages, and a generation/query/sort request token to reject stale page responses. Query, sort, and retry changes invalidate outstanding page requests immediately; cancellation is rethrown and stale completions cannot clear the current loading state. Existing unpaged interactor methods remain available.
+- CHUNK 3 COMMIT: `cce69771f3852936ecb392cdb32ae09510a0995f`.
+- SQLDelight safety: `SCHEMA_UNCHANGED` — only SELECT queries were added; no table/column DDL or migration was required.
+- NEXT CHUNK: persisted grouping/collapse preferences and ViewModel state.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
@@ -111,4 +114,5 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - PENDING: 0 (among active deferred-feature work)
 - SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
-- Session 3: #4 gap assessed and chunk 1 completed; #5 and #6 remain deferred behind #4.
+- Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
+- Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed; #5 and #6 remain deferred.

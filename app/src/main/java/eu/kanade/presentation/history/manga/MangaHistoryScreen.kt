@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.components.HistoryDateHeader
+import eu.kanade.presentation.history.components.HistoryContinueWatchingItem
+import eu.kanade.presentation.history.components.HistoryContinueWatchingRow
+import eu.kanade.presentation.history.components.shouldShowHistoryContinueRow
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
 import eu.kanade.presentation.history.components.HistoryTimeFilter
 import eu.kanade.presentation.history.components.filterHistoryByTimeRange
@@ -228,6 +231,10 @@ private fun MangaHistoryScreenContent(
         }
     }
 
+    val continueWatchingItems = remember(history, onClickResume) {
+        buildMangaContinueReadingItems(history, onClickResume)
+    }
+
     val historyListState = rememberLazyListState()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -303,6 +310,11 @@ private fun MangaHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (shouldShowHistoryContinueRow(selectionMode, continueWatchingItems)) {
+            item(key = "history_continue_watching", contentType = "continue_watching") {
+                HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue reading")
+            }
+        }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(
@@ -399,3 +411,26 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+internal fun buildMangaContinueReadingItems(
+    history: List<MangaHistoryUiModel>,
+    onClickResume: (MangaHistoryWithRelations) -> Unit,
+): List<HistoryContinueWatchingItem> = history
+    .filterIsInstance<MangaHistoryUiModel.Item>()
+    .map { it.item }
+    .asSequence()
+    .filter { !it.isRead }
+    .sortedByDescending { it.readAt?.time ?: Long.MIN_VALUE }
+    .distinctBy { it.mangaId }
+    .take(5)
+    .map { item ->
+        HistoryContinueWatchingItem(
+            key = item.mangaId.toString(),
+            title = item.title,
+            subtitle = item.chapterName.takeIf { it.isNotBlank() } ?: "Chapter ${item.chapterNumber}",
+            coverData = item.coverData,
+            progress = null,
+            onClick = { onClickResume(item) },
+        )
+    }
+    .toList()

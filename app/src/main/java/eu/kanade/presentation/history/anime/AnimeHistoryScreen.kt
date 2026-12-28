@@ -33,6 +33,9 @@ import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
 import eu.kanade.presentation.history.components.HistoryDateHeader
+import eu.kanade.presentation.history.components.HistoryContinueWatchingItem
+import eu.kanade.presentation.history.components.HistoryContinueWatchingRow
+import eu.kanade.presentation.history.components.shouldShowHistoryContinueRow
 import eu.kanade.presentation.history.components.HistoryQuickFilterBar
 import eu.kanade.presentation.history.components.HistoryTimeFilter
 import eu.kanade.presentation.history.components.filterHistoryByTimeRange
@@ -229,6 +232,10 @@ private fun AnimeHistoryScreenContent(
         }
     }
 
+    val continueWatchingItems = remember(history, onClickResume) {
+        buildAnimeContinueWatchingItems(history, onClickResume)
+    }
+
     val historyListState = rememberLazyListState()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -304,6 +311,11 @@ private fun AnimeHistoryScreenContent(
             state = historyListState,
             contentPadding = contentPadding,
         ) {
+        if (shouldShowHistoryContinueRow(selectionMode, continueWatchingItems)) {
+            item(key = "history_continue_watching", contentType = "continue_watching") {
+                HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue watching")
+            }
+        }
         if (filteredHistory.isEmpty()) {
             item(key = "history_filter_empty", contentType = "empty") {
                 Box(
@@ -400,3 +412,30 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+internal fun buildAnimeContinueWatchingItems(
+    history: List<AnimeHistoryUiModel>,
+    onClickResume: (AnimeHistoryWithRelations) -> Unit,
+): List<HistoryContinueWatchingItem> = history
+    .filterIsInstance<AnimeHistoryUiModel.Item>()
+    .map { it.item }
+    .asSequence()
+    .filter { !it.seen }
+    .sortedByDescending { it.seenAt?.time ?: Long.MIN_VALUE }
+    .distinctBy { it.animeId }
+    .take(5)
+    .map { item ->
+        HistoryContinueWatchingItem(
+            key = item.animeId.toString(),
+            title = item.title,
+            subtitle = item.episodeName.takeIf { it.isNotBlank() } ?: "Episode ${item.episodeNumber}",
+            coverData = item.coverData,
+            progress = if (item.totalSeconds > 0L) {
+                (item.lastSecondSeen.toFloat() / item.totalSeconds.toFloat()).coerceIn(0f, 1f)
+            } else {
+                null
+            },
+            onClick = { onClickResume(item) },
+        )
+    }
+    .toList()

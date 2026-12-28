@@ -111,7 +111,7 @@ internal class DownloadedManga(
         val title = getManga.await(titleId) ?: return false
         val item = chapters.getChapterById(itemId)?.takeIf { it.mangaId == titleId } ?: return false
         val source = sources.getOrStub(title.source)
-        return downloads.isChapterDownloaded(item.name, item.scanlator, item.url, title.title, title.source)
+        return downloads.isChapterDownloaded(item.name, item.scanlator, item.url, title.title, title.source, skipCache = true)
     }
 
     override suspend fun downloadedSelection(titleIds: List<Long>): Map<Long, List<Long>> =

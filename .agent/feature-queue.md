@@ -183,7 +183,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ESTIMATE: 8 chunks. Chunk boundaries should keep the data layer independently reviewable before UI exposure.
 - PROPOSED CHUNK ORDER: (1) Anime/Manga media adapters + hidden-category query bridge; (2) ViewModel catalog/detail flows and folder-size measurement; (3) thumbnail and media metadata integration; (4) catalog screen/controller and catalog components; (5) title-detail screen/controller and detail components; (6) row/batch action integrations (playback, cast, read/seen, bookmark, delete); (7) Voyager navigation wrappers + Anime/Manga queue overflow entry; (8) focused tests, integration review and polish.
 - CHUNK 1: DONE — added the shared `DownloadedMedia` contract, Anime/Manga index and detail adapters, and hidden-category ID Flow bridge. Added `getHiddenAnimeIds` / `getHiddenMangaIds` SELECTs only; no schema or migration changes. Adapters reuse existing caches, providers, repositories, status interactors, and file reader. The current cache does not expose the reference `awaitIndex()`; adapters use the cache change stream around `invalidateCache()` instead. No cache/provider/file-reader implementation was modified.
-- CHUNK 1 COMMIT: `95689d87cf03f23a5106550e58dacc96a03d11cb` (follow-up API-name/flow-call correction: pending).
+- CHUNK 1 COMMIT: `95689d87cf03f23a5106550e58dacc96a03d11cb`; API-alignment follow-up: `3926ad01515cfbb90d6f622f248f86d5a289ca04`; disk-check correction: pending.
 - CHUNK 2 NEXT: `DownloadedTitlesViewModel` catalog/detail flows and folder-size measurement.
 - ASSESSMENT ONLY: no implementation files changed in this assessment. Chunking/implementation is deferred to the next session.
 

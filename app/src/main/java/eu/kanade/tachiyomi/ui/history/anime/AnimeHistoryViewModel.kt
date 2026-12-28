@@ -16,9 +16,12 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
+import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
+import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +66,8 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import java.util.Date
 import kotlin.time.Duration.Companion.seconds
 
+private const val HISTORY_PAGE_SIZE = 200
+
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
@@ -95,15 +100,39 @@ class AnimeHistoryViewModel(
 
     /** 0 = newest, 1 = oldest, 2 = title A–Z. */
     private val sortMode = MutableStateFlow(uiPreferences.historySortMode.get())
+    private val historyPageRequest = MutableStateFlow(HistoryPageRequest("", sortMode.value, 0L))
 
     private val retryTrigger = MutableStateFlow(0)
     private val hasError = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
 
+    private val additionalHistory = MutableStateFlow<List<AnimeHistoryWithRelations>>(emptyList())
+    private val baseHistoryCount = MutableStateFlow(0)
+    private val hasMoreHistory = MutableStateFlow(true)
+    private val loadingMoreHistory = MutableStateFlow(false)
+
     private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
         .flatMapLatest { (query, sort) ->
+            val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
+            historyPageRequest.value = request
+            additionalHistory.value = emptyList()
+            baseHistoryCount.value = 0
+            hasMoreHistory.value = sort < 2
+            loadingMoreHistory.value = false
             hasError.value = false
-            getHistory.subscribe(query ?: "")
+            val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
+            combine(
+                getHistory.subscribePaged(query.orEmpty(), sort.toLong(), pageLimit, 0L),
+                additionalHistory,
+            ) { firstPage, extra ->
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    emptyList()
+                } else {
+                    baseHistoryCount.value = firstPage.size
+                    hasMoreHistory.value = sort < 2 && firstPage.size >= HISTORY_PAGE_SIZE
+                    (firstPage + extra).distinctBy { it.id }
+                }
+            }
                 .distinctUntilChanged()
                 .map<List<AnimeHistoryWithRelations>, List<AnimeHistoryUiModel>?> {
                     hasError.value = false
@@ -159,7 +188,42 @@ class AnimeHistoryViewModel(
 
     fun retry() {
         hasError.value = false
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
         retryTrigger.update { it + 1 }
+    }
+
+    fun loadMore() {
+        val request = historyPageRequest.value
+        if (!hasMoreHistory.value || loadingMoreHistory.value || request.sortMode >= 2) return
+        val offset = baseHistoryCount.value + additionalHistory.value.size
+        loadingMoreHistory.value = true
+        viewModelScope.launchIO {
+            try {
+                val page = getHistory.awaitPage(
+                    request.query,
+                    request.sortMode.toLong(),
+                    HISTORY_PAGE_SIZE.toLong(),
+                    offset.toLong(),
+                )
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) return@launchIO
+                if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
+                if (page.isNotEmpty()) {
+                    additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    logcat(LogPriority.ERROR, error)
+                    hasMoreHistory.value = false
+                    hasError.value = true
+                }
+            } finally {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    loadingMoreHistory.value = false
+                }
+            }
+        }
     }
 
     fun getSourceName(sourceId: Long): String = sourceManager.getOrStub(sourceId).name
@@ -169,6 +233,10 @@ class AnimeHistoryViewModel(
     }
 
     fun updateSearchQuery(query: String?) {
+        historyPageRequest.update {
+            HistoryPageRequest(query.orEmpty(), sortMode.value, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
         searchQuery.update { query }
     }
 
@@ -183,6 +251,10 @@ class AnimeHistoryViewModel(
     fun setSortMode(mode: Int) {
         val coerced = mode.coerceIn(0, 3)
         uiPreferences.historySortMode.set(coerced)
+        historyPageRequest.update {
+            HistoryPageRequest(it.query, coerced, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
         sortMode.update { coerced }
     }
 

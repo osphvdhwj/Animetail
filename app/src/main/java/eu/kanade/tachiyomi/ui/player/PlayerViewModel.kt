@@ -329,6 +329,7 @@ class PlayerViewModel(
     private val stallDetector = PlaybackStallDetector(STALL_TIMEOUT_SECONDS)
     private val earlyEndDetector = PlaybackEarlyEndDetector()
     private var stallWatchdogJob: Job? = null
+    private var detectorPreparedForLoad = false
 
     private var castProgressJob: Job? = null
     private val _seekPosition = MutableStateFlow(0f)
@@ -828,6 +829,15 @@ class PlayerViewModel(
         stallWatchdogJob?.cancel()
         stallDetector.start()
         earlyEndDetector.start()
+        detectorPreparedForLoad = true
+    }
+
+    /** Resets detector state for the next item advanced internally by mpv's local playlist. */
+    fun onPlaybackFileLoaded() {
+        if (detectorPreparedForLoad) return
+        onVideoHandedToPlayer()
+        onVideoStartSet(0f)
+        startStallWatchdog()
     }
 
     /** Starts the startup watchdog; normal playback progress disables it in the detector. */
@@ -869,6 +879,7 @@ class PlayerViewModel(
     }
 
     fun onPlaybackRestart(position: Float, videoDuration: Float) {
+        detectorPreparedForLoad = false
         stallDetector.onPlaybackRestart(position)
         earlyEndDetector.onPlaybackRestart(position, videoDuration)
         val uri = currentVideo.value?.videoUrl ?: return

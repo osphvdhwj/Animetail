@@ -839,6 +839,7 @@ class PlayerActivity : BaseActivity() {
 
         
         if (!player.isExiting) {
+            viewModel.resumeStallWatchdog()
             super.onResume()
             return
         }
@@ -1009,11 +1010,7 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
-                viewModel.onVideoHandedToPlayer()
-                val videoUrl = viewModel.currentVideo.value?.videoUrl.orEmpty()
-                val isTorrent = videoUrl.startsWith(torrentServerApi.hostUrl) ||
-                    videoUrl.startsWith("magnet") || videoUrl.endsWith("torrent")
-                if (!isTorrent) viewModel.startStallWatchdog()
+                viewModel.onPlaybackFileLoaded()
                 viewModel.onVideoFileLoaded()
                 viewModel.viewModelScope.launchIO { fileLoaded() }
             }

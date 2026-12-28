@@ -1,7 +1,7 @@
 # Animetail feature re-implementation queue
 
 Reference: `master-before-restore-2026-12-27` at `85860370f877d94df105f39841d30c4cce63a84a`
-Target: `master` at pre-scan HEAD `1cdd0072332234ba6cceed3bf0c2a787cde3d531`
+Target: `master` (session base `ab4bcef3235fdb73da23364296eb4b024f4419af`)
 Method: read reference symbols and compare with master; re-implement against master APIs; never cherry-pick.
 
 ## 1. Reader auto-scroll toolbar setting

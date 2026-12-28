@@ -308,7 +308,7 @@ class AnimeHistoryViewModel(
                 val beforeDate = before?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 val afterDate = after?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 when {
-                    beforeDate != afterDate && afterDate != null -> AnimeHistoryUiModel.Header(afterDate)
+                    beforeDate != afterDate && afterDate != null -> AnimeHistoryUiModel.Header(afterDate, groupingMode)
 
                     // Return null to avoid adding a separator between two items.
                     else -> null

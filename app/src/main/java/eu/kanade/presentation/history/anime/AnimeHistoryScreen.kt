@@ -78,6 +78,7 @@ fun AnimeHistoryScreen(
     sourceNameForId: (Long) -> String = { it.toString() },
     onToggleHideCompleted: () -> Unit = {},
     onSetRelativeDates: (Boolean) -> Unit = {},
+    onSetCollapsedGroups: (Set<String>) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val list = state.list
@@ -118,6 +119,9 @@ fun AnimeHistoryScreen(
                 onToggleHideCompleted = onToggleHideCompleted,
                 relativeDates = state.relativeDates,
                 onSetRelativeDates = onSetRelativeDates,
+                groupingMode = state.groupingMode,
+                collapsedGroups = state.collapsedGroups,
+                onSetCollapsedGroups = onSetCollapsedGroups,
                 sortMode = state.sortMode,
                 selectedIds = state.selectedIds,
                 selectionMode = state.selectionMode,
@@ -155,6 +159,9 @@ private fun AnimeHistoryScreenContent(
     onToggleHideCompleted: () -> Unit,
     relativeDates: Boolean,
     onSetRelativeDates: (Boolean) -> Unit,
+    groupingMode: Int,
+    collapsedGroups: Set<String>,
+    onSetCollapsedGroups: (Set<String>) -> Unit,
     sortMode: Int,
     selectedIds: Set<Long>,
     selectionMode: Boolean,
@@ -313,20 +320,29 @@ private fun AnimeHistoryScreenContent(
                 }
             }
         } else {
+            var activeGroupKey: String? = null
             filteredHistory.forEach { entry ->
                 when (entry) {
-                    is AnimeHistoryUiModel.Header -> stickyHeader(key = "history_date_${entry.date}") {
-                        androidx.compose.material3.Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                        ) {
-                            HistoryDateHeader(
-                                text = historyDateLabel(entry.date, relativeDates),
-                                onClick = { onToggleSelectDate(entry.date) },
-                            )
+                    is AnimeHistoryUiModel.Header -> {
+                        val groupKey = "${entry.groupingMode}:${entry.date}"
+                        activeGroupKey = groupKey
+                        stickyHeader(key = "history_date_${entry.groupingMode}_${entry.date}") {
+                            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                                val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
+                                val collapsed = groupKey in collapsedGroups
+                                HistoryDateHeader(
+                                    text = if (collapsed) "$label · collapsed" else label,
+                                    onClick = {
+                                        onSetCollapsedGroups(
+                                            if (collapsed) collapsedGroups - groupKey else collapsedGroups + groupKey,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
 
-                    is AnimeHistoryUiModel.Item -> item(key = "item_${entry.item.id}", contentType = "item") {
+                    is AnimeHistoryUiModel.Item -> if (activeGroupKey !in collapsedGroups) item(key = "item_${entry.item.id}", contentType = "item") {
                         val value = entry.item
                         AnimeHistoryItem(
                             modifier = Modifier.animateItem(),
@@ -353,8 +369,15 @@ private fun AnimeHistoryScreenContent(
     }
 }
 
+@Composable
+private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
+    1 -> "Week of ${historyDateLabel(date, false)}"
+    2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year
+    else -> historyDateLabel(date, relativeDates)
+}
+
 sealed interface AnimeHistoryUiModel {
-    data class Header(val date: LocalDate) : AnimeHistoryUiModel
+    data class Header(val date: LocalDate, val groupingMode: Int = 0) : AnimeHistoryUiModel
     data class Item(val item: AnimeHistoryWithRelations) : AnimeHistoryUiModel
 }
 

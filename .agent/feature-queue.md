@@ -58,10 +58,11 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: The reference implementation changes both queue viewmodels from master’s adapter/header-item model to grouped `queueState` / `StateFlow<DownloadQueueSection>` and uses new section-level reorder/move APIs. This is an architectural rewrite rather than a safe <500-line gap; retained for a dedicated queue architecture port. No queue code changed.
 
 ## 8. SyncYomi device identification / sync lifecycle
-- STATUS: PARTIAL_PRESENT
+- STATUS: DONE
 - REFERENCE FILE: `SyncYomiSyncService.kt`
 - SYMBOL CHECK: Both contain `SyncYomiSyncService` and `deviceName`; reference additionally contains `deviceId` and `identify`, both absent on master.
-- NOTES: Existing service is present, but the reference's device identity handshake/lifecycle behavior is missing.
+- COMPLETED GAP: `doSync` now checks the local device ID against the remote backup's `deviceId`, avoids merging the device's own backup into itself, and rethrows coroutine cancellation rather than swallowing it as a sync failure. Existing request headers already send the device ID/name and app metadata.
+- COMMIT: `bf917204d51f28405e118576d8988acc370a7d04`
 
 ## 9. Anime4K shader catalog integration
 - STATUS: PARTIAL_PRESENT
@@ -82,8 +83,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - NOTES: Workspace shell exists, but Discover UI/provider state and catalog-item integration are missing.
 
 ## Session queue summary
-- DONE: 3 (#1, #2, #3)
-- PENDING: 7 (#4–#11 excluding #7)
+- DONE: 4 (#1, #2, #3, #8)
+- PENDING: 6 (#4–#7, #9–#11)
 - SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections).
 - Session 2: #4, #5, #6 intentionally not retried; #7 skipped for architecture mismatch.
-- Next feature: #8 SyncYomi device identification / sync lifecycle.
+- Next feature: #9 Anime4K shader catalog integration.

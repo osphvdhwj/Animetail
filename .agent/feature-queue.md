@@ -189,7 +189,11 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 3: DONE — added a bounded disk thumbnail cache for downloaded MP4/MKV videos and CBZ archives, plus ViewModel accessors for cached/generated previews and existing duration/video-metadata readers. Added an external-player intent/playlist utility that preserves content URIs, bridges file URIs through the existing FileProvider, grants read access to every playlist entry, and emits M3U8 duration/title metadata. No screens, Voyager wiring, manifest, provider-path, or existing Coil configuration changes.
 - CHUNK 3 COMMIT: `0e1f9c0292f76adb29b70e48c5b38bd54430d628`.
 - CHUNK 4 PART A1: DONE — added the Downloads Library Voyager screen and Anime/Manga queue overflow entries. Catalog consumes the existing Anime/Manga StateFlows, loads title covers through Coil, supports title/source search and title/recent/size/count sorting, shows the storage summary, and handles loading/empty/error/retry states. Feature commit: `4a149d13fa294398a5d6f6554dff141fa1bd8e13`; layout fix: `ea6e0820dc80c3ee13bc0c66eb02f5a4cbfa26ba`.
-- CHUNK 4 PART A2: PENDING — finish catalog parity with the reference: membership/source filters, featured carousel, storage details sheet, and multi-select/delete controls (where not handled by the later batch-action chunk).
+- CHUNK 4 PART A2: IN_PROGRESS — catalog refinements split into A2a–A2d.
+- CHUNK 4 PART A2a: DONE — added an In library membership filter and a source dropdown populated from the catalog's distinct sources; both filters are applied through the existing `filterAndSortTitles` helper. Commit: `4f529e506b11bca4619d9b329cca2a47accf053b`.
+- CHUNK 4 PART A2b: PENDING — featured carousel.
+- CHUNK 4 PART A2c: PENDING — storage details sheet.
+- CHUNK 4 PART A2d: PENDING — multi-select/delete controls.
 - CHUNK 4 PART B: PENDING — title detail screen, episode/chapter rows, and row actions.
 
 - ASSESSMENT NOTE: the original gap assessment was read-only; implementation is now proceeding in the documented eight chunks.

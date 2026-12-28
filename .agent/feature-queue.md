@@ -115,4 +115,5 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
-- Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed; #5 and #6 remain deferred.
+- Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
+- Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; #5 and #6 remain deferred.

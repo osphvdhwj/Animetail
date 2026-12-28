@@ -164,7 +164,11 @@ class MangaHistoryViewModel(
             uiPreferences.historyRelativeDates.changes(),
             ::Pair,
         ),
-    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates) ->
+        combine(
+            uiPreferences.historyGroupingMode.changes(),
+            uiPreferences.mangaHistoryCollapsedGroups.changes(),
+        ) { grouping, collapsed -> grouping to collapsed },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates), (groupingMode, collapsedGroupsStorage) ->
         val validIds = triple.second
             ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
             ?.toSet()
@@ -180,6 +184,8 @@ class MangaHistoryViewModel(
             swipeLeftAction = swipeLeft,
             hideCompleted = hideCompleted,
             relativeDates = relativeDates,
+            groupingMode = groupingMode.coerceIn(0, 2),
+            collapsedGroups = collapsedGroupsStorage.split('\n').filter { it.isNotBlank() }.toSet(),
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -230,6 +236,14 @@ class MangaHistoryViewModel(
 
     fun setRelativeDates(relative: Boolean) {
         uiPreferences.historyRelativeDates.set(relative)
+    }
+
+    fun setGroupingMode(mode: Int) {
+        uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setCollapsedGroups(groups: Set<String>) {
+        uiPreferences.mangaHistoryCollapsedGroups.set(groups.sorted().joinToString("\\n"))
     }
 
     fun setSortMode(mode: Int) {
@@ -628,6 +642,8 @@ class MangaHistoryViewModel(
         val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
         val hideCompleted: Boolean = false,
         val relativeDates: Boolean = true,
+        val groupingMode: Int = 0,
+        val collapsedGroups: Set<String> = emptySet(),
     ) {
         val selectionMode: Boolean get() = selectedIds.isNotEmpty()
     }

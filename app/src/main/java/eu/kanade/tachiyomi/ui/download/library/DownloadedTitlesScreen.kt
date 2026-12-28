@@ -62,6 +62,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.domain.DownloadSort
 import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSortTitles
+import eu.kanade.tachiyomi.ui.download.library.domain.largestDownloads
 import eu.kanade.tachiyomi.ui.download.library.domain.occupiedBytes
 import eu.kanade.tachiyomi.ui.download.library.domain.storageUsage
 import eu.kanade.tachiyomi.ui.download.library.domain.sourcesOf
@@ -382,12 +383,7 @@ private fun DownloadedTitleCatalog(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             val usage = remember(catalog.volume, occupied) { storageUsage(catalog.volume, occupied) }
-            val bySource = remember(catalog.titles) {
-                catalog.titles.groupBy { it.sourceName }
-                    .mapValues { (_, titles) -> occupiedBytes(titles) }
-                    .toList()
-                    .sortedByDescending { it.second ?: 0L }
-            }
+            val largest = remember(catalog.titles) { largestDownloads(catalog.titles) }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -397,14 +393,14 @@ private fun DownloadedTitleCatalog(
                 Text("Downloads: " + formatDownloadBytes(usage?.downloads ?: occupied))
                 Text("Other used: " + (usage?.let { formatDownloadBytes(it.otherUsed) } ?: "Unknown"))
                 Text("Free space: " + (usage?.let { formatDownloadBytes(it.free) } ?: catalog.volume?.availableBytes?.let(::formatDownloadBytes) ?: "Unknown"))
-                Text("By source", style = MaterialTheme.typography.titleMedium)
-                if (bySource.isEmpty()) {
-                    Text("No downloaded titles", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Largest downloads", style = MaterialTheme.typography.titleMedium)
+                if (largest.isEmpty()) {
+                    Text("No measured downloads", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    bySource.forEach { (source, bytes) ->
+                    largest.forEach { title ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(source, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(formatDownloadBytes(bytes))
+                            Text(title.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(formatDownloadBytes(title.bytes))
                         }
                     }
                 }

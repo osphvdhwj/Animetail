@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.entries.manga.track
+package eu.kanade.tachiyomi.ui.entries.manga.track
 
 import android.content.Context
 import androidx.compose.animation.SizeTransform
@@ -107,21 +107,12 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import tachiyomi.domain.track.manga.model.MangaTrack as DbMangaTrack
 
-/**
- * Modal dialog / bottom sheet surface for MangaTrackInfoDialog.
- *
- * Encapsulates modal options, user selections, and dismissible lifecycle state.
- */
-data class MangaTrackInfoDialogHomeScreen(
-    private val mangaId: Long,
-    private val mangaTitle: String,
-    private val sourceId: Long,
-) : Screen() {
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val context = LocalContext.current
-        val viewModel = assistedMetroViewModel<Model, Model.Factory> { create(mangaId = mangaId, sourceId = sourceId) }
+@Serializable
+private data class MangaTrackInfoDialogHomeRoute(
+    val mangaId: Long,
+    val mangaTitle: String,
+    val sourceId: Long,
+) : NavKey
 
 @Composable
 private fun TrackInfoDialogHomeScreen(
@@ -572,17 +563,24 @@ private fun TrackDateSelectorScreen(
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
 
-                val result = withIOContext {
-                    try {
-                        val results = eu.kanade.tachiyomi.rust.RustCoreEngine.dedupeAndRankRemoteResults(
-                            query = query,
-                            items = tracker.mangaService.searchManga(query),
-                            remoteIdSelector = { it.remote_id },
-                            titleSelector = { it.title },
-                        )
-                        Result.success(results)
-                    } catch (e: Throwable) {
-                        Result.failure(e)
+                // Disallow future dates
+                if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
+
+                return when {
+                    // Disallow setting start date after finish date
+                    start && track.finishDate > 0 -> {
+                        val finishDate = Instant.fromEpochMilliseconds(track.finishDate).toLocalDateTime(TimeZone.UTC)
+                        targetDate <= finishDate
+                    }
+
+                    // Disallow setting finish date before start date
+                    !start && track.startDate > 0 -> {
+                        val startDate = Instant.fromEpochMilliseconds(track.startDate).toLocalDateTime(TimeZone.UTC)
+                        startDate <= targetDate
+                    }
+
+                    else -> {
+                        true
                     }
                 }
             }

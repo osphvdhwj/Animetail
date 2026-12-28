@@ -79,14 +79,15 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: The missing user-facing viewmodel plus Compose screen is a multi-file feature well beyond the 500-line limit. Retain for a dedicated Downloads Library implementation; no files changed.
 
 ## 11. Tracker redesign
-- STATUS: PARTIAL_PRESENT
+- STATUS: SKIPPED_FOR_NOW
 - REFERENCE FILES: `TrackerWorkspace.kt`, `TrackerDiscoverScreen.kt`, `TrackerProviderState.kt`
 - SYMBOL CHECK: Master and reference both have `TrackerWorkspace` with HOME/LIBRARY/DISCOVER/PROFILE navigation. Reference-only `TrackerDiscoverScreen` and `TrackerProviderState` are absent on master; reference workspace also includes `TrackerCatalogItem` not present in master workspace.
-- NOTES: Workspace shell exists, but Discover UI/provider state and catalog-item integration are missing.
+- NOTES: Master has the large `TrackerWorkspace` shell and `TrackingScreenModel`; the reference adds `TrackerDiscoverScreen.kt` (209 lines), `TrackerProviderState.kt` (state resolver/notice), and 11 workspace-only lines for `TrackerCatalogItem` search/add callbacks plus date-conflict detail.
+- SESSION SKIP: The reference workspace's new `TrackerCatalogItem` type and `onSearchCatalog` / `onAddCatalogEntry` callback contract are not present in master’s tracking data/model or screen model. The missing provider/catalog integration needs a broader data/API wiring pass, not just copying the two UI files; retain for a dedicated tracker integration. No files changed.
 
 ## Session queue summary
 - DONE: 4 (#1, #2, #3, #8)
-- PENDING: 4 (#4–#7, #11)
-- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap).
-- Session 2: #4, #5, #6 intentionally not retried; #7, #9 and #10 skipped for architecture/size.
-- Next feature: #11 Tracker redesign.
+- PENDING: 3 (#4, #5, #6)
+- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
+- Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
+- Next feature: queue complete except deferred.

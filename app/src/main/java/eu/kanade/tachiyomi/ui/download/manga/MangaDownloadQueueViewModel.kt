@@ -197,6 +197,7 @@ class MangaDownloadQueueViewModel(
                 download.status = MangaDownload.State.QUEUE
             }
         }
+        adapter?.notifyDataSetChanged()
         downloadManager.startDownloads()
         clearSelection()
     }

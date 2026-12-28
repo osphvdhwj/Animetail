@@ -400,7 +400,7 @@ class MangaDownloader(
                         NotificationHandler.openUrl(context, MangaLibraryUpdateNotifier.HELP_WARNING_URL),
                     )
                 }
-                MangaDownloadJob.start(context)
+                MangaDownloadJob.start(context, this)
             }
         }
     }

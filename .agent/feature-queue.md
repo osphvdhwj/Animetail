@@ -1,7 +1,12 @@
 # Animetail feature re-implementation queue
 
+Session 2 skipped #4, #5, #6 — revisit after #7-#11 are attempted.
+#4 History: >500 lines missing across screens+viewmodels.
+#5 Local video resume: extensive player changes missing.
+#6 Manga pause/resume: scheduler architecture conflicts (RustCoreEngine).
+
 Reference: `master-before-restore-2026-12-27` at `85860370f877d94df105f39841d30c4cce63a84a`
-Target: `master` (session base `ab4bcef3235fdb73da23364296eb4b024f4419af`)
+Target: `master` (session base `94800780`)
 Method: read reference symbols and compare with master; complete only verified gaps against master APIs; never cherry-pick.
 Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (not the first ABSENT feature).
 
@@ -43,8 +48,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`
 - SYMBOL CHECK: Reference-only `DownloadWorkerSupervision` exposes `attach`, `detachIfIdle`, `detach`, and `startSupervised`; reference-only policy exposes `shouldResumeMangaDownloads` and `shouldRestartMangaSourceJobs`. Master has `MangaDownloader`, but it lacks these two supporting files.
 - NOTES: Manga download pipeline exists; supervised per-item pause/resume and restart policy are missing.
-- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The helper files alone cannot complete the feature safely without reworking the incompatible scheduler; retain as PENDING.
-- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The two small helper files cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
+- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The helper files alone cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
 
 ## 7. Download queue sorting
 - STATUS: PARTIAL_PRESENT

@@ -28,6 +28,23 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - NOTES: Metadata extraction and EBML/Matroska parsing are already present. Do not duplicate.
 
 ## 4. History collapsed groups + continue-watching row
+- STATUS: IN_PROGRESS
+- REMAINING: see chunk list below; first chunk selected is the isolated pagination request policy helper.
+- GAP ASSESSMENT (reference 85860370 vs master 5fee68d6):
+| Gap | Type | Size estimate |
+|---|---|---:|
+| `HistoryPageRequest` + stale-request equality guard | helper file | ~295 bytes / 10 lines |
+| Request-generation token, paged first-page subscription, append/load-more flow, stale-response guards | viewmodel (Anime + Manga) | ~100–140 lines each |
+| Persisted grouping mode + collapsed-group preference streams and state | preferences + viewmodels | ~40–70 lines total, plus preference definitions |
+| Date normalization/group header generation and group-aware date selection | viewmodels (Anime + Manga) | ~25–40 lines each |
+| Collapsed-group header UI and hiding children when collapsed | UI (Anime + Manga screens) | ~35–55 lines each |
+| Continue-watching/reading item model + horizontal row composable | new UI helper | ~150–190 lines / ~5.5 KB |
+| Continue-watching item derivation, resume callbacks, row insertion | UI (Anime + Manga screens) | ~45–70 lines each |
+| History search/source/time filters, selection toolbar, grouping controls and list polish in reference | UI (Anime + Manga screens) | broad; reference screens ~30.7 KB each vs master ~17.3 KB each |
+| Full-history bulk delete safety and usage-stat refresh around paged data | viewmodels (Anime + Manga) | ~20–40 lines each |
+- ALREADY PRESENT ON MASTER: baseline history screens/viewmodels, basic sort/search, selection actions, time filter bar, and basic per-date headers. These are not to be duplicated.
+- CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) wire generation token + stale page response checks in both viewmodels; (3) persisted grouping/collapse state; (4) collapsed-group UI; (5) continue-watching row model/composable; (6) derive and insert rows in both screens; (7) remaining reference-only filters/cleanup polish.
+- CHUNK 1 STATUS: pending at assessment commit; no app source changed yet.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
@@ -87,7 +104,9 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 4 (#1, #2, #3, #8)
-- PENDING: 3 (#4, #5, #6)
+- IN_PROGRESS: #4 History
+- DEFERRED: #5 Local video resume, #6 Manga pause/resume
+- PENDING: 0 (among active deferred-feature work)
 - SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
-- Next feature: queue complete except deferred.
+- Session 3: #4 incremental implementation started; #5 and #6 deferred behind #4.

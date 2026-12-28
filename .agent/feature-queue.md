@@ -192,7 +192,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 4 PART A2: IN_PROGRESS — catalog refinements split into A2a–A2d.
 - CHUNK 4 PART A2a: DONE — added an In library membership filter and a source dropdown populated from the catalog's distinct sources; both filters are applied through the existing `filterAndSortTitles` helper. Commit: `4f529e506b11bca4619d9b329cca2a47accf053b`; follow-up added the explicit Not in library state: `39db42fa9fc7feff74e6b1f36b5ad30f5b2c98c2`.
 - CHUNK 4 PART A2b: DONE — added a horizontal featured-downloads carousel above the storage summary when the search query is blank. It uses the five highest-download-count titles from the current catalog and their existing Coil cover sources. Commit: `d244e35815ac0daa9b11b56b50f07bd86150b7e4`; follow-up import fix: `7fd881aafc721c36db6eddc06a6ddf214b686766`.
-- CHUNK 4 PART A2c: PENDING — storage details sheet.
+- CHUNK 4 PART A2c: DONE — tapping the catalog storage summary opens a dismissable Material 3 bottom sheet. It shows the downloads total, other used space, free space, storage path, and a per-source size breakdown, reusing catalog folder-size values and `storageUsage`; no new ViewModel state. Commit: `04e5c827f059ab1708e14d6d706435f7c645198a`.
 - CHUNK 4 PART A2d: PENDING — multi-select/delete controls.
 - CHUNK 4 PART B: PENDING — title detail screen, episode/chapter rows, and row actions.
 

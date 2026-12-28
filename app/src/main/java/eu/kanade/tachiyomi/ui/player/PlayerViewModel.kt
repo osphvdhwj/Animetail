@@ -773,6 +773,17 @@ class PlayerViewModel(
 
     fun onVideoFileLoaded() {
         loadedEpisodeId = currentEpisode.value?.id
+        if (incognitoMode || !playerPreferences.rememberLastVideo().get()) return
+        val source = currentSource.value as? AnimeHttpSource ?: return
+        val episode = currentEpisode.value ?: return
+        val (hosterIndex, _) = selectedHosterVideoIndex.value
+        val hoster = _hosterList.value.getOrNull(hosterIndex) ?: return
+        val video = currentVideo.value ?: return
+        LastPlayedVideoStore.shared(context).put(
+            sourceId = source.id,
+            episodeUrl = episode.url,
+            video = LastPlayedVideo(hoster.hosterName, video.videoTitle),
+        )
     }
 
     fun onPlaybackStarted() {
@@ -2240,7 +2251,11 @@ class PlayerViewModel(
     fun loadHosters(source: AnimeSource, hosterList: List<Hoster>, hosterIndex: Int, videoIndex: Int) {
         val hasFoundPreferredVideo = AtomicBoolean(false)
         // An explicit hoster choice (for example, a user selection) takes precedence.
-        val rememberedVideo = if (hosterIndex == -1) {
+        val rememberedVideo = if (
+            hosterIndex == -1 &&
+            !incognitoMode &&
+            playerPreferences.rememberLastVideo().get()
+        ) {
             val anime = currentAnime.value
             val episode = currentEpisode.value
             if (anime != null && episode != null) {

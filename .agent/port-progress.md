@@ -7,6 +7,7 @@ Initialized: 2026-12-28
 
 ## PROCESSED
 
+
 - 7ed282127db947a564495069e273deffff0304f6 | test(trakt): cover optional OAuth client secret | APPLIED | port_attempt_sha: 42d71475fe32c0c5b16573ae466330d27d3e7d49
 - ffeeb20d5ad4b8c36fc5c207796cd6462634d0c1 | feat(trakt): resolve OAuth secret from build configuration | APPLIED | port_attempt_sha: 4b1682428fdf4318059ff6aeea446871d4640e6b
 - a485a330426750a1f94b7f0d4928ec627aeb42a5 | fix(trakt): remove committed OAuth client secret | SKIPPED_CONFLICT
@@ -85,22 +86,22 @@ Initialized: 2026-12-28
 - 34542778a978c10e47fd6438cab3d81256383a9b | test(notifications): balance pending group post cleanup | SKIPPED_NON_IMPORTANT | reason: test/refactor — skip per user priority
 - c41658df34efc1977bdd8172f99cb39e36840e90 | test(notifications): cover backup share URI hash collisions | SKIPPED_NON_IMPORTANT | reason: test/refactor — skip per user priority
 - 9d732e59a0c4da03b231855902272f5f8fc69b54 | test(notifications): cover Airing PendingIntent hash collisions | SKIPPED_NON_IMPORTANT | reason: test/refactor — skip per user priority
+- f70a5f4d94568546b039e2a733dc102b40b7f683 | fix(tracking): propagate coroutine cancellation | SKIPPED_CONFLICT | target MangaTracker.kt differs from both source parent and source commit
+- ba49d97a369653c8d4d1d8740438f737f1dc6187 | fix(player): validate custom stream headers before playback | SKIPPED_CONFLICT | target NetworkStreamScreen.kt differs from both source parent and source commit
+- 175912914cde0af7ef1e793b369fecf85132c767 | fix(player): ignore stale playback work | SKIPPED_CONFLICT | target PlayerActivity.kt differs from both source parent and source commit
+- 8d6205baf9ad45b0c42b470655ae1dab1c252b83 | fix(player): suppress stale torrent feedback | SKIPPED_CONFLICT | target PlayerActivity.kt differs from both source parent and source commit
+- 273703b43dc9ec0dc132e5cda68e5a8f663d944f | fix(player): bind cache state to selected playback | SKIPPED_CONFLICT | target PlayerActivity.kt differs from both source parent and source commit
+- 73e4f31c603b2c187f3832f669d4c46436b8c2ca | fix(player): cancel superseded episode transitions | SKIPPED_CONFLICT | target PlayerActivity.kt differs from both source parent and source commit
+- ed52cb6253ba4f260a075fb4fa78c863f4484489 | fix(backup): preserve cancellation during restore | SKIPPED_CONFLICT | target BackupRestorer.kt differs from both source parent and source commit
+- 9ef15c8eb2f0eaf0fac95d5138c31ad80e5b2f57 | fix(downloads): guard chapter download filesystem access | SKIPPED_CONFLICT | target MangaDownloader.kt differs from both source parent and source commit
+- c5a5e07a6201b3b63aeaf9c791b5faafc831989f | fix(downloads): wait for active chapter IO before deletion | SKIPPED_CONFLICT | target MangaDownloadManager.kt differs from both source parent and source commit
+- cd475b93387add8cb63c677ccdf3e9629f93f0db | fix(downloads): serialize manga and chapter renames | SKIPPED_CONFLICT | target MangaDownloadManager.kt differs from both source parent and source commit
+- ad08029b5c6675f9c487a1a178b2b3004f99708b | fix(downloads): keep rename exits inside chapter lock | SKIPPED_CONFLICT | target MangaDownloadManager.kt differs from both source parent and source commit
+- 53ea4bc4f6ed956f33de8eb7a12732f0b8dcac94 | fix(downloads): skip chapters removed before download starts | SKIPPED_CONFLICT | target MangaDownloader.kt differs from both source parent and source commit
+- dfae8c84594244f27bbbc248f17348683b462abe | fix(downloads): coordinate Anime episode filesystem operations | SKIPPED_CONFLICT | target AnimeDownloader.kt differs from both source parent and source commit
+- ade8f938b7f1578f1648493939293347f47b76bf | fix(downloads): wait for Anime episode IO before file mutations | SKIPPED_CONFLICT | target AnimeDownloadManager.kt differs from both source parent and source commit
 
 ## REMAINING
-- f70a5f4d94568546b039e2a733dc102b40b7f683 | 2026-12-26T06:26:00Z | fix(tracking): propagate coroutine cancellation
-- ba49d97a369653c8d4d1d8740438f737f1dc6187 | 2026-12-26T06:27:00Z | fix(player): validate custom stream headers before playback
-- 175912914cde0af7ef1e793b369fecf85132c767 | 2026-12-26T06:31:15Z | fix(player): ignore stale playback work
-- 8d6205baf9ad45b0c42b470655ae1dab1c252b83 | 2026-12-26T06:31:25Z | fix(player): suppress stale torrent feedback
-- 273703b43dc9ec0dc132e5cda68e5a8f663d944f | 2026-12-26T06:32:18Z | fix(player): bind cache state to selected playback
-- 73e4f31c603b2c187f3832f669d4c46436b8c2ca | 2026-12-26T06:35:36Z | fix(player): cancel superseded episode transitions
-- ed52cb6253ba4f260a075fb4fa78c863f4484489 | 2026-12-26T06:36:14Z | fix(backup): preserve cancellation during restore
-- 9ef15c8eb2f0eaf0fac95d5138c31ad80e5b2f57 | 2026-12-26T06:53:49Z | fix(downloads): guard chapter download filesystem access
-- c5a5e07a6201b3b63aeaf9c791b5faafc831989f | 2026-12-26T06:53:57Z | fix(downloads): wait for active chapter IO before deletion
-- cd475b93387add8cb63c677ccdf3e9629f93f0db | 2026-12-26T06:54:05Z | fix(downloads): serialize manga and chapter renames
-- ad08029b5c6675f9c487a1a178b2b3004f99708b | 2026-12-26T06:54:12Z | fix(downloads): keep rename exits inside chapter lock
-- 53ea4bc4f6ed956f33de8eb7a12732f0b8dcac94 | 2026-12-26T06:54:21Z | fix(downloads): skip chapters removed before download starts
-- dfae8c84594244f27bbbc248f17348683b462abe | 2026-12-26T06:55:01Z | fix(downloads): coordinate Anime episode filesystem operations
-- ade8f938b7f1578f1648493939293347f47b76bf | 2026-12-26T06:55:12Z | fix(downloads): wait for Anime episode IO before file mutations
 - 011d2914e21da96bd13d6856f56fd1334994c45f | 2026-12-26T06:58:14Z | fix(downloads): propagate cancellation from manga directory creation
 - 346a6a096b9d26f522802138f16411ec1624a585 | 2026-12-26T06:58:16Z | fix(downloads): propagate cancellation from anime directory creation
 - b3d40c6a8ffa96329528f1d848a448a7857b53f0 | 2026-12-26T07:40:57Z | feat(history): enable favorite and remove swipe actions by default

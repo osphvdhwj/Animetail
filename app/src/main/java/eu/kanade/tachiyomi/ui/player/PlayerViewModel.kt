@@ -2267,7 +2267,7 @@ class PlayerViewModel(
             null
         }
         val rememberedHosterIndex = rememberedVideo?.let { remembered ->
-            hosterList.indexOfFirst { it.hosterName.equals(remembered.hosterName, ignoreCase = true) }
+            hosterList.indexOfFirst { it.hosterName.equals(remembered.hosterName, ignoreCase = true) && !it.lazy }
         } ?: -1
 
         _hosterList.update { _ -> hosterList }
@@ -2295,28 +2295,44 @@ class PlayerViewModel(
             }
 
             try {
+                // Give the remembered hoster first refusal. If it cannot load the remembered
+                // video, continue into the existing concurrent extraction/fallback path below.
+                var preloadedRememberedHoster: HosterState? = null
+                if (rememberedHosterIndex >= 0) {
+                    val rememberedHoster = hosterList[rememberedHosterIndex]
+                    val rememberedState = EpisodeLoader.loadHosterVideos(source, rememberedHoster)
+                    preloadedRememberedHoster = rememberedState
+                    _hosterState.updateAt(rememberedHosterIndex, rememberedState)
+                    if (rememberedState is HosterState.Ready && rememberedVideo != null) {
+                        val rememberedIndex = rememberedState.videoList.indexOfFirst {
+                            it.videoTitle.equals(rememberedVideo.videoTitle, ignoreCase = true)
+                        }
+                        if (rememberedIndex >= 0 && hasFoundPreferredVideo.compareAndSet(false, true)) {
+                            val success = loadVideo(
+                                source,
+                                rememberedState.videoList[rememberedIndex],
+                                rememberedHosterIndex,
+                                rememberedIndex,
+                            )
+                            if (!success) hasFoundPreferredVideo.set(false)
+                        }
+                    }
+                }
+
                 coroutineScope {
                     hosterList.mapIndexed { hosterIdx, hoster ->
                         async {
-                            val hosterState = EpisodeLoader.loadHosterVideos(source, hoster)
+                            val hosterState = if (
+                                hosterIdx == rememberedHosterIndex && preloadedRememberedHoster != null
+                            ) {
+                                preloadedRememberedHoster!!
+                            } else {
+                                EpisodeLoader.loadHosterVideos(source, hoster)
+                            }
 
                             _hosterState.updateAt(hosterIdx, hosterState)
 
                             if (hosterState is HosterState.Ready) {
-                                if (hosterIdx == rememberedHosterIndex && rememberedVideo != null) {
-                                    val rememberedIndex = hosterState.videoList.indexOfFirst {
-                                        it.videoTitle.equals(rememberedVideo.videoTitle, ignoreCase = true)
-                                    }
-                                    if (rememberedIndex >= 0 && hasFoundPreferredVideo.compareAndSet(false, true)) {
-                                        val success = loadVideo(
-                                            source,
-                                            hosterState.videoList[rememberedIndex],
-                                            hosterIdx,
-                                            rememberedIndex,
-                                        )
-                                        if (!success) hasFoundPreferredVideo.set(false)
-                                    }
-                                }
                                 if (hosterIdx == hosterIndex) {
                                     hosterState.videoList.getOrNull(videoIndex)?.let {
                                         hasFoundPreferredVideo.set(true)

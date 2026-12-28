@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
+import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.source.model.Page
@@ -145,13 +146,13 @@ class DownloadQueueSortHelperTest {
         val mangaA = mangaDownload("same", pageCount = 2, progress = 50)
         val mangaB = mangaDownload("same", pageCount = 2, progress = 50)
 
-        assertEquals(emptyList<AnimeDownload>(), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, emptyList<AnimeDownload>()))
+        assertEquals(emptyList<AnimeDownload>(), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, emptyList()))
         assertEquals(listOf(animeA), DownloadQueueSortHelper.applySort(DownloadQueueSort.SIZE, listOf(animeA)))
         assertEquals(listOf(animeA, animeB), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, listOf(animeA, animeB)))
         assertEquals(listOf(animeA, animeB), DownloadQueueSortHelper.applySort(DownloadQueueSort.SIZE, listOf(animeA, animeB)))
         assertEquals(listOf(animeA, animeB), DownloadQueueSortHelper.applySort(DownloadQueueSort.PROGRESS, listOf(animeA, animeB)))
 
-        assertEquals(emptyList<MangaDownload>(), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, emptyList<MangaDownload>()))
+        assertEquals(emptyList<MangaDownload>(), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, emptyList()))
         assertEquals(listOf(mangaA), DownloadQueueSortHelper.applySort(DownloadQueueSort.SIZE, listOf(mangaA)))
         assertEquals(listOf(mangaA, mangaB), DownloadQueueSortHelper.applySort(DownloadQueueSort.TITLE, listOf(mangaA, mangaB)))
         assertEquals(listOf(mangaA, mangaB), DownloadQueueSortHelper.applySort(DownloadQueueSort.SIZE, listOf(mangaA, mangaB)))

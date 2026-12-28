@@ -191,7 +191,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 4 PART A1: DONE — added the Downloads Library Voyager screen and Anime/Manga queue overflow entries. Catalog consumes the existing Anime/Manga StateFlows, loads title covers through Coil, supports title/source search and title/recent/size/count sorting, shows the storage summary, and handles loading/empty/error/retry states. Feature commit: `4a149d13fa294398a5d6f6554dff141fa1bd8e13`; layout fix: `ea6e0820dc80c3ee13bc0c66eb02f5a4cbfa26ba`.
 - CHUNK 4 PART A2: IN_PROGRESS — catalog refinements split into A2a–A2d.
 - CHUNK 4 PART A2a: DONE — added an In library membership filter and a source dropdown populated from the catalog's distinct sources; both filters are applied through the existing `filterAndSortTitles` helper. Commit: `4f529e506b11bca4619d9b329cca2a47accf053b`.
-- CHUNK 4 PART A2b: PENDING — featured carousel.
+- CHUNK 4 PART A2b: DONE — added a horizontal featured-downloads carousel above the storage summary when the search query is blank. It uses the five highest-download-count titles from the current catalog and their existing Coil cover sources. Commit: `d244e35815ac0daa9b11b56b50f07bd86150b7e4`.
 - CHUNK 4 PART A2c: PENDING — storage details sheet.
 - CHUNK 4 PART A2d: PENDING — multi-select/delete controls.
 - CHUNK 4 PART B: PENDING — title detail screen, episode/chapter rows, and row actions.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Build: resolve the three remaining Kotlin compile errors (History date grouping and the local-video URI helper).
+
 ### Changed
 
 - Downloads Library: add filesystem inspection for downloaded video/chapter files, size accounting, video duration/track metadata, Matroska track fallback, and focused file-index/Matroska tests. This is still an internal foundation; it is not yet connected to a Downloads Library screen.

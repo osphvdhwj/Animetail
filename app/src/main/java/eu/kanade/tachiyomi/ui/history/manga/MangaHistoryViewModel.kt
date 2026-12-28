@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
 import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel

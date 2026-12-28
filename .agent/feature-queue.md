@@ -41,7 +41,6 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 9: DONE — bulk-delete cancellation propagation, page-generation invalidation, paging-cache reset, duplicate-delete guard, and post-operation refresh in both ViewModels. Repository delete-all remains a single SQL statement; no partial-row loop. No separate usage-stat refresh API/UI exists in this History path.
 - CHUNK 9 FEATURE COMMIT: `4b17bfc1d0d709c93d5b9784ec409a8f1dbc2dc9`.
 - CLEANUP: Existing loading, error/retry, and filtered-empty states were retained; no duplicate cleanup UI or schema changes.
-- FEATURE COMPLETE COMMIT: `<pending>`.
 
 ## 5. Local video resume
 - STATUS: PARTIAL_PRESENT

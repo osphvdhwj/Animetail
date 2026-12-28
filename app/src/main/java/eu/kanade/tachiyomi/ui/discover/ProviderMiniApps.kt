@@ -45,6 +45,11 @@ private data class MiniActions(
     val open: (String) -> Unit,
     val edit: (String, Double, String, Double, Long) -> Unit,
     val retry: (String) -> Unit,
+    val catalogSearchState: CatalogSearchState,
+    val catalogAddState: CatalogAddState,
+    val searchCatalog: (Long, String, Boolean) -> Unit,
+    val addCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
+    val clearCatalogAddState: () -> Unit,
 )
 
 @Composable
@@ -57,10 +62,27 @@ internal fun ProviderMiniAppRouter(
     onOpenTrackingUrl: (String) -> Unit,
     onUpdateEntry: (String, Double, String, Double, Long) -> Unit,
     onRetryChange: (String) -> Unit,
+    catalogSearchState: CatalogSearchState,
+    catalogAddState: CatalogAddState,
+    onSearchCatalog: (Long, String, Boolean) -> Unit,
+    onAddCatalogEntry: suspend (Long, TrackerCatalogItem, Boolean) -> Unit,
+    onClearCatalogAddState: () -> Unit,
     aniListActions: AniListActions,
     modifier: Modifier = Modifier,
 ) {
-    val actions = MiniActions(onManageAccounts, onSync, onProviderSyncChanged, onOpenTrackingUrl, onUpdateEntry, onRetryChange)
+    val actions = MiniActions(
+        manage = onManageAccounts,
+        sync = onSync,
+        toggle = onProviderSyncChanged,
+        open = onOpenTrackingUrl,
+        edit = onUpdateEntry,
+        retry = onRetryChange,
+        catalogSearchState = catalogSearchState,
+        catalogAddState = catalogAddState,
+        searchCatalog = onSearchCatalog,
+        addCatalogEntry = onAddCatalogEntry,
+        clearCatalogAddState = onClearCatalogAddState,
+    )
     when (capability.trackerId) {
         TrackerManager.ANILIST -> AniListWorkspace(capability, snapshot, aniListActions, modifier)
         TrackerManager.MYANIMELIST -> MyAnimeListApp(capability, snapshot, actions, modifier)
@@ -378,7 +400,12 @@ private fun ProviderMiniApp(
                 entries = pageEntries,
                 actions = actions,
             )
-            MiniWorkspacePage.DISCOVER -> MiniDiscover(spec, capability)
+            MiniWorkspacePage.DISCOVER -> MiniDiscover(
+                capability = capability,
+                linked = linked,
+                isManga = manga,
+                actions = actions,
+            )
             MiniWorkspacePage.PROFILE -> {
                 if (profilePage == "ACCOUNT") {
                     MiniAccount(spec, capability, linked.size, pending, actions)
@@ -403,26 +430,29 @@ private fun ProviderMiniApp(
 }
 
 @Composable
-private fun MiniDiscover(spec: MiniSpec, capability: TrackerProviderCapabilities) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(DS.Spacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-    ) {
-        Text("Discover ${spec.name}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text(
-            capability.limitation
-                ?: "This integration currently exposes account tracking, but no provider catalogue search endpoint in Animetail.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            "Catalogue results and add-to-library actions are hidden until the provider adapter can perform them reliably.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun MiniDiscover(
+    capability: TrackerProviderCapabilities,
+    linked: List<Pair<LocalTrackerEntry, ProviderTrackingState>>,
+    isManga: Boolean,
+    actions: MiniActions,
+) {
+    val linkedIds = remember(linked, isManga) {
+        linked.asSequence()
+            .filter { it.first.mediaType.equals(if (isManga) "MANGA" else "ANIME", true) }
+            .map { it.second.remoteId }
+            .toSet()
     }
+    TrackerCatalogDiscoverScreen(
+        capability = capability,
+        linkedIds = linkedIds,
+        isManga = isManga,
+        searchState = actions.catalogSearchState,
+        addState = actions.catalogAddState,
+        onQueryChange = actions.searchCatalog,
+        onAdd = actions.addCatalogEntry,
+        onClearAddState = actions.clearCatalogAddState,
+        onManageAccount = actions.manage,
+    )
 }
 
 @Composable

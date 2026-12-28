@@ -12,6 +12,9 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerLibraryCoordinator
+import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
+import eu.kanade.tachiyomi.data.track.AnimeTracker
+import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -118,6 +121,12 @@ class TrackingScreenModel(
     private val _trackerProviderCapabilities = MutableStateFlow<List<TrackerProviderCapabilities>>(emptyList())
     val trackerProviderCapabilities: StateFlow<List<TrackerProviderCapabilities>> = _trackerProviderCapabilities.asStateFlow()
 
+    private val _catalogSearchState = MutableStateFlow(CatalogSearchState())
+    val catalogSearchState: StateFlow<CatalogSearchState> = _catalogSearchState.asStateFlow()
+
+    private val _catalogAddState = MutableStateFlow<CatalogAddState>(CatalogAddState.Idle)
+    val catalogAddState: StateFlow<CatalogAddState> = _catalogAddState.asStateFlow()
+
     private val _trackerSyncReport = MutableStateFlow(TrackerSyncReport())
     val trackerSyncReport: StateFlow<TrackerSyncReport> = _trackerSyncReport.asStateFlow()
 
@@ -154,6 +163,9 @@ class TrackingScreenModel(
     private var currentJob: Job? = null
     private var airingJob: Job? = null
     private var searchDebounceJob: Job? = null
+    private var catalogSearchDebounceJob: Job? = null
+    private var catalogSearchJob: Job? = null
+    private var catalogSearchGeneration = 0L
     private var refreshJob: Job? = null
 
     init {
@@ -323,6 +335,148 @@ class TrackingScreenModel(
                 AniListSearchResult(item.remote_id.toInt(), item.title, null, item.cover_url, item.publishing_type, null, item.total_chapters.takeIf { it > 0 }?.toInt(), item.start_date.substringBefore('-').toIntOrNull(), item.publishing_status)
             }
         }
+    }
+
+    suspend fun searchProviderCatalog(
+        trackerId: Long,
+        query: String,
+        isManga: Boolean,
+    ): List<TrackerCatalogItem> {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isBlank()) return emptyList()
+        val capability = _trackerProviderCapabilities.value.firstOrNull { it.trackerId == trackerId }
+            ?: trackerLibrary.providerCapabilities().firstOrNull { it.trackerId == trackerId }
+        check(capability?.supportsCatalogSearch == true) {
+            "Catalogue search is not supported by the selected provider."
+        }
+        val tracker = trackerManager.get(trackerId)
+            ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
+        val results = if (isManga) {
+            val adapter = tracker as? MangaTracker
+                ?: throw UnsupportedOperationException("${tracker.name} does not support manga.")
+            adapter.searchManga(normalizedQuery).map { result ->
+                TrackerCatalogItem(
+                    remoteId = result.remote_id,
+                    title = result.title,
+                    coverUrl = result.cover_url.takeIf { it.isNotBlank() },
+                    summary = result.summary,
+                    authors = result.authors,
+                    artists = result.artists,
+                    totalUnits = result.total_chapters,
+                    publishingStatus = result.publishing_status,
+                    publishingType = result.publishing_type,
+                    startDate = result.start_date,
+                    trackingUrl = result.tracking_url,
+                )
+            }
+        } else {
+            val adapter = tracker as? AnimeTracker
+                ?: throw UnsupportedOperationException("${tracker.name} does not support anime.")
+            adapter.searchAnime(normalizedQuery).map { result ->
+                TrackerCatalogItem(
+                    remoteId = result.remote_id,
+                    title = result.title,
+                    coverUrl = result.cover_url.takeIf { it.isNotBlank() },
+                    summary = result.summary,
+                    authors = result.authors,
+                    artists = result.artists,
+                    totalUnits = result.total_episodes,
+                    publishingStatus = result.publishing_status,
+                    publishingType = result.publishing_type,
+                    startDate = result.start_date,
+                    trackingUrl = result.tracking_url,
+                )
+            }
+        }
+        return results.filter { it.remoteId > 0L && it.title.isNotBlank() }.distinctBy { it.remoteId }
+    }
+
+    /** Debounced search entry point; changing query cancels the previous request immediately. */
+    fun updateProviderCatalogSearch(trackerId: Long, query: String, isManga: Boolean) {
+        val generation = ++catalogSearchGeneration
+        catalogSearchJob?.cancel()
+        catalogSearchJob = null
+        catalogSearchDebounceJob?.cancel()
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isBlank()) {
+            _catalogSearchState.value = CatalogSearchState(trackerId = trackerId, query = query, isManga = isManga)
+            return
+        }
+        _catalogSearchState.value = CatalogSearchState(
+            trackerId = trackerId,
+            query = query,
+            isManga = isManga,
+            isLoading = true,
+        )
+        catalogSearchDebounceJob = screenModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            catalogSearchJob = screenModelScope.launch {
+                try {
+                    val results = searchProviderCatalog(trackerId, normalizedQuery, isManga)
+                    if (catalogSearchGeneration == generation) {
+                        _catalogSearchState.value = CatalogSearchState(
+                            trackerId = trackerId,
+                            query = query,
+                            isManga = isManga,
+                            results = results,
+                        )
+                    }
+                } catch (error: Throwable) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    if (catalogSearchGeneration == generation) {
+                        _catalogSearchState.value = CatalogSearchState(
+                            trackerId = trackerId,
+                            query = query,
+                            isManga = isManga,
+                            error = error.message?.takeIf { it.isNotBlank() } ?: "Catalogue search failed.",
+                        )
+                    }
+                } finally {
+                    if (catalogSearchGeneration == generation) {
+                        _catalogSearchState.value = _catalogSearchState.value.copy(isLoading = false)
+                        catalogSearchJob = null
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearProviderCatalogSearch() {
+        catalogSearchGeneration++
+        catalogSearchDebounceJob?.cancel()
+        catalogSearchDebounceJob = null
+        catalogSearchJob?.cancel()
+        catalogSearchJob = null
+        _catalogSearchState.value = CatalogSearchState()
+    }
+
+    /** Adds a catalogue result through the coordinator; provider binding remains coordinator-owned. */
+    suspend fun addProviderCatalogEntry(trackerId: Long, item: TrackerCatalogItem, isManga: Boolean) {
+        if (_catalogAddState.value is CatalogAddState.Loading) return
+        val alreadyTracked = trackerLibraryState.value.entries.any { entry ->
+            entry.providers.any { it.trackerId == trackerId && it.remoteId == item.remoteId }
+        }
+        if (alreadyTracked) {
+            _catalogAddState.value = CatalogAddState.AlreadyTracked
+            return
+        }
+        _catalogAddState.value = CatalogAddState.Loading
+        try {
+            val snapshot = trackerLibrary.addCatalogEntry(trackerId, item, isManga)
+            _catalogAddState.value = CatalogAddState.Success(snapshot)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) {
+                _catalogAddState.value = CatalogAddState.Idle
+                throw error
+            }
+            _catalogAddState.value = CatalogAddState.Error(
+                error.message?.takeIf { it.isNotBlank() } ?: "Could not add this title to the provider.",
+            )
+        }
+    }
+
+    fun clearProviderCatalogAddState() {
+        _catalogAddState.value = CatalogAddState.Idle
     }
 
     fun addAniListEntry(mediaId: Int, isAnime: Boolean, status: String) {
@@ -1368,4 +1522,23 @@ sealed interface TrackedRailState {
     data object Idle : TrackedRailState
     data object Loading : TrackedRailState
     data class Success(val items: List<TrackedRailItem>) : TrackedRailState
+}
+
+/** Search lifecycle exposed to the provider Discover mini-apps. */
+data class CatalogSearchState(
+    val trackerId: Long = TrackerManager.ANILIST,
+    val query: String = "",
+    val isManga: Boolean = false,
+    val results: List<TrackerCatalogItem> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+)
+
+/** Add lifecycle exposed to the provider Discover mini-apps. */
+sealed interface CatalogAddState {
+    data object Idle : CatalogAddState
+    data object Loading : CatalogAddState
+    data object AlreadyTracked : CatalogAddState
+    data class Success(val snapshot: LocalTrackerSnapshot) : CatalogAddState
+    data class Error(val message: String) : CatalogAddState
 }

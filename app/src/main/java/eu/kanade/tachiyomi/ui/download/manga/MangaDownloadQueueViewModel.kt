@@ -9,8 +9,11 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.download.DownloadQueueSortHelper
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.download.service.DownloadQueueSort
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import eu.kanade.tachiyomi.source.model.Page
 import kotlinx.coroutines.Job
@@ -22,9 +25,9 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -35,19 +38,25 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class MangaDownloadQueueViewModel(
     private val downloadManager: MangaDownloadManager,
+    private val downloadPreferences: DownloadPreferences,
 ) : ViewModel() {
 
-    val state: StateFlow<List<MangaDownloadHeaderItem>> = downloadManager.queueState
-        .map { downloads ->
-            downloads
-                .groupBy { it.source }
-                .map { entry ->
-                    MangaDownloadHeaderItem(entry.key.id, entry.key.name, entry.value.size).apply {
-                        addSubItems(0, entry.value.map { MangaDownloadItem(it, this) })
-                    }
+    val state: StateFlow<List<MangaDownloadHeaderItem>> = combine(
+        downloadManager.queueState,
+        downloadPreferences.downloadQueueSort.changes()
+            .onStart { emit(downloadPreferences.downloadQueueSort.get()) },
+    ) { downloads, sortName ->
+        val sort = runCatching { DownloadQueueSort.valueOf(sortName) }
+            .getOrDefault(DownloadQueueSort.ADDED_TIME)
+        downloads
+            .groupBy { it.source }
+            .map { entry ->
+                val sortedDownloads = DownloadQueueSortHelper.applySort(sort, entry.value)
+                MangaDownloadHeaderItem(entry.key.id, entry.key.name, sortedDownloads.size).apply {
+                    addSubItems(0, sortedDownloads.map { MangaDownloadItem(it, this) })
                 }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+            }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
     private val _selectedItems = MutableStateFlow(emptyList<MangaDownload>())
     val selectedItems = _selectedItems.asStateFlow()
@@ -252,6 +261,7 @@ class MangaDownloadQueueViewModel(
 
     fun reorder(downloads: List<MangaDownload>) {
         downloadManager.reorderQueue(downloads)
+        downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
     }
 
     fun cancel(downloads: List<MangaDownload>) {

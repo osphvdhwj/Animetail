@@ -27,6 +27,8 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     val capabilities by screenModel.trackerProviderCapabilities.collectAsState()
     val report by screenModel.trackerSyncReport.collectAsState()
     val importing by screenModel.isImportingTrackerAccounts.collectAsState()
+    val catalogSearchState by screenModel.catalogSearchState.collectAsState()
+    val catalogAddState by screenModel.catalogAddState.collectAsState()
     var page by rememberSaveable { mutableStateOf(TrackerDestination.HOME) }
     var profilePage by rememberSaveable { mutableStateOf("MENU") }
     var providerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -211,6 +213,11 @@ private fun TrackerProviderWorkspaceHost(
             screenModel.updateOfflineTrackerEntry(id, progress, status, score, targetTrackerIds = setOf(trackerId))
         },
         onRetryChange = screenModel::retryTrackerFailure,
+        catalogSearchState = catalogSearchState,
+        catalogAddState = catalogAddState,
+        onSearchCatalog = screenModel::updateProviderCatalogSearch,
+        onAddCatalogEntry = screenModel::addProviderCatalogEntry,
+        onClearCatalogAddState = screenModel::clearProviderCatalogAddState,
         aniListActions = actions,
         modifier = modifier,
     )
@@ -361,20 +368,33 @@ private fun TrackerProfileContent(
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val catalogProviders = providers.filter { it.supportsCatalogSearch }
     LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(top = DS.Spacing.sm, bottom = DS.Spacing.sm + LocalNavigationBarOverlayClearance.current)) {
         item {
-            Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Discover provider catalogues", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Choose a service with catalogue search support. Anime and manga options are limited by each provider's adapter capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(providers, key = { it.trackerId }) { item ->
+        if (catalogProviders.isEmpty()) {
+            item {
+                Text(
+                    "No connected provider adapter currently exposes catalogue search.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(catalogProviders, key = { it.trackerId }) { item ->
             Surface(onClick = { onOpen(item.trackerId) }, color = MaterialTheme.colorScheme.surfaceContainer, shape = DS.radiusHero) {
                 Column(Modifier.fillMaxWidth().padding(DS.Spacing.screenHorizontal)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text((if (item.loggedIn) "Connected" else "Not connected") + " · " +
                         (if (item.supportsAnime) "Anime " else "") + (if (item.supportsManga) "Manga" else ""),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (item.importsFullAccountLibrary) "Full account library import" else if (item.importsExistingAnimetailLinks) "Linked-title import" else "Import not declared",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (item.supportsCatalogAdd) "Search and add" else "Search only",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }

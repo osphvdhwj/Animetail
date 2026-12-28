@@ -18,6 +18,9 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
 import eu.kanade.tachiyomi.data.track.hikka.Hikka
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
@@ -42,7 +45,110 @@ data class TrackerProviderCapabilities(
     val supportsQueuedUpdates: Boolean,
     val loggedIn: Boolean,
     val limitation: String? = null,
+    val supportsCatalogSearch: Boolean = false,
+    val supportsCatalogAdd: Boolean = false,
 )
+
+/** Catalogue operations are enabled only for adapters with real search/add implementations. */
+internal data class TrackerCatalogSupport(
+    val supportsSearch: Boolean,
+    val supportsAdd: Boolean,
+)
+
+internal enum class TrackerCatalogAddBlockReason {
+    UNSUPPORTED,
+    LOGIN_REQUIRED,
+}
+
+internal fun trackerCatalogAddBlockReason(
+    support: TrackerCatalogSupport,
+    loggedIn: Boolean,
+): TrackerCatalogAddBlockReason? = when {
+    !support.supportsAdd -> TrackerCatalogAddBlockReason.UNSUPPORTED
+    !loggedIn -> TrackerCatalogAddBlockReason.LOGIN_REQUIRED
+    else -> null
+}
+
+internal data class TrackerCatalogUiPolicy(
+    val showSearch: Boolean,
+    val showAddUnavailable: Boolean,
+    val showConnectAccount: Boolean,
+    val canAdd: Boolean,
+)
+
+internal fun trackerCatalogUiPolicy(
+    capability: TrackerProviderCapabilities,
+    alreadyLinked: Boolean,
+    isManga: Boolean? = null,
+): TrackerCatalogUiPolicy {
+    val supportsMediaType = when (isManga) {
+        true -> capability.supportsManga
+        false -> capability.supportsAnime
+        null -> true
+    }
+    val supportsSearch = capability.supportsCatalogSearch && supportsMediaType
+    val supportsAdd = capability.supportsCatalogAdd && supportsMediaType
+    return TrackerCatalogUiPolicy(
+        showSearch = supportsSearch,
+        showAddUnavailable = supportsSearch && !supportsAdd && !alreadyLinked,
+        showConnectAccount = supportsAdd && !capability.loggedIn && !alreadyLinked,
+        canAdd = supportsAdd && capability.loggedIn && !alreadyLinked,
+    )
+}
+
+/** Metadata returned by a provider's own catalogue search endpoint. */
+data class TrackerCatalogItem(
+    val remoteId: Long,
+    val title: String,
+    val coverUrl: String? = null,
+    val summary: String = "",
+    val authors: List<String> = emptyList(),
+    val artists: List<String> = emptyList(),
+    val totalUnits: Long = 0L,
+    val publishingStatus: String = "",
+    val publishingType: String = "",
+    val startDate: String = "",
+    val trackingUrl: String = "",
+)
+
+/** Keep this allow-list tied to implemented adapter search/bind operations, not provider branding. */
+internal fun trackerCatalogSupport(trackerId: Long): TrackerCatalogSupport = when (trackerId) {
+    1L,
+    TrackerManager.ANILIST,
+    TrackerManager.KITSU,
+    TrackerManager.SHIKIMORI,
+    TrackerManager.BANGUMI,
+    7L, // MangaUpdates
+    10L, // Hikka
+    TrackerManager.MANGABAKA,
+    TrackerManager.SIMKL,
+    200L // TMDB
+        -> TrackerCatalogSupport(supportsSearch = true, supportsAdd = true)
+
+    TrackerManager.TRAKT ->
+        TrackerCatalogSupport(supportsSearch = true, supportsAdd = false)
+
+    else -> TrackerCatalogSupport(supportsSearch = false, supportsAdd = false)
+}
+
+/** Best-effort provider detail reads must not turn cancellation into an empty result. */
+internal suspend fun <T> fetchTrackerDetailsOrNull(fetch: suspend () -> T): T? =
+    try {
+        fetch()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Throwable) {
+        null
+    }
+
+internal suspend fun <T> bindThenMerge(
+    bind: suspend () -> T,
+    merge: suspend (T) -> Unit,
+): T {
+    val confirmed = bind()
+    merge(confirmed)
+    return confirmed
+}
 
 data class TrackerSyncReport(
     val importedEntries: Int = 0,
@@ -96,6 +202,8 @@ class TrackerLibraryCoordinator(
                 supportsQueuedUpdates = fullImport || supportsAnime || supportsManga,
                 loggedIn = tracker.isLoggedIn,
                 limitation = limitation,
+                supportsCatalogSearch = trackerCatalogSupport(tracker.id).supportsSearch,
+                supportsCatalogAdd = trackerCatalogSupport(tracker.id).supportsAdd,
             )
         }
 
@@ -789,6 +897,158 @@ class TrackerLibraryCoordinator(
             failed = providerErrors.size,
             providerErrors = providerErrors,
         )
+    }
+
+    /**
+     * Adds a catalogue result to the selected provider first, then merges the confirmed
+     * provider response into the offline-first aggregate. A failed remote bind never appears
+     * as a successful local provider link.
+     */
+    suspend fun addCatalogEntry(
+        trackerId: Long,
+        item: TrackerCatalogItem,
+        isManga: Boolean,
+    ): LocalTrackerSnapshot = withContext(Dispatchers.IO) {
+        addCatalogEntryOnIo(trackerId, item, isManga)
+    }
+
+    private suspend fun addCatalogEntryOnIo(
+        trackerId: Long,
+        item: TrackerCatalogItem,
+        isManga: Boolean,
+    ): LocalTrackerSnapshot {
+        require(item.remoteId > 0L) { "This catalogue result has no valid provider ID." }
+        require(item.title.isNotBlank()) { "This catalogue result has no title." }
+        val tracker = trackerManager.get(trackerId)
+            ?: throw IllegalArgumentException("The selected tracking provider is unavailable.")
+        when (trackerCatalogAddBlockReason(trackerCatalogSupport(trackerId), tracker.isLoggedIn)) {
+            TrackerCatalogAddBlockReason.UNSUPPORTED ->
+                error("Adding catalogue titles is not supported by this provider adapter.")
+            TrackerCatalogAddBlockReason.LOGIN_REQUIRED ->
+                error("Connect ${tracker.name} before adding titles to its account.")
+            null -> Unit
+        }
+
+        bindThenMerge(
+            bind = {
+                if (isManga) {
+                    val adapter = tracker as? MangaTracker
+                        ?: throw UnsupportedOperationException("${tracker.name} does not support manga.")
+                    val candidate = DbMangaTrack.create(trackerId).apply {
+                        remote_id = item.remoteId
+                        title = item.title
+                        total_chapters = item.totalUnits.coerceAtLeast(0L)
+                        tracking_url = item.trackingUrl
+                        score = 0.0
+                        status = adapter.getReadingStatus()
+                    }
+                    val confirmed = adapter.bind(candidate, hasReadChapters = false)
+                    val normalizedStatus = when (confirmed.status) {
+                        adapter.getCompletionStatus() -> "COMPLETED"
+                        adapter.getReadingStatus() -> "CURRENT"
+                        adapter.getRereadingStatus() -> "REPEATING"
+                        else -> "PLANNING"
+                    }
+                    val score = (fetchTrackerDetailsOrNull {
+                        confirmed.toMangaDomainTrack(idRequired = false)?.let(adapter::get10PointScore)
+                    } ?: 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
+                    val total = maxOf(item.totalUnits, confirmed.total_chapters).coerceAtLeast(0L)
+                    val progress = confirmed.last_chapter_read.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val now = System.currentTimeMillis()
+                    LocalTrackerEntry(
+                        id = "",
+                        mediaType = "MANGA",
+                        title = item.title,
+                        coverUrl = item.coverUrl,
+                        description = item.summary.takeIf { it.isNotBlank() },
+                        totalUnits = total,
+                        progress = progress,
+                        status = normalizedStatus,
+                        score = score,
+                        startedAt = confirmed.started_reading_date,
+                        finishedAt = confirmed.finished_reading_date,
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = trackerId,
+                                providerName = tracker.name,
+                                remoteId = confirmed.remote_id.takeIf { it > 0L } ?: item.remoteId,
+                                libraryId = confirmed.library_id,
+                                trackingUrl = confirmed.tracking_url.ifBlank { item.trackingUrl },
+                                status = confirmed.status.toString(),
+                                normalizedStatus = normalizedStatus,
+                                progress = progress,
+                                totalUnits = total,
+                                score = score,
+                                startedAt = confirmed.started_reading_date,
+                                finishedAt = confirmed.finished_reading_date,
+                                isPrivate = confirmed.private,
+                                syncEnabled = true,
+                                lastSyncedAt = now,
+                            ),
+                        ),
+                    )
+                } else {
+                    val adapter = tracker as? AnimeTracker
+                        ?: throw UnsupportedOperationException("${tracker.name} does not support anime.")
+                    val candidate = DbAnimeTrack.create(trackerId).apply {
+                        remote_id = item.remoteId
+                        title = item.title
+                        total_episodes = item.totalUnits.coerceAtLeast(0L)
+                        tracking_url = item.trackingUrl
+                        score = 0.0
+                        status = adapter.getWatchingStatus()
+                    }
+                    val confirmed = adapter.bind(candidate, hasSeenEpisodes = false)
+                    val normalizedStatus = when (confirmed.status) {
+                        adapter.getCompletionStatus() -> "COMPLETED"
+                        adapter.getWatchingStatus() -> "CURRENT"
+                        adapter.getRewatchingStatus() -> "REPEATING"
+                        else -> "PLANNING"
+                    }
+                    val rawScore = fetchTrackerDetailsOrNull {
+                        confirmed.toAnimeDomainTrack(idRequired = false)?.let(adapter::get10PointScore)
+                    } ?: 0.0
+                    val score = rawScore.takeIf { it.isFinite() }?.coerceIn(0.0, 10.0) ?: 0.0
+                    val total = maxOf(item.totalUnits, confirmed.total_episodes).coerceAtLeast(0L)
+                    val progress = confirmed.last_episode_seen.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val now = System.currentTimeMillis()
+                    LocalTrackerEntry(
+                        id = "",
+                        mediaType = "ANIME",
+                        title = item.title,
+                        coverUrl = item.coverUrl,
+                        description = item.summary.takeIf { it.isNotBlank() },
+                        totalUnits = total,
+                        progress = progress,
+                        status = normalizedStatus,
+                        score = score,
+                        startedAt = confirmed.started_watching_date,
+                        finishedAt = confirmed.finished_watching_date,
+                        providers = listOf(
+                            ProviderTrackingState(
+                                trackerId = trackerId,
+                                providerName = tracker.name,
+                                remoteId = confirmed.remote_id.takeIf { it > 0L } ?: item.remoteId,
+                                libraryId = confirmed.library_id,
+                                trackingUrl = confirmed.tracking_url.ifBlank { item.trackingUrl },
+                                status = confirmed.status.toString(),
+                                normalizedStatus = normalizedStatus,
+                                progress = progress,
+                                totalUnits = total,
+                                score = score,
+                                startedAt = confirmed.started_watching_date,
+                                finishedAt = confirmed.finished_watching_date,
+                                isPrivate = confirmed.private,
+                                syncEnabled = true,
+                                lastSyncedAt = now,
+                            ),
+                        ),
+                    )
+                }
+            },
+            merge = { confirmedEntry -> store.mergeProviderEntries(listOf(confirmedEntry)) },
+        )
+        return store.refresh()
     }
 
     suspend fun addLocalEntry(entry: LocalTrackerEntry): LocalTrackerSnapshot =

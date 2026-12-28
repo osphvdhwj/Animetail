@@ -3,7 +3,7 @@
 Session 2 skipped #4, #5, #6 — revisit after #7-#11 are attempted.
 #4 History: >500 lines missing across screens+viewmodels.
 #5 Local video resume: extensive player changes missing.
-#6 Manga pause/resume: scheduler architecture conflicts (RustCoreEngine).
+#6 Manga pause/resume: initially deferred; later verified adaptable around Kotlin queue orchestration without changing RustCoreEngine.
 
 Reference: `master-before-restore-2026-12-27` at `85860370f877d94df105f39841d30c4cce63a84a`
 Target: `master` (session base `94800780`)
@@ -84,7 +84,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
 ## 6. Per-item Manga pause/resume
-- STATUS: IN_PROGRESS
+- STATUS: DONE
+- SUMMARY: 4 chunks (A, B, C, D) across 4 implementation sessions. Independent pause state and backward-compatible persistence; scheduler gating and cancellation; queue UI and supervised WorkManager lifecycle; focused JVM tests and lifecycle-policy coverage. No RustCoreEngine, schema, dependency, CI, or workflow changes.
 - REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`, `MangaDownloadJob.kt`, `MangaDownloadStore.kt`, `model/MangaDownload.kt`, and Manga queue UI.
 - REFERENCE BEHAVIOR: `MangaDownload.isPaused` is a separate per-item state with `pausedFlow`; it is persisted in `MangaDownloadStore`. The scheduler excludes paused items, cancels an active item when its pause flag changes, and restarts it from QUEUE on resume. The queue UI exposes item-level Pause/Resume.
 - MASTER SYMBOL CHECK: Master has the Rust-backed `selectActiveDownloadIndices(sourceIds, statuses, ...)`, but Rust is only the active-index selector; Kotlin still owns queue orchestration and download jobs. The selector consumes status values and can be adapted by projecting paused items to a non-runnable status, without changing the Rust API. Master already has queue-item Pause/Resume menu actions, but currently overloads ERROR as the pause marker; `MangaDownload` has no independent paused state/flow, and the store persists status only.
@@ -103,8 +104,10 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK PLAN: Part A — model + persisted paused state; Part B — scheduler gating and active-job cancellation; Part C — manager/UI wiring and safe worker supervision; Part D — focused tests and lifecycle audit.
 - PART A: DONE — added independent `MangaDownload.isPaused` state backed by a transient `MutableStateFlow` and exposed as `pausedFlow`. Added `isPaused: Boolean = false` to the SharedPreferences JSON queue record, serialized current state and restored it onto each item. Older records without the field decode as false; no migration or schema change.
 - PART B: DONE — added live scheduler selection input from every queued item's `pausedFlow`; paused items are projected to ERROR only in the temporary status array passed to RustCoreEngine, leaving their real status and Rust code unchanged. Pause/resume APIs update the independent flag, reset a downloading item to QUEUE, persist the resumable state, and wake the selector. The active-job collector now cancels and joins jobs removed from selection; a paused cancellation has a final safety reset to QUEUE and persists that state. Existing temporary chapter/page files are retained; the next attempt removes unfinished `.tmp` files and reuses completed page files.
-- PART C: DONE — manager exposes per-item pause/resume and routes resume through supervised worker start. The existing manga queue row overflow menu now calls the real pause/resume API; paused rows display a dimmed “Paused” suffix, while genuine ERROR rows retain their retry action. Worker startup waits for queue restoration, ignores paused items when deciding whether it can start, and uses a lease-based WorkManager supervisor so resume during worker shutdown is adopted or schedules a replacement. Pausing the final runnable item lets the worker wind down; resume starts it again. Queue membership and terminal-state checks make stale/deleted/completed/failed item actions no-ops. Commit: `d82c9ff6e61d271bf07114c3b6091b848ee02873`.
-- NEXT CHUNK: Part D — focused pause/resume persistence, scheduler and worker-supervision tests.
+- PART C: DONE — manager exposes per-item pause/resume and routes resume through supervised worker start. The existing manga queue row overflow menu now calls the real pause/resume API; paused rows display a dimmed “Paused” suffix, while genuine ERROR rows retain their retry action. Worker startup waits for queue restoration, ignores paused items when deciding whether it can start, and uses a lease-based WorkManager supervisor so resume during worker shutdown is adopted or schedules a replacement. Pausing the final runnable item lets the worker wind down; resume starts it again. Queue membership and terminal-state checks make stale/deleted/completed/failed item actions no-ops. Commits: `d82c9ff6e61d271bf07114c3b6091b848ee02873`, `4657cedb930a1f1ad9fd6b4dc39e1f7fe514b046`.
+- PART D: DONE — added 11 focused JVM tests across 3 files for pause-state JSON round-trip and legacy default, scheduler projection/resume eligibility, active-pause cancellation returning to QUEUE, worker lease adoption/release races, stale/deleted/completed/failed action guards, and completed-page reuse versus temporary-file cleanup. Extracted the pure pause/scheduler/file decisions used by MangaDownloader into `MangaDownloadPausePolicy.kt`; exposed the serialized queue record internally for direct codec tests. Tests not run (no local runner); no device-only tests added.
+- #6 FEATURE COMMIT: `6a89d6db2e935b92f0d009844c3532bae9618daa`.
+- #6 COMPLETE — 4 chunks (A, B, C, D) across 4 implementation sessions.
 
 
 ## 7. Download queue sorting
@@ -143,8 +146,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: The reference workspace's new `TrackerCatalogItem` type and `onSearchCatalog` / `onAddCatalogEntry` callback contract are not present in master’s tracking data/model or screen model. The missing provider/catalog integration needs a broader data/API wiring pass, not just copying the two UI files; retain for a dedicated tracker integration. No files changed.
 
 ## Session queue summary
-- DONE: 6 (#1, #2, #3, #4, #5, #8)
-- IN_PROGRESS: 1 (#6 Manga pause/resume)
+- DONE: 7 (#1, #2, #3, #4, #5, #6, #8)
+- IN_PROGRESS: 0
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 4 (#7, #9, #10, #11)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
@@ -158,3 +161,6 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - #5 completion session: Chunk 8 Part C restored remembered audio/subtitle choices before defaults; #5 marked DONE. #6 intentionally left untouched for user review.
 - #6 assessment session: re-read reference and master at 3aff92e1. Corrected the earlier over-broad Rust scheduler conflict: Rust only selects active queue indices; a per-item pause state can be adapted in Kotlin without a scheduler rewrite. Marked #6 IN_PROGRESS with a four-part gap plan; no code changed.
 - #6 Part A session: added independent per-item paused state/flow and backward-compatible SharedPreferences JSON persistence. Scheduler, manager, UI and worker lifecycle unchanged.
+- #6 Part B session: added scheduler pause gating, active-job cancellation/join, QUEUE restoration and partial-page reuse.
+- #6 Part C session: completed manager/UI wiring and lease-based WorkManager supervision; final automatic-start supervision fix committed as `4657cedb`.
+- #6 Part D session: added 11 focused JVM tests in 3 files; #6 marked DONE. Tests not run.

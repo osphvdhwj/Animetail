@@ -2477,17 +2477,6 @@ class PlayerViewModel(
 
         _currentVideo.update { _ -> resolvedVideo }
 
-        val activeAnime = currentAnime.value
-        val activeEpisode = currentEpisode.value
-        val selectedHoster = _hosterList.value.getOrNull(hosterIndex)
-        if (activeAnime != null && activeEpisode != null && selectedHoster != null) {
-            LastPlayedVideoStore.shared(context).put(
-                sourceId = activeAnime.source,
-                episodeUrl = activeEpisode.url,
-                video = LastPlayedVideo(selectedHoster.hosterName, resolvedVideo.videoTitle),
-            )
-        }
-
         qualityIndex = Pair(hosterIndex, videoIndex)
         val activeAnime = currentAnime.value
         val activeEpId = currentEpisode.value?.id

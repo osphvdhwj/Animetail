@@ -53,7 +53,9 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 4 FEATURE COMMIT: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
 - CHUNK 5 STATUS: DONE — both ViewModels now subscribe to the persisted grouping mode and normalize date separators to day, Monday-based week, or month-start dates. Existing header model remains compatible; the UI receives the normalized date key.
 - CHUNK 5 FEATURE COMMIT: `fd72b2b319a11297d5d8580372af49f17276b6d4`.
-- NEXT CHUNK: collapsed-group header UI and hiding children when a group is collapsed.
+- CHUNK 6 STATUS: DONE — Anime and Manga History screens now render grouping-aware headers, toggle persisted collapsed keys on header tap, and omit item rows for collapsed groups. Existing item composables remain intact.
+- CHUNK 6 FEATURE COMMIT: 062bc0eb40caee49edf0ef86fbe9469f5efd68ef.
+- NEXT CHUNK: continue-watching component/model and insertion into the History screens.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
@@ -121,3 +123,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.
+- Session 6: #4 collapsed-group headers and conditional item rendering completed in Anime/Manga History screens.

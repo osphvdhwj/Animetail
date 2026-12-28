@@ -126,11 +126,14 @@ class MangaDownloader(
     @Volatile
     var isPaused: Boolean = false
 
-    init {
-        scope.launch {
-            val chapters = async { store.restore() }
-            addAllToQueue(chapters.await())
-        }
+    private val restoreJob = scope.launch {
+        val chapters = async { store.restore() }
+        addAllToQueue(chapters.await())
+    }
+
+    /** Waits until persisted queue items have been restored before a worker starts. */
+    suspend fun awaitQueueRestored() {
+        restoreJob.join()
     }
 
     /**
@@ -144,14 +147,17 @@ class MangaDownloader(
             return false
         }
 
-        val pending = queueState.value.filter { it.status != MangaDownload.State.DOWNLOADED }
+        val pending = queueState.value.filter {
+            it.status != MangaDownload.State.DOWNLOADED && !it.isPaused
+        }
+        if (pending.isEmpty()) return false
         pending.forEach { if (it.status != MangaDownload.State.QUEUE) it.status = MangaDownload.State.QUEUE }
 
         isPaused = false
 
         launchDownloaderJob()
 
-        return pending.isNotEmpty()
+        return true
     }
 
     /**
@@ -206,6 +212,15 @@ class MangaDownloader(
             // Keep the persisted state resumable even if cancellation is still propagating.
             queuedDownload.status = MangaDownload.State.QUEUE
         }
+
+        // Let the worker wind down when every remaining item is paused or terminal. A later
+        // resume starts/adopts a worker through MangaDownloadJob's supervision lease.
+        val hasRunnableDownloads = queueState.value.any {
+            !it.isPaused &&
+                it.status != MangaDownload.State.DOWNLOADED &&
+                it.status != MangaDownload.State.ERROR
+        }
+        if (!hasRunnableDownloads && isRunning) pause()
         store.addAll(queueState.value)
     }
 

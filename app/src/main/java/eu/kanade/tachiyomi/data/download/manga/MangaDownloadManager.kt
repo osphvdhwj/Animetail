@@ -68,13 +68,7 @@ class MangaDownloadManager(
         get() = MangaDownloadJob.isRunningFlow(context)
 
     fun startDownloads() {
-        if (downloader.isRunning) return
-
-        if (MangaDownloadJob.isRunning(context)) {
-            downloader.start()
-        } else {
-            MangaDownloadJob.start(context)
-        }
+        MangaDownloadJob.start(context, downloader)
     }
 
     fun pauseDownloads() {
@@ -159,7 +153,7 @@ class MangaDownloadManager(
             addAll(0, downloads)
             reorderQueue(this)
         }
-        if (!MangaDownloadJob.isRunning(context)) startDownloads()
+        startDownloads()
     }
 
     fun buildPageList(source: MangaSource, manga: Manga, chapter: Chapter): List<Page> {

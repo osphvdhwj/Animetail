@@ -13,8 +13,6 @@
 
 ### Improved
 
-- UI: align the Library, detail headers, menus, and theme closer to upstream Animetail. Library language/source badges use the vibrant tertiary accent, the anime list uses flat rows like the manga list, detail headers use the upstream title style and action button contrast, the bottom action sheet uses the upstream shape, shared dropdown menus use the control surface with upstream width and padding, sort arrows use the rounded icon style, and section headers use semibold weight. The top Anime/Manga pill, cover-derived continue colors, category tab reorder, and navigation flow are kept unchanged.
-- Theme: keep each dark color scheme's own surfaces instead of replacing them with neutral grey, and use near-black surface containers only for AMOLED. This restores the color in themed dark modes and keeps Monet dynamic colors more vibrant while preserving light/dark contrast.
 - Navigation: floating pill styles are now distinct and selectable in Appearance: Expanding pill (selected item shows icon + label, others are icon-only), Glass icon + label (dark translucent capsule, icon above label for every item, inner highlight on the selected item), and Compact inner pill (dark capsule, inner pill on the selected item, compact labels on the other items).
 - Navigation: floating pill animation now runs in the draw phase with stable bar height, so the indicator no longer re-measures the bar or recomposes the Home content. Removed the unthemed ripple from pill items to stop the white flash on tab change. Pill labels no longer show an ellipsis, and bar margins and item padding are balanced.
 - Navigation: the floating pill now sits over the page content again instead of over an empty bottom strip. The bottom bar container has no background in floating or standard mode, so no extra strip or divider shows behind the bar.
@@ -98,6 +96,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Improved
 
+- UI: align the Library, detail headers, menus, and theme closer to upstream Animetail. Library language/source badges use the vibrant tertiary accent, the anime list uses flat rows like the manga list, detail headers use the upstream title style and action button contrast, the bottom action sheet uses the upstream shape, shared dropdown menus use the control surface with upstream width and padding, sort arrows use the rounded icon style, and section headers use semibold weight. The top Anime/Manga pill, cover-derived continue colors, category tab reorder, and navigation flow are kept unchanged.
+- Theme: keep each dark color scheme's own surfaces instead of replacing them with neutral grey, and use near-black surface containers only for AMOLED. This restores the color in themed dark modes and keeps Monet dynamic colors more vibrant while preserving light/dark contrast.
+
 - Anime and Manga entry details: restore the original Animetail information-header layout, spacing, typography, cover backdrop, metadata density, tag presentation, and unclipped title/metadata while retaining Aniyomi Plus source, notes, tracking, playback, and chapter/episode actions.
 - Anime and Manga entry details: restore the original adaptive episode grid, source-page description collapse default, and detail content spacing without changing existing list, download, progress, or selection behavior.
 - Anime and Manga detail supporting components: restore original section-header insets, cover corner shape and click treatment, missing-item spacing, and related-title row density. Keep Aniyomi Plus artwork callbacks, source-specific actions, and related-item enhancements.
@@ -118,6 +119,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.
+- Build: fix the floating navigation label font-size type mismatch so debug APK compilation succeeds.
 
 ### Improved
 - CI: make test APK builds manual-only to avoid wasting runner time on every push; reuse the Gradle daemon and build cache for faster requested builds.

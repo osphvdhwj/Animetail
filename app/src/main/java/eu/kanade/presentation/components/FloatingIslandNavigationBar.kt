@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillStyle
@@ -349,7 +350,7 @@ fun RowScope.FloatingIslandNavItem(
                         FloatingNavItemLabel(
                             label = label,
                             selected = selected,
-                            fontSizeSp = if (style == NavPillStyle.COMPACT_INNER_PILL) 8 else labelSize,
+                            fontSize = if (style == NavPillStyle.COMPACT_INNER_PILL) 8.sp else labelSize,
                             color = itemContentColor,
                         )
                     }
@@ -372,7 +373,7 @@ fun RowScope.FloatingIslandNavItem(
                         FloatingNavItemLabel(
                             label = label,
                             selected = selected,
-                            fontSizeSp = labelSize,
+                            fontSize = labelSize,
                             color = itemContentColor,
                         )
                     }
@@ -386,13 +387,13 @@ fun RowScope.FloatingIslandNavItem(
 private fun FloatingNavItemLabel(
     label: String,
     selected: Boolean,
-    fontSizeSp: Int,
+    fontSize: TextUnit,
     color: Color,
 ) {
     Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
-        fontSize = fontSizeSp.sp,
+        fontSize = fontSize,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         color = color,
         maxLines = 1,

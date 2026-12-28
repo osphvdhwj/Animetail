@@ -54,6 +54,7 @@ import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.domain.DownloadSort
 import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSortTitles
 import eu.kanade.tachiyomi.ui.download.library.domain.occupiedBytes
+import eu.kanade.tachiyomi.ui.download.library.domain.sourcesOf
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
@@ -76,6 +77,8 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(DownloadSort.Title) }
     var sortExpanded by remember { mutableStateOf(false) }
+    var inLibrary by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var sourceId by rememberSaveable { mutableStateOf<Long?>(null) }
     val state by viewModel.titles(anime).collectAsStateWithLifecycle()
 
     Scaffold(
@@ -105,13 +108,13 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
             ) {
                 FilterChip(
                     selected = anime,
-                    onClick = { anime = true; query = "" },
+                    onClick = { anime = true; query = ""; sourceId = null },
                     label = { Text("Anime") },
                     leadingIcon = { Icon(Icons.Outlined.VideoLibrary, null, Modifier.size(18.dp)) },
                 )
                 FilterChip(
                     selected = !anime,
-                    onClick = { anime = false; query = "" },
+                    onClick = { anime = false; query = ""; sourceId = null },
                     label = { Text("Manga") },
                     leadingIcon = { Icon(Icons.Outlined.Book, null, Modifier.size(18.dp)) },
                 )
@@ -172,6 +175,10 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                     anime = anime,
                     query = query,
                     sort = sort,
+                    inLibrary = inLibrary,
+                    onLibraryFilter = { inLibrary = it },
+                    sourceId = sourceId,
+                    onSourceFilter = { sourceId = it },
                 )
             }
         }
@@ -184,13 +191,19 @@ private fun DownloadedTitleCatalog(
     anime: Boolean,
     query: String,
     sort: DownloadSort,
+    inLibrary: Boolean?,
+    onLibraryFilter: (Boolean?) -> Unit,
+    sourceId: Long?,
+    onSourceFilter: (Long?) -> Unit,
 ) {
     val collator = remember { Collator.getInstance() }
-    val titles = remember(catalog.titles, query, sort) {
+    var sourceExpanded by remember { mutableStateOf(false) }
+    val sources = remember(catalog.titles, collator) { sourcesOf(catalog.titles, collator) }
+    val titles = remember(catalog.titles, query, sort, inLibrary, sourceId) {
         filterAndSortTitles(
             titles = catalog.titles,
-            inLibrary = null,
-            sourceId = null,
+            inLibrary = inLibrary,
+            sourceId = sourceId,
             sort = sort,
             query = query,
             collator = collator,
@@ -198,6 +211,40 @@ private fun DownloadedTitleCatalog(
     }
     val occupied = remember(catalog.titles) { occupiedBytes(catalog.titles) }
     Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = inLibrary == null,
+                onClick = { onLibraryFilter(null) },
+                label = { Text("All downloads") },
+            )
+            FilterChip(
+                selected = inLibrary == true,
+                onClick = { onLibraryFilter(if (inLibrary == true) null else true) },
+                label = { Text("In library") },
+            )
+            Box {
+                FilterChip(
+                    selected = sourceId != null,
+                    onClick = { sourceExpanded = true },
+                    label = { Text(sources.firstOrNull { it.sourceId == sourceId }?.sourceName ?: "Source") },
+                )
+                DropdownMenu(expanded = sourceExpanded, onDismissRequest = { sourceExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("All sources") },
+                        onClick = { onSourceFilter(null); sourceExpanded = false },
+                    )
+                    sources.forEach { source ->
+                        DropdownMenuItem(
+                            text = { Text(source.sourceName) },
+                            onClick = { onSourceFilter(source.sourceId); sourceExpanded = false },
+                        )
+                    }
+                }
+            }
+        }
         Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),

@@ -111,7 +111,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 
 ## 7. Download queue sorting
-- STATUS: IN_PROGRESS
+- STATUS: DONE
+- SUMMARY: Chunks 2, 3 and 4 implemented; Chunk 1 (enum and persisted preference) was already present.
 - VERDICT: CHUNKABLE — full adaptation is required: retain master's adapter/header queue architecture while adding the reference's persisted four-mode sort behavior and replacing the old sort option set.
 - REFERENCE FILES: `domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt`, `app/src/main/java/eu/kanade/tachiyomi/ui/download/DownloadsTab.kt`, Anime/Manga queue ViewModels.
 - MASTER ARCHITECTURE: the current queue is grouped by source and rendered through Anime/Manga RecyclerView adapters. Each ViewModel exposes `reorderQueue(selector, reverse)`, which sorts within each source header and persists the flattened order through the download manager. Preserve this structure; do not port the reference's Compose grouped StateFlow architecture.
@@ -140,6 +141,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 4 SCOPE NOTE: Comparator helpers covered by pure unit tests via `DownloadQueueSortHelperTest`. ViewModel StateFlow integration tests and DownloadsTab UI selector tests deliberately not written — no test surface exists for them in master-copy (would need new test infrastructure). Reference has no sort test pattern to mirror. All other coverage is from chunk 2 (live-update + comparator verification by the assessment report) and chunk 3 (UI manual verification).
 - ASSESSMENT UPDATE: corrected the earlier one-chunk assessment; full persisted-sort adaptation is 4 chunks.
 
+- TESTS: 8 pure comparator tests via extracted `DownloadQueueSortHelper`.
 ## 8. SyncYomi device identification / sync lifecycle
 - STATUS: DONE
 - REFERENCE FILE: `SyncYomiSyncService.kt`
@@ -181,8 +183,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ASSESSMENT ONLY: no code changed; implementation waits for user review of APK result.
 
 ## Session queue summary
-- DONE: 7 (#1, #2, #3, #4, #5, #6, #8)
-- IN_PROGRESS: 1 (#7)
+- DONE: 8 (#1, #2, #3, #4, #5, #6, #7, #8)
+- IN_PROGRESS: 0
 - READY_FOR_PORT: 2 (#10, #11)
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)

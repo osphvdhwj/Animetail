@@ -56,18 +56,15 @@ import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 
 /**
- * Gives the selected destination extra room for its label while keeping the other
- * destinations evenly sized. The same weight is used by the moving indicator.
+ * Every destination gets equal width so the pill layout does not shift when the
+ * selection moves. The same weight is used by the moving indicator.
  */
+@Suppress("UNUSED_PARAMETER")
 internal fun navPillItemWeight(
     selected: Boolean,
     alwaysShowLabel: Boolean,
     density: NavPillDensity,
-): Float = when {
-    density == NavPillDensity.ICON_ONLY -> 1f
-    selected || alwaysShowLabel -> 1.65f
-    else -> 1f
-}
+): Float = 1f
 
 /**
  * Floating navigation surface. The selected capsule is a single shared element

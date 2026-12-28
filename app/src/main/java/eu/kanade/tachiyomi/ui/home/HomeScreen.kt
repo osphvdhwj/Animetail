@@ -94,7 +94,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -169,6 +168,7 @@ object HomeScreen : Screen() {
                 val bottomNavVisible by produceState(initialValue = true) {
                     showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
                 }
+                val lastClickTimes = remember { mutableMapOf<Any, Long>() }
 
                 Scaffold(
                     containerColor = Color.Transparent,
@@ -178,7 +178,7 @@ object HomeScreen : Screen() {
                                 navStyle.tabs
                                     .filter { it.isEnabled() }
                                     .forEach {
-                                        NavigationRailItem(it, alwaysShowLabel)
+                                        NavigationRailItem(it, lastClickTimes)
                                     }
                             }
                         }
@@ -188,7 +188,13 @@ object HomeScreen : Screen() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background),
+                                    .then(
+                                        if (navBarStyle != NavBarStyle.FLOATING_PILL) {
+                                            Modifier.background(MaterialTheme.colorScheme.background)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 if (castManager != null) {
@@ -223,7 +229,61 @@ object HomeScreen : Screen() {
                                         val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
                                         NavigationBar(containerColor = DS.Surface.raised()) {
                                             visibleTabs.forEach {
-                                                NavigationBarItem(it, alwaysShowLabel)
+                                                NavigationBarItem(it, alwaysShowLabel, lastClickTimes)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
+                                    val tabNavigator = LocalTabNavigator.current
+                                    val selectedIndex = visibleTabs.indexOfFirst {
+                                        it::class == tabNavigator.current::class
+                                    }.coerceAtLeast(0)
+                                    AnimatedVisibility(
+                                        visible = bottomNavVisible,
+                                        enter = expandVertically(expandFrom = Alignment.Bottom),
+                                        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+                                    ) {
+                                        FloatingIslandNavigationBar(
+                                            selectedIndex = selectedIndex,
+                                            itemCount = visibleTabs.size,
+                                            alwaysShowLabel = alwaysShowLabel,
+                                            density = navPillDensity,
+                                        ) {
+                                            visibleTabs.forEach { tab ->
+                                                val selected = tabNavigator.current::class == tab::class
+                                                FloatingIslandNavItem(
+                                                    selected = selected,
+                                                    onClick = {
+                                                        val now = System.currentTimeMillis()
+                                                        val key = tab::class
+                                                        val last = lastClickTimes[key] ?: 0L
+                                                        if (selected && now - last < 350L) {
+                                                            lastClickTimes[key] = 0L
+                                                            scope.launch {
+                                                                if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
+                                                                    eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
+                                                                } else {
+                                                                    tab.onReselect(navigator)
+                                                                }
+                                                            }
+                                                        } else {
+                                                            lastClickTimes[key] = now
+                                                            if (!selected) {
+                                                                tabNavigator.current = tab
+                                                            } else {
+                                                                scope.launch { tab.onReselect(navigator) }
+                                                            }
+                                                        }
+                                                    },
+                                                    icon = { NavigationIconItem(tab) },
+                                                    label = tab.options.title,
+                                                    alwaysShowLabel = alwaysShowLabel,
+                                                    density = navPillDensity,
+                                                    modifier = Modifier.weight(
+                                                        navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
+                                                    ),
+                                                )
                                             }
                                         }
                                     }
@@ -239,85 +299,19 @@ object HomeScreen : Screen() {
                             .padding(contentPadding)
                             .consumeWindowInsets(contentPadding),
                     ) {
-                        CompositionLocalProvider(
-                            LocalNavigationBarOverlayClearance provides if (navBarStyle == NavBarStyle.FLOATING_PILL) {
-                                DS.navIslandBottomClearance
-                            } else {
-                                0.dp
+                        AnimatedContent(
+                            targetState = tabNavigator.current,
+                            transitionSpec = {
+                                materialFadeThroughIn(
+                                    initialScale = 0.96f,
+                                    durationMillis = TAB_FADE_DURATION,
+                                ) togetherWith
+                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
                             },
+                            label = "tabContent",
                         ) {
-                            AnimatedContent(
-                                targetState = tabNavigator.current,
-                                transitionSpec = {
-                                    materialFadeThroughIn(
-                                        initialScale = 0.96f,
-                                        durationMillis = TAB_FADE_DURATION,
-                                    ) togetherWith
-                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                                },
-                                label = "tabContent",
-                            ) {
-                                tabNavigator.saveableState(key = "currentTab", it) {
-                                    it.Content()
-                                }
-                            }
-                        }
-
-                        if (navBarStyle == NavBarStyle.FLOATING_PILL) {
-                            val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
-                            val tabNavigator = LocalTabNavigator.current
-                            val selectedIndex = visibleTabs.indexOfFirst {
-                                it::class == tabNavigator.current::class
-                            }.coerceAtLeast(0)
-                            AnimatedVisibility(
-                                visible = bottomNavVisible,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = contentPadding.calculateBottomPadding()),
-                                enter = expandVertically(expandFrom = Alignment.Bottom),
-                                exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
-                            ) {
-                                FloatingIslandNavigationBar(
-                                    selectedIndex = selectedIndex,
-                                    itemCount = visibleTabs.size,
-                                    alwaysShowLabel = alwaysShowLabel,
-                                    density = navPillDensity,
-                                ) {
-                                    visibleTabs.forEach { tab ->
-                                        val selected = tabNavigator.current::class == tab::class
-                                        val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-                                        FloatingIslandNavItem(
-                                            selected = selected,
-                                            onClick = {
-                                                val now = System.currentTimeMillis()
-                                                if (selected && now - lastClickTime.longValue < 350L) {
-                                                    lastClickTime.longValue = 0L
-                                                    scope.launch {
-                                                        if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
-                                                            eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
-                                                        } else {
-                                                            tab.onReselect(navigator)
-                                                        }
-                                                    }
-                                                } else {
-                                                    lastClickTime.longValue = now
-                                                    if (!selected) {
-                                                        tabNavigator.current = tab
-                                                    } else {
-                                                        scope.launch { tab.onReselect(navigator) }
-                                                    }
-                                                }
-                                            },
-                                            icon = { NavigationIconItem(tab) },
-                                            label = tab.options.title,
-                                            alwaysShowLabel = alwaysShowLabel,
-                                            density = navPillDensity,
-                                            modifier = Modifier.weight(
-                                                navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
-                                            ),
-                                        )
-                                    }
-                                }
+                            tabNavigator.saveableState(key = "currentTab", it) {
+                                it.Content()
                             }
                         }
                     }
@@ -402,18 +396,20 @@ object HomeScreen : Screen() {
         // SY -->
         alwaysShowLabel: Boolean,
         // SY <--
+        lastClickTimes: MutableMap<Any, Long>,
     ) {
         val tabNavigator = LocalTabNavigator.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
-        val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
         M3NavigationBarItem(
             selected = selected,
             onClick = {
                 val now = System.currentTimeMillis()
-                if (selected && now - lastClickTime.longValue < 350L) {
-                    lastClickTime.longValue = 0L
+                val key = tab::class
+                val last = lastClickTimes[key] ?: 0L
+                if (selected && now - last < 350L) {
+                    lastClickTimes[key] = 0L
                     scope.launch {
                         if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
                             eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
@@ -422,7 +418,7 @@ object HomeScreen : Screen() {
                         }
                     }
                 } else {
-                    lastClickTime.longValue = now
+                    lastClickTimes[key] = now
                     if (!selected) {
                         tabNavigator.current = tab
                     } else {
@@ -435,7 +431,7 @@ object HomeScreen : Screen() {
                 Text(
                     text = tab.options.title,
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             },
@@ -453,21 +449,20 @@ object HomeScreen : Screen() {
     @Composable
     fun NavigationRailItem(
         tab: eu.kanade.presentation.util.Tab,
-        // SY -->
-        alwaysShowLabel: Boolean,
-        // SY <--
+        lastClickTimes: MutableMap<Any, Long>,
     ) {
         val tabNavigator = LocalTabNavigator.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
-        val lastRailClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
         M3NavigationRailItem(
             selected = selected,
             onClick = {
                 val now = System.currentTimeMillis()
-                if (selected && now - lastRailClickTime.longValue < 350L) {
-                    lastRailClickTime.longValue = 0L
+                val key = tab::class
+                val last = lastClickTimes[key] ?: 0L
+                if (selected && now - last < 350L) {
+                    lastClickTimes[key] = 0L
                     scope.launch {
                         if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
                             eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
@@ -476,7 +471,7 @@ object HomeScreen : Screen() {
                         }
                     }
                 } else {
-                    lastRailClickTime.longValue = now
+                    lastClickTimes[key] = now
                     if (!selected) {
                         tabNavigator.current = tab
                     } else {
@@ -489,11 +484,11 @@ object HomeScreen : Screen() {
                 Text(
                     text = tab.options.title,
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            alwaysShowLabel = alwaysShowLabel,
+            alwaysShowLabel = true,
             colors = NavigationRailItemDefaults.colors(
                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -507,55 +502,63 @@ object HomeScreen : Screen() {
     @Composable
     private fun NavigationIconItem(tab: eu.kanade.presentation.util.Tab) {
         val context = LocalContext.current
+        val badge = when {
+            UpdatesTab::class.isInstance(tab) -> {
+                val count by produceState(initialValue = 0) {
+                    val pref = context.appGraph.libraryPreferences
+                    combine(
+                        pref.newAnimeUpdatesCount.changes(),
+                        pref.newMangaUpdatesCount.changes(),
+                    ) { countAnime, countManga -> countAnime + countManga }
+                        .collectLatest { value = if (pref.newShowUpdatesCount.get()) it else 0 }
+                }
+                if (count > 0) {
+                    BadgeContent(
+                        count = count,
+                        description = pluralStringResource(
+                            MR.plurals.notification_chapters_generic,
+                            count = count,
+                            count,
+                        ),
+                    )
+                } else {
+                    null
+                }
+            }
+
+            BrowseTab::class.isInstance(tab) -> {
+                val count by produceState(initialValue = 0) {
+                    val pref = context.appGraph.sourcePreferences
+                    combine(
+                        pref.extensionUpdatesCount.changes(),
+                        pref.animeExtensionUpdatesCount.changes(),
+                    ) { extCount, animeExtCount -> extCount + animeExtCount }
+                        .collectLatest { value = it }
+                }
+                if (count > 0) {
+                    BadgeContent(
+                        count = count,
+                        description = pluralStringResource(
+                            MR.plurals.update_check_notification_ext_updates,
+                            count = count,
+                            count,
+                        ),
+                    )
+                } else {
+                    null
+                }
+            }
+
+            else -> null
+        }
         BadgedBox(
             badge = {
-                when {
-                    UpdatesTab::class.isInstance(tab) -> {
-                        val count by produceState(initialValue = 0) {
-                            val pref = context.appGraph.libraryPreferences
-                            combine(
-                                pref.newAnimeUpdatesCount.changes(),
-                                pref.newMangaUpdatesCount.changes(),
-                            ) { countAnime, countManga -> countAnime + countManga }
-                                .collectLatest { value = if (pref.newShowUpdatesCount.get()) it else 0 }
-                        }
-                        if (count > 0) {
-                            Badge {
-                                val desc = pluralStringResource(
-                                    MR.plurals.notification_chapters_generic,
-                                    count = count,
-                                    count,
-                                )
-                                Text(
-                                    text = count.toString(),
-                                    modifier = Modifier.semantics { contentDescription = desc },
-                                )
-                            }
-                        }
-                    }
-
-                    BrowseTab::class.isInstance(tab) -> {
-                        val count by produceState(initialValue = 0) {
-                            val pref = context.appGraph.sourcePreferences
-                            combine(
-                                pref.extensionUpdatesCount.changes(),
-                                pref.animeExtensionUpdatesCount.changes(),
-                            ) { extCount, animeExtCount -> extCount + animeExtCount }
-                                .collectLatest { value = it }
-                        }
-                        if (count > 0) {
-                            Badge {
-                                val desc = pluralStringResource(
-                                    MR.plurals.update_check_notification_ext_updates,
-                                    count = count,
-                                    count,
-                                )
-                                Text(
-                                    text = count.toString(),
-                                    modifier = Modifier.semantics { contentDescription = desc },
-                                )
-                            }
-                        }
+                if (badge != null) {
+                    Badge {
+                        Text(
+                            text = badge.count.toString(),
+                            modifier = Modifier.semantics { contentDescription = badge.description },
+                        )
                     }
                 }
             },
@@ -563,12 +566,17 @@ object HomeScreen : Screen() {
             tab.options.icon?.let { painter ->
                 Icon(
                     painter = painter,
-                    contentDescription = tab.options.title,
+                    contentDescription = if (badge == null) tab.options.title else null,
                     tint = LocalContentColor.current,
                 )
             }
         }
     }
+
+    private data class BadgeContent(
+        val count: Int,
+        val description: String,
+    )
 
     suspend fun search(query: String) {
         librarySearchEvent.send(query)

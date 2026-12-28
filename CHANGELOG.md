@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+### Fixed
+
+- Navigation: move the floating pill bar into the Scaffold bottom bar so Scaffold padding includes its height and content does not scroll under it. The cast mini controller now stacks above the floating pill instead of overlapping it, and the pill keeps its transparent floating look.
+- Navigation: keep the double-tap timestamp at HomeScreen state instead of per-item remember, so double-tap reselect survives layout changes and badge recompositions.
+- Navigation: clear the tab icon content description when a count badge is shown so screen readers do not announce the tab title and badge twice.
+- Navigation: always show labels on tablet navigation rail items regardless of the bottom bar label preference.
+
 ### Improved
 
+- Navigation: make floating pill item widths equal instead of depending on the selected state, so the pill contents do not shift when selection moves.
+- Navigation: allow two-line labels on bottom bar and rail items for long translations.
 - Library: port the newer upstream Library screen actions and settings while keeping the fork's custom Library UI (media switcher pill, cover-derived Play/Read action colors, category tab drag reorder, and non-destructive Remove from Library with Undo). The overflow menu now explains each action, names the open tab for category updates, shows category updates only with several categories, shows Sync library only when a sync service is set up, adds Check everything now when manual updates would skip entries outside their predicted release, and adds Reindex downloads. Manual updates can now check every entry regardless of the predicted release time, and manual and category updates show different snackbars.
 - Library: sorting by Random now keeps a separate seed per category and shows a Reshuffle library action in the top bar; changing the random sort reshuffles only the active category when categorized display settings are on.
 - Library settings: add a Removing entries group with the Confirm before removing from library switch. When it is off, entries without downloads are removed right away; entries with downloads open a dialog that asks whether to delete the downloads. Reword the hidden-category and missing-chapter settings as show settings while keeping the stored preference keys and values unchanged.

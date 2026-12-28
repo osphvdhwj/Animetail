@@ -188,9 +188,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 2 COMMIT: `206b57f625aef7734e42f3bf1a7d98b1d67421be` (ViewModel implementation); `106eb9e5013885f2b9dbfb17c72d6a1bf8013cf8` (cleanup and queue record).
 - CHUNK 3: DONE — added a bounded disk thumbnail cache for downloaded MP4/MKV videos and CBZ archives, plus ViewModel accessors for cached/generated previews and existing duration/video-metadata readers. Added an external-player intent/playlist utility that preserves content URIs, bridges file URIs through the existing FileProvider, grants read access to every playlist entry, and emits M3U8 duration/title metadata. No screens, Voyager wiring, manifest, provider-path, or existing Coil configuration changes.
 - CHUNK 3 COMMIT: `0e1f9c0292f76adb29b70e48c5b38bd54430d628`.
-- CHUNK 4 PART A: DONE — added the Downloads Library Voyager screen and Anime/Manga queue overflow entries. Catalog consumes the existing Anime/Manga StateFlows, loads title covers through Coil, supports title/source search and title/recent/size/count sorting, shows the storage summary, and handles loading/empty/error/retry states. The grid and cards are intentionally limited to catalog browsing; detail navigation/actions, multi-selection, and storage drill-down remain in later UI/action chunks.
-- CHUNK 4 PART A FEATURE COMMIT: `4a149d13fa294398a5d6f6554dff141fa1bd8e13`.
-- CHUNK 4 PART A LAYOUT FIX: `ea6e0820dc80c3ee13bc0c66eb02f5a4cbfa26ba`.
+- CHUNK 4 PART A1: DONE — added the Downloads Library Voyager screen and Anime/Manga queue overflow entries. Catalog consumes the existing Anime/Manga StateFlows, loads title covers through Coil, supports title/source search and title/recent/size/count sorting, shows the storage summary, and handles loading/empty/error/retry states. Feature commit: `4a149d13fa294398a5d6f6554dff141fa1bd8e13`; layout fix: `ea6e0820dc80c3ee13bc0c66eb02f5a4cbfa26ba`.
+- CHUNK 4 PART A2: PENDING — finish catalog parity with the reference: membership/source filters, featured carousel, storage details sheet, and multi-select/delete controls (where not handled by the later batch-action chunk).
 - CHUNK 4 PART B: PENDING — title detail screen, episode/chapter rows, and row actions.
 
 - ASSESSMENT NOTE: the original gap assessment was read-only; implementation is now proceeding in the documented eight chunks.

@@ -82,6 +82,19 @@ class MangaDownloadManager(
     }
 
     /**
+     * Pauses a queued chapter. The downloader validates queue membership and terminal state.
+     */
+    fun pauseDownload(download: MangaDownload) = downloader.pauseDownload(download)
+
+    /**
+     * Resumes a paused chapter and ensures a WorkManager worker supervises the downloader.
+     */
+    fun resumeDownload(download: MangaDownload) {
+        downloader.resumeDownload(download)
+        startDownloads()
+    }
+
+    /**
      * Empties the download queue.
      */
     fun clearQueue() {

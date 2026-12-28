@@ -43,13 +43,15 @@ fun AppIconButton(
         disabledContentColor = LocalContentColor.current.copy(alpha = DS.Opacity.disabled),
     )
     val effectiveColors = colors ?: defaultColors
-    val callerContainer = colors?.containerColor(enabled)
+    val callerContainer = colors?.let {
+        if (enabled) it.containerColor else it.disabledContainerColor
+    }
     val containerColor = if (callerContainer == null || callerContainer.alpha == 0f) {
         DS.Surface.raised()
     } else {
         callerContainer
     }
-    val contentColor = effectiveColors.contentColor(enabled)
+    val contentColor = if (enabled) effectiveColors.contentColor else effectiveColors.disabledContentColor
     val borderColor = if (colors == null) DS.Surface.outline() else Color.Transparent
     val shape = DS.radiusIconButton
 

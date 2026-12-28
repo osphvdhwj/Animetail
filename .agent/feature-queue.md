@@ -157,7 +157,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: Missing assets include multiple large CNN GLSL files (roughly 400 KB combined) and the reference queue calls for decoder integration; this exceeds the 500-line feature budget. Retain for a dedicated shader/assets port; no files changed.
 
 ## 10. Downloads Library
-- STATUS: IN_PROGRESS
+- STATUS: PARTIAL — planned implementation complete; 2 infrastructure blockers remain (downloaded-item Cast dispatch and in-app mini-player).
 - ASSESSMENT: REFERENCE CONFIRMED — commit `85860370f877d94df105f39841d30c4cce63a84a` contains a complete Downloads Library: catalog screen, per-title detail screen, ViewModel, controllers, batch actions, Anime/Manga discovery adapters, file metadata helpers, presentation components, and navigation routes. The previous skip reason ("missing screen and viewmodel") is superseded and incorrect.
 - REFERENCE ENTRY: Downloads queue tab > Anime or Manga app-bar overflow > Downloads Library. The reference routes to `DownloadedTitlesScreen(anime = true/false)`; title cards open `DownloadedTitleScreen(anime, id)`.
 - EXISTING MASTER FOUNDATION: `DownloadCatalog`, `DownloadVolume`, `DownloadedTitle`, `DownloadedTitleDetails`, `DownloadedItem`, `DownloadedFiles`, `DownloadedFile`, and `DownloadsState` already exist. Shared helpers already present: `DownloadVisibility`, `DownloadPlayback`, `DownloadStorageUsage`, `DownloadedTitleFilters`, `DownloadedItemFilters`, `DownloadedItemProgress`, `DownloadMediaFormat`, and `LargestDownloads`. Existing low-level file inspection and metadata readers: `DownloadedFiles.kt`, `DownloadedVideoMetadata.kt`, and `MatroskaMetadata.kt`; file/metadata/domain tests also exist.

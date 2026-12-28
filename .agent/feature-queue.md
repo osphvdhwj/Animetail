@@ -65,10 +65,11 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - COMMIT: `bf917204d51f28405e118576d8988acc370a7d04`
 
 ## 9. Anime4K shader catalog integration
-- STATUS: PARTIAL_PRESENT
+- STATUS: SKIPPED_FOR_NOW
 - REFERENCE FILE: `Anime4KShaderCatalog.kt` plus shader assets/decoder integration
 - SYMBOL CHECK: Both contain `Anime4KShaderCatalog`, `Quality`, `Preset`, `FAST`, `BALANCED`, and `HIGH`; master catalog is shorter (3,913 vs 5,072 chars) and lacks some reference catalog entries/assets.
-- NOTES: Catalog integration exists in part; remaining catalog entries, assets, and decoder hookup need a focused diff before implementation.
+- NOTES: Master catalog already defines the A/B/C and plus presets and all 22 shader filenames. Master has 10 of the 24 reference shader assets; 14 reference assets are absent, including the S-tier restore/soft-restore, upscale and denoise-upscale shaders, plus Thin variants and LICENSE. The reference catalog also adds validation and managed-path merge helpers.
+- SESSION SKIP: Missing assets include multiple large CNN GLSL files (roughly 400 KB combined) and the reference queue calls for decoder integration; this exceeds the 500-line feature budget. Retain for a dedicated shader/assets port; no files changed.
 
 ## 10. Downloads Library foundation
 - STATUS: PARTIAL_PRESENT
@@ -84,7 +85,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 4 (#1, #2, #3, #8)
-- PENDING: 6 (#4–#7, #9–#11)
-- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections).
-- Session 2: #4, #5, #6 intentionally not retried; #7 skipped for architecture mismatch.
-- Next feature: #9 Anime4K shader catalog integration.
+- PENDING: 5 (#4–#7, #10–#11)
+- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap).
+- Session 2: #4, #5, #6 intentionally not retried; #7 and #9 skipped for architecture/size.
+- Next feature: #10 Downloads Library foundation.

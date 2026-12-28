@@ -1,6 +1,4 @@
-﻿package eu.kanade.presentation.more.settings.screen.debug
-
-import eu.kanade.presentation.design.DS
+package eu.kanade.presentation.more.settings.screen.debug
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -51,19 +49,10 @@ fun BackupSchemaScreen() {
                                     context.copyToClipboard(BackupSchemaRoute.TITLE, schema)
                                 },
                             ),
-                        )
-                    },
-                    scrollBehavior = it,
-                )
-            },
-        ) { contentPadding ->
-            Text(
-                text = schema,
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(contentPadding)
-                    .padding(DS.Spacing.lg),
-                fontFamily = FontFamily.Monospace,
+                        ),
+                    )
+                },
+                scrollBehavior = it,
             )
         },
     ) { contentPadding ->

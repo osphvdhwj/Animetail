@@ -1,5 +1,6 @@
-﻿package eu.kanade.presentation.more.settings.screen.advanced
+package eu.kanade.presentation.more.settings.screen.advanced
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,11 +43,8 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
-import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.design.bouncyClickable
-import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
@@ -86,116 +84,42 @@ fun ClearAnimeDatabaseScreen() {
     when (val s = state) {
         is ClearAnimeDatabaseViewModel.State.Loading -> LoadingScreen()
 
-        when (val s = state) {
-            is ClearAnimeDatabaseViewModel.State.Loading -> LoadingScreen()
-
-            is ClearAnimeDatabaseViewModel.State.Ready -> {
-                if (s.showConfirmation) {
-                    var keepWatchedAnime by remember { mutableStateOf(true) }
-                    AlertDialog(
-                        title = {
-                            Text(text = stringResource(MR.strings.are_you_sure))
-                        },
-                        onDismissRequest = viewModel::hideConfirmation,
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    scope.launchUI {
-                                        viewModel.removeAnimeBySourceId(keepWatchedAnime)
-                                        viewModel.clearSelection()
-                                        viewModel.hideConfirmation()
-                                        context.toast(MR.strings.clear_database_completed)
-                                    }
-                                },
-                            ) {
-                                Text(text = stringResource(MR.strings.action_ok))
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = viewModel::hideConfirmation) {
-                                Text(text = stringResource(MR.strings.action_cancel))
-                            }
-                        },
-                        text = {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
-                            ) {
-                                Text(text = stringResource(MR.strings.clear_database_text))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(MR.strings.clear_db_exclude_read),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Switch(
-                                        checked = keepWatchedAnime,
-                                        onCheckedChange = { keepWatchedAnime = it },
-                                    )
-                                }
-                                if (!keepWatchedAnime) {
-                                    Text(
-                                        text = stringResource(MR.strings.clear_database_history_warning),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                        },
-                    )
-                }
-
-                Scaffold(
-                    topBar = { scrollBehavior ->
-                        AppBar(
-                            title = stringResource(AYMR.strings.pref_clear_anime_database),
-                            navigateUp = navigator::pop,
-                            actions = {
-                                if (s.items.isNotEmpty()) {
-                                    AppBarActions(
-                                        actions = persistentListOf(
-                                            AppBar.Action(
-                                                title = stringResource(MR.strings.action_select_all),
-                                                icon = Icons.Outlined.SelectAll,
-                                                onClick = viewModel::selectAll,
-                                            ),
-                                            AppBar.Action(
-                                                title = stringResource(MR.strings.action_select_all),
-                                                icon = Icons.Outlined.FlipToBack,
-                                                onClick = viewModel::invertSelection,
-                                            ),
-                                        ),
-                                    )
+        is ClearAnimeDatabaseViewModel.State.Ready -> {
+            if (s.showConfirmation) {
+                var keepWatchedAnime by remember { mutableStateOf(true) }
+                AlertDialog(
+                    title = {
+                        Text(text = stringResource(MR.strings.are_you_sure))
+                    },
+                    onDismissRequest = viewModel::hideConfirmation,
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                scope.launchUI {
+                                    viewModel.removeAnimeBySourceId(keepWatchedAnime)
+                                    viewModel.clearSelection()
+                                    viewModel.hideConfirmation()
+                                    context.toast(MR.strings.clear_database_completed)
                                 }
                             },
                         ) {
-                            LazyColumn(
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                items(s.items) { sourceWithCount ->
-                                    ClearDatabaseItem(
-                                        source = sourceWithCount.source,
-                                        count = sourceWithCount.count,
-                                        isSelected = s.selection.contains(sourceWithCount.id),
-                                        onClickSelect = {
-                                            viewModel.toggleSelection(
-                                                sourceWithCount.source,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-
-                            HorizontalDivider()
-
-                            Button(
-                                modifier = Modifier
-                                    .padding(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.sm)
-                                    .fillMaxWidth(),
-                                onClick = viewModel::showConfirmation,
-                                enabled = s.selection.isNotEmpty(),
+                            Text(text = stringResource(MR.strings.action_ok))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = viewModel::hideConfirmation) {
+                            Text(text = stringResource(MR.strings.action_cancel))
+                        }
+                    },
+                    text = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(text = stringResource(MR.strings.clear_database_text))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = stringResource(MR.strings.clear_db_exclude_read),
@@ -312,27 +236,12 @@ private fun ClearDatabaseItem(
         AnimeSourceIcon(source = source)
         Column(
             modifier = Modifier
-                .selectedBackground(isSelected)
-                .bouncyClickable(onClick = onClickSelect)
-                .padding(horizontal = DS.Spacing.sm)
-                .height(DS.Size.listRowMinimum),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 8.dp)
+                .weight(1f),
         ) {
-            AnimeSourceIcon(source = source)
-            Column(
-                modifier = Modifier
-                    .padding(start = DS.Spacing.sm)
-                    .weight(1f),
-            ) {
-                Text(
-                    text = source.visualName,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
-            }
-            Checkbox(
-                checked = isSelected,
-                onCheckedChange = { onClickSelect() },
+            Text(
+                text = source.visualName,
+                style = MaterialTheme.typography.bodyMedium,
             )
             Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
         }

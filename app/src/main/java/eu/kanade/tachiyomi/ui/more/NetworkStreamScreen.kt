@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.more
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,15 +44,15 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import aniyomi.util.trimOrNull
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
-import eu.kanade.tachiyomi.ui.player.PlayerPermissionHelper
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
+import eu.kanade.tachiyomi.ui.player.network.isValidNetworkStreamUrl
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import okhttp3.Headers
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -83,13 +84,6 @@ fun NetworkStreamScreen() {
     var userAgent by rememberSaveable { mutableStateOf("") }
     var headersRaw by rememberSaveable { mutableStateOf("") }
 
-        var url by rememberSaveable { mutableStateOf("") }
-        var title by rememberSaveable { mutableStateOf("") }
-        var subtitleUrl by rememberSaveable { mutableStateOf("") }
-        var subtitleLabel by rememberSaveable { mutableStateOf("") }
-        var referer by rememberSaveable { mutableStateOf("") }
-        var userAgent by rememberSaveable { mutableStateOf("") }
-        var headersRaw by rememberSaveable { mutableStateOf("") }
 
         val isUrlValid = remember(url) { url.isValidStreamUrl() }
         val isSubtitleValid = remember(subtitleUrl) {
@@ -101,23 +95,18 @@ fun NetworkStreamScreen() {
             contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
         ) { uri ->
             if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
                 val intent = PlayerActivity.newFileIntent(context, uri)
                 context.startActivity(intent)
             }
         }
 
-        val localPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-            contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-        ) { permissions ->
-            if (permissions.values.any { it }) {
-                localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-            } else {
-                context.toast("Storage permission is required to browse and play video files")
-                localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-            }
-        }
-
-        Scaffold(
+    Scaffold(
             topBarScrollBehavior = scrollBehavior,
             topBar = { behavior ->
                 AppBar(
@@ -136,11 +125,9 @@ fun NetworkStreamScreen() {
             ) {
                 OutlinedButton(
                     onClick = {
-                        if (PlayerPermissionHelper.hasVideoPlaybackPermission(context)) {
-                            localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
-                        } else {
-                            localPermissionLauncher.launch(PlayerPermissionHelper.getVideoPlaybackPermissions())
-                        }
+                        // OpenDocument grants access to the selected content URI; broad media
+                        // permissions are neither required nor appropriate for this picker.
+                        localVideoPicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -308,173 +295,7 @@ fun NetworkStreamScreen() {
                     Text(text = stringResource(TLMR.strings.network_stream_play))
                 }
 
-    Scaffold(
-        topBarScrollBehavior = scrollBehavior,
-        topBar = { behavior ->
-            AppBar(
-                title = stringResource(TLMR.strings.network_stream),
-                navigateUp = navigator::pop,
-                scrollBehavior = behavior,
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .padding(contentPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
-        ) {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_url_label)) },
-                placeholder = { Text(stringResource(TLMR.strings.network_stream_url_placeholder)) },
-                isError = url.isNotBlank() && !isUrlValid,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (url.isNotBlank() && !isUrlValid) {
                 Text(
-                    text = stringResource(TLMR.strings.network_stream_invalid_url),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_title_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = subtitleUrl,
-                onValueChange = { subtitleUrl = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_subtitle_label)) },
-                singleLine = true,
-                isError = subtitleUrl.isNotBlank() && !isSubtitleValid,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (subtitleUrl.isNotBlank() && !isSubtitleValid) {
-                Text(
-                    text = stringResource(TLMR.strings.network_stream_invalid_subtitle),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = subtitleLabel,
-                onValueChange = { subtitleLabel = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_subtitle_language_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = referer,
-                onValueChange = { referer = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_referer_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = userAgent,
-                onValueChange = { userAgent = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_user_agent_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = headersRaw,
-                onValueChange = { headersRaw = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_headers_label)) },
-                placeholder = { Text(stringResource(TLMR.strings.network_stream_headers_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = KeyboardType.Text),
-                textStyle = MaterialTheme.typography.bodyMedium,
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
-
-            Button(
-                onClick = {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                    val validationResult = parseHeaderLines(headersRaw)
-                    val customHeaders = validationResult.fold(
-                        onSuccess = { it.toMutableList() },
-                        onFailure = { error ->
-                            val message = if (error is HeaderFormatException) {
-                                context.coreStringResource(
-                                    TLMR.strings.network_stream_header_error,
-                                    error.lineIndex + 1,
-                                )
-                            } else {
-                                error.message ?: context.coreStringResource(MR.strings.internal_error)
-                            }
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(message)
-                            }
-                            return@Button
-                        },
-                    )
-
-                    referer.trimOrNull()?.let { customHeaders.add(NetworkHeader("Referer", it)) }
-                    userAgent.trimOrNull()?.let { customHeaders.add(NetworkHeader("User-Agent", it)) }
-
-                    val trimmedUrl = url.trim()
-                    val request = NetworkStreamRequest(
-                        url = trimmedUrl,
-                        title = title.ifBlank { trimmedUrl },
-                        subtitleUrl = subtitleUrl.trimOrNull(),
-                        subtitleLabel = subtitleLabel.trimOrNull(),
-                        headers = customHeaders,
-                    )
-
-                    context.startActivity(PlayerActivity.newStreamIntent(context, request))
-                    navigator.pop()
-                },
-                enabled = canPlay,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(TLMR.strings.network_stream_play))
-            }
-
-            Text(
                 text = stringResource(TLMR.strings.network_stream_summary),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
@@ -483,50 +304,40 @@ fun NetworkStreamScreen() {
                     .secondaryItemAlpha(),
             )
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = MaterialTheme.padding.medium),
-                horizontalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
             ) {
-                TextButton(
-                    onClick = {
-                        url = ""
-                        title = ""
-                        subtitleUrl = ""
-                        subtitleLabel = ""
-                        referer = ""
-                        userAgent = ""
-                        headersRaw = ""
-                    },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(text = stringResource(TLMR.strings.network_stream_reset))
+                    TextButton(
+                        onClick = {
+                            url = ""
+                            title = ""
+                            subtitleUrl = ""
+                            subtitleLabel = ""
+                            referer = ""
+                            userAgent = ""
+                            headersRaw = ""
+                        },
+                    ) {
+                        Text(text = stringResource(TLMR.strings.network_stream_reset))
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
                 LocalNetworkConnectionsSection()
             }
         }
     }
 }
 
-private fun String.isValidStreamUrl(): Boolean {
-    if (isBlank()) return false
-    val trimmed = trim()
-    return runCatching { trimmed.toUri() }
-        .mapCatching { uri ->
-            val scheme = uri.scheme?.lowercase()
-            when (scheme) {
-                "http", "https", "rtmp", "rtsp", "ftp", "magnet", "file", "content" -> true
-                else -> false
-            }
-        }
-        .getOrDefault(false)
-}
-
+private fun String.isValidStreamUrl(): Boolean = isValidNetworkStreamUrl(this)
 data class HeaderFormatException(val lineIndex: Int) : IllegalArgumentException()
 
-private fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
+internal fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
     val headers = mutableListOf<NetworkHeader>()
     raw.lineSequence().forEachIndexed { index, line ->
         val trimmed = line.trim()
@@ -538,6 +349,13 @@ private fun parseHeaderLines(raw: String): Result<List<NetworkHeader>> {
         val name = trimmed.substring(0, separatorIndex).trim()
         val value = trimmed.substring(separatorIndex + 1).trim()
         if (name.isEmpty() || value.isEmpty()) {
+            return Result.failure(HeaderFormatException(index))
+        }
+        try {
+            // Use OkHttp's own validation so malformed names/values fail here, not later when
+            // the player constructs its Video and applies request headers.
+            Headers.Builder().add(name, value)
+        } catch (_: IllegalArgumentException) {
             return Result.failure(HeaderFormatException(index))
         }
         headers.add(NetworkHeader(name, value))

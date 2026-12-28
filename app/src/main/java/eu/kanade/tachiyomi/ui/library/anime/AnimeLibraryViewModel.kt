@@ -1,4 +1,4 @@
-﻿package eu.kanade.tachiyomi.ui.library.anime
+package eu.kanade.tachiyomi.ui.library.anime
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
@@ -35,8 +35,10 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.rust.RustCoreEngine
-import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
+import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
+import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
+import eu.kanade.tachiyomi.ui.library.SecretCategoryPage
+import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
 import eu.kanade.tachiyomi.util.episode.getUnseenInWatchOrder
 import eu.kanade.tachiyomi.util.removeBackgrounds
@@ -65,6 +67,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import mihon.domain.library.model.search.QueryNode
+import mihon.feature.library.matches
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -103,9 +107,6 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Typealias for the library anime, using the category as keys, and list of anime as values.
  */
-private const val MIN_FUZZY_QUERY_LENGTH = 3
-private const val FUZZY_MATCH_THRESHOLD = 0.62f
-
 typealias AnimeLibraryMap = Map<Category, List<AnimeLibraryItem>>
 
 @Inject
@@ -115,8 +116,8 @@ typealias AnimeLibraryMap = Map<Category, List<AnimeLibraryItem>>
 class AnimeLibraryViewModel(
     private val context: Context,
     private val getLibraryAnime: GetLibraryAnime,
-    private val getAllCategories: GetAnimeCategories,
     private val getCategories: GetVisibleAnimeCategories,
+    private val getAllCategories: GetAnimeCategories,
     private val reorderCategory: ReorderAnimeCategory,
     private val getTracksPerAnime: GetTracksPerAnime,
     private val getNextEpisodes: GetNextEpisodes,
@@ -142,7 +143,7 @@ class AnimeLibraryViewModel(
 
     private val categoryReorderMutex = Mutex()
 
-    var activeCategoryIndex: Int by libraryPreferences.lastUsedAnimeCategory.asState(
+    private var savedCategoryIndex: Int by libraryPreferences.lastUsedAnimeCategory.asState(
         viewModelScope,
     )
 
@@ -194,9 +195,7 @@ class AnimeLibraryViewModel(
                     .applyFilters(tracks, trackingFilter)
                     .applySort(tracks, sort.takeIf { groupType != AnimeLibraryGroup.BY_DEFAULT }, trackingFilter.keys)
                     .mapValues { (_, value) ->
-                        if (searchQuery != null) {
-                            filterAndRankBySearchQuery(searchQuery, value)
-                        } else {
+                        if (searchQuery.isNullOrEmpty()) {
                             value
                         } else {
                             val queryNode = QueryNode.from(searchQuery)
@@ -274,56 +273,6 @@ class AnimeLibraryViewModel(
         // SY <--
     }
 
-    private fun filterAndRankBySearchQuery(
-        searchQuery: String?,
-        items: List<AnimeLibraryItem>,
-    ): List<AnimeLibraryItem> {
-        if (searchQuery.isNullOrBlank() || items.isEmpty()) return items
-
-        val trimmedQuery = searchQuery.trim()
-        val isCommandQuery = trimmedQuery.startsWith("id:", ignoreCase = true) ||
-            trimmedQuery.startsWith("src:", ignoreCase = true)
-        if (isCommandQuery) {
-            return items.filter { it.matches(searchQuery, sourceManager) }
-        }
-
-        val (positiveCharCount, negativeTokens) = RustCoreEngine.parseLibrarySearchTokens(trimmedQuery)
-        val allowFuzzy = trimmedQuery.length >= MIN_FUZZY_QUERY_LENGTH &&
-            positiveCharCount >= MIN_FUZZY_QUERY_LENGTH
-        if (!allowFuzzy) {
-            return items.filter { it.matches(searchQuery, sourceManager) }
-        }
-
-        return RustCoreEngine.filterAndRankByRelevance(
-            query = trimmedQuery,
-            items = items,
-            minScore = FUZZY_MATCH_THRESHOLD,
-            titleSelector = { it.libraryAnime.anime.title },
-            exactMatchPredicate = { it.matches(searchQuery, sourceManager) },
-            exactTitlePredicate = {
-                it.libraryAnime.anime.title.contains(trimmedQuery, ignoreCase = true)
-            },
-            negativeExclusionPredicate = { passesNegativeExclusions(negativeTokens, it) },
-        )
-    }
-
-    private fun passesNegativeExclusions(
-        negativeTokens: List<String>,
-        item: AnimeLibraryItem,
-    ): Boolean {
-        if (negativeTokens.isEmpty()) return true
-        val anime = item.libraryAnime.anime
-        val sourceName by lazy { sourceManager.getOrStub(anime.source).getNameForAnimeInfo() }
-        return negativeTokens.none { excluded ->
-            anime.title.contains(excluded, ignoreCase = true) ||
-                anime.author?.contains(excluded, ignoreCase = true) == true ||
-                anime.artist?.contains(excluded, ignoreCase = true) == true ||
-                anime.description?.contains(excluded, ignoreCase = true) == true ||
-                anime.genre?.any { it.equals(excluded, ignoreCase = true) } == true ||
-                sourceName.contains(excluded, ignoreCase = true)
-        }
-    }
-
     private suspend fun AnimeLibraryMap.applyFilters(
         trackMap: Map<Long, List<AnimeTrack>>,
         trackingFilter: Map<Long, TriState>,
@@ -344,69 +293,58 @@ class AnimeLibraryViewModel(
         val includedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_IS) it.key else null }
         val trackFiltersIsIgnored = includedTracks.isEmpty() && excludedTracks.isEmpty()
 
-        fun triMode(state: TriState): Int = when (state) {
-            TriState.DISABLED -> 0
-            TriState.ENABLED_IS -> 1
-            TriState.ENABLED_NOT -> 2
+        val filterFnDownloaded: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterDownloaded) { it.isLocal || it.downloadCount > 0 }
         }
 
-        val filterModes = intArrayOf(
-            triMode(filterDownloaded),
-            triMode(filterUnseen),
-            triMode(filterStarted),
-            triMode(filterBookmarked),
-            triMode(filterCompleted),
-            triMode(filterIntervalCustom),
-            if (skipOutsideReleasePeriod) 1 else 0,
-        )
-
-        val activeTrackerIds = if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) {
-            emptyList()
-        } else {
-            trackingFilter.keys.take(62).toList()
+        val filterFnUnseen: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterUnseen) { it.libraryAnime.unseenCount > 0 }
         }
-        val trackerBitById = HashMap<Long, Long>(activeTrackerIds.size).apply {
-            activeTrackerIds.forEachIndexed { idx, tid -> put(tid, 1L shl idx) }
-        }
-        var includedTrackMask = 0L
-        for (tid in includedTracks) includedTrackMask = includedTrackMask or (trackerBitById[tid] ?: 0L)
-        var excludedTrackMask = 0L
-        for (tid in excludedTracks) excludedTrackMask = excludedTrackMask or (trackerBitById[tid] ?: 0L)
 
-        return mapValues { (_, items) ->
-            if (items.isEmpty()) return@mapValues items
-            val flags = IntArray(items.size) { i ->
-                val item = items[i]
-                var mask = 0
-                if (item.isLocal || item.downloadCount > 0) mask = mask or 1
-                if (item.libraryAnime.unseenCount > 0) mask = mask or 2
-                if (item.libraryAnime.hasStarted) mask = mask or 4
-                if (item.libraryAnime.hasBookmarks) mask = mask or 8
-                if (item.libraryAnime.anime.status.toInt() == SAnime.COMPLETED) mask = mask or 16
-                if (item.libraryAnime.anime.fetchInterval < 0) mask = mask or 32
-                mask
-            }
-            val itemTrackMasks = if (trackerBitById.isEmpty()) {
-                LongArray(0)
+        val filterFnStarted: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterStarted) { it.libraryAnime.hasStarted }
+        }
+
+        val filterFnBookmarked: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterBookmarked) { it.libraryAnime.hasBookmarks }
+        }
+
+        val filterFnCompleted: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterCompleted) { it.libraryAnime.anime.status.toInt() == SAnime.COMPLETED }
+        }
+
+        val filterFnIntervalCustom: (AnimeLibraryItem) -> Boolean = {
+            if (skipOutsideReleasePeriod) {
+                applyFilter(filterIntervalCustom) { it.libraryAnime.anime.fetchInterval < 0 }
             } else {
-                LongArray(items.size) { i ->
-                    var tm = 0L
-                    val tracks = trackMap[items[i].libraryAnime.id].orEmpty()
-                    for (t in tracks) {
-                        tm = tm or (trackerBitById[t.trackerId] ?: 0L)
-                    }
-                    tm
-                }
+                true
             }
-            val kept = RustCoreEngine.filterLibraryIndices(
-                flagsBitmask = flags,
-                filterModes = filterModes,
-                itemTrackMasks = itemTrackMasks,
-                includedTrackMask = includedTrackMask,
-                excludedTrackMask = excludedTrackMask,
-            )
-            kept.map { items[it] }
         }
+
+        val filterFnTracking: (AnimeLibraryItem) -> Boolean = tracking@{ item ->
+            if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
+
+            val animeTracks = trackMap
+                .mapValues { entry -> entry.value.map { it.trackerId } }[item.libraryAnime.id]
+                .orEmpty()
+
+            val isExcluded = excludedTracks.isNotEmpty() && animeTracks.fastAny { it in excludedTracks }
+            val isIncluded = includedTracks.isEmpty() || animeTracks.fastAny { it in includedTracks }
+
+            !isExcluded && isIncluded
+        }
+
+        val filterFn: (AnimeLibraryItem) -> Boolean = {
+            filterFnDownloaded(it) &&
+                filterFnUnseen(it) &&
+                filterFnStarted(it) &&
+                filterFnBookmarked(it) &&
+                filterFnCompleted(it) &&
+                filterFnIntervalCustom(it) &&
+                filterFnTracking(it)
+        }
+
+        return mapValues { (_, value) -> value.fastFilter(filterFn) }
     }
 
     private fun AnimeLibraryMap.applySort(
@@ -513,56 +451,13 @@ class AnimeLibraryViewModel(
                 return@mapValues value.shuffled(Random(libraryPreferences.randomAnimeSortSeed.get()))
             }
 
-            if (value.size <= 1) return@mapValues value
-
             // Use groupSort if we're in a grouped mode, otherwise use the category's sort
             val sortMode = groupSort ?: key.sort
-            val sortType = when (sortMode.type) {
-                AnimeLibrarySort.Type.Alphabetical -> 0
-                AnimeLibrarySort.Type.LastSeen -> 1
-                AnimeLibrarySort.Type.LastUpdate -> 2
-                AnimeLibrarySort.Type.UnseenCount -> 3
-                AnimeLibrarySort.Type.TotalEpisodes -> 4
-                AnimeLibrarySort.Type.LatestEpisode -> 5
-                AnimeLibrarySort.Type.EpisodeFetchDate -> 6
-                AnimeLibrarySort.Type.DateAdded -> 7
-                AnimeLibrarySort.Type.TrackerMean -> 8
-                AnimeLibrarySort.Type.AiringTime -> 9
-                AnimeLibrarySort.Type.Random -> 0
-            }
-            val n = value.size
-            val titles = List(n) { value[it].libraryAnime.anime.title }
-            val emptyLong = LongArray(0)
-            val emptyDouble = DoubleArray(0)
-            val lastViewed = if (sortType == 1) LongArray(n) { value[it].libraryAnime.lastSeen } else emptyLong
-            val lastUpdate = if (sortType == 2) LongArray(n) { value[it].libraryAnime.anime.lastUpdate } else emptyLong
-            val unviewed = if (sortType == 3 || sortType == 9) LongArray(n) { value[it].libraryAnime.unseenCount } else emptyLong
-            val totalCount = if (sortType == 4) LongArray(n) { value[it].libraryAnime.totalCount } else emptyLong
-            val latestUpload = if (sortType == 5) LongArray(n) { value[it].libraryAnime.latestUpload } else emptyLong
-            val fetchedAt = if (sortType == 6) LongArray(n) { value[it].libraryAnime.episodeFetchedAt } else emptyLong
-            val dateAdded = if (sortType == 7) LongArray(n) { value[it].libraryAnime.anime.dateAdded } else emptyLong
-            val scores = if (sortType == 8) {
-                DoubleArray(n) { trackerScores[value[it].libraryAnime.id] ?: defaultTrackerScoreSortValue }
-            } else {
-                emptyDouble
-            }
-            val airingAt = if (sortType == 9) LongArray(n) { value[it].libraryAnime.anime.nextEpisodeAiringAt } else emptyLong
+            val comparator = sortMode.comparator()
+                .let { if (sortMode.isAscending) it else it.reversed() }
+                .thenComparator(sortAlphabetically)
 
-            val sortedIndices = RustCoreEngine.sortLibraryIndices(
-                titles = titles,
-                lastViewed = lastViewed,
-                lastUpdate = lastUpdate,
-                unviewedCount = unviewed,
-                totalCount = totalCount,
-                latestUpload = latestUpload,
-                fetchedAt = fetchedAt,
-                dateAdded = dateAdded,
-                trackerScore = scores,
-                airingAt = airingAt,
-                sortType = sortType,
-                ascending = sortMode.isAscending,
-            )
-            sortedIndices.map { value[it] }
+            value.sortedWith(comparator)
         }
     }
 
@@ -733,14 +628,14 @@ class AnimeLibraryViewModel(
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
         return getEpisodesByAnimeId.await(anime.id)
-            .getNextUnseen(anime, preferences.downloadedOnly.get(), downloadManager)
+            .getNextUnseen(anime, downloadManager)
     }
 
     /** Every episode left to watch of each selected anime, anime in selection order. */
     suspend fun unseenEpisodesOfSelection(): List<Pair<Anime, Episode>> =
         state.value.selection.flatMap { item ->
             getEpisodesByAnimeId.await(item.anime.id)
-                .getUnseenInWatchOrder(item.anime, preferences.downloadedOnly.get(), downloadManager)
+                .getUnseenInWatchOrder(item.anime, downloadManager)
                 .map { item.anime to it }
         }
 
@@ -834,26 +729,6 @@ class AnimeLibraryViewModel(
             }
         }
         clearSelection()
-    }
-
-    /**
-     * Remove entries from Library without touching downloads, local files, or entry data.
-     * Returns the original entries so the caller can offer an Undo action.
-     */
-    suspend fun removeFromLibrary(animeList: List<Anime>): List<Anime> {
-        val entries = animeList.distinctBy { it.id }.filter { it.favorite }
-        if (entries.isNotEmpty()) {
-            updateAnime.awaitAll(entries.map { AnimeUpdate(favorite = false, id = it.id) })
-        }
-        return entries
-    }
-
-    /** Restore Library membership for entries returned by [removeFromLibrary]. */
-    suspend fun restoreLibraryEntries(animeList: List<Anime>) {
-        val entries = animeList.distinctBy { it.id }
-        if (entries.isNotEmpty()) {
-            updateAnime.awaitAll(entries.map { AnimeUpdate(favorite = true, id = it.id) })
-        }
     }
 
     /**
@@ -1283,7 +1158,13 @@ class AnimeLibraryViewModel(
         val secretCategoriesShown: Boolean = false,
         val secretCategoryPage: SecretCategoryPage = SecretCategoryPage(),
     ) {
-        val libraryCount by lazy {
+        /** Without the selection and the dialogs acting on it. */
+        fun withoutSelection(): State = copy(
+            selection = persistentListOf(),
+            dialog = dialog.takeIf { it == Dialog.SettingsSheet },
+        )
+
+        private val libraryCount by lazy {
             library.values
                 .flatten()
                 .fastDistinctBy { it.libraryAnime.anime.id }

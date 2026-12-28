@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
 import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,12 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val HISTORY_PAGE_SIZE = 200
 
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
+
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
@@ -111,8 +118,13 @@ class AnimeHistoryViewModel(
     private val hasMoreHistory = MutableStateFlow(true)
     private val loadingMoreHistory = MutableStateFlow(false)
 
-    private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
-        .flatMapLatest { (query, sort) ->
+    private val history = combine(
+        searchQuery.debounce(250),
+        sortMode,
+        retryTrigger,
+        uiPreferences.historyGroupingMode.changes(),
+    ) { query, sort, _, groupingMode -> Triple(query, sort, groupingMode) }
+        .flatMapLatest { (query, sort, groupingMode) ->
             val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
             historyPageRequest.value = request
             additionalHistory.value = emptyList()
@@ -136,7 +148,7 @@ class AnimeHistoryViewModel(
                 .distinctUntilChanged()
                 .map<List<AnimeHistoryWithRelations>, List<AnimeHistoryUiModel>?> {
                     hasError.value = false
-                    it.toAnimeHistoryUiModels(sort)
+                    it.toAnimeHistoryUiModels(sort, groupingMode)
                 }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -272,7 +284,7 @@ class AnimeHistoryViewModel(
         sortMode.update { coerced }
     }
 
-    private fun List<AnimeHistoryWithRelations>.toAnimeHistoryUiModels(sortMode: Int): List<AnimeHistoryUiModel> {
+    private fun List<AnimeHistoryWithRelations>.toAnimeHistoryUiModels(sortMode: Int, groupingMode: Int): List<AnimeHistoryUiModel> {
         val sorted = when (sortMode) {
             1 -> sortedBy { it.seenAt?.time ?: Long.MIN_VALUE }
             2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
@@ -293,8 +305,8 @@ class AnimeHistoryViewModel(
         }
         return sorted.map { AnimeHistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
-                val beforeDate = before?.item?.seenAt?.time?.toLocalDate()
-                val afterDate = after?.item?.seenAt?.time?.toLocalDate()
+                val beforeDate = before?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 when {
                     beforeDate != afterDate && afterDate != null -> AnimeHistoryUiModel.Header(afterDate)
 

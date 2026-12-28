@@ -19,6 +19,7 @@ import eu.kanade.presentation.history.manga.MangaHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
 import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,12 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val HISTORY_PAGE_SIZE = 200
 
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
+
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
@@ -109,8 +116,13 @@ class MangaHistoryViewModel(
     private val hasMoreHistory = MutableStateFlow(true)
     private val loadingMoreHistory = MutableStateFlow(false)
 
-    private val history = combine(searchQuery.debounce(250), sortMode, retryTrigger) { query, sort, _ -> query to sort }
-        .flatMapLatest { (query, sort) ->
+    private val history = combine(
+        searchQuery.debounce(250),
+        sortMode,
+        retryTrigger,
+        uiPreferences.historyGroupingMode.changes(),
+    ) { query, sort, _, groupingMode -> Triple(query, sort, groupingMode) }
+        .flatMapLatest { (query, sort, groupingMode) ->
             val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
             historyPageRequest.value = request
             additionalHistory.value = emptyList()
@@ -134,7 +146,7 @@ class MangaHistoryViewModel(
                 .distinctUntilChanged()
                 .map<List<MangaHistoryWithRelations>, List<MangaHistoryUiModel>?> {
                     hasError.value = false
-                    it.toHistoryUiModels(sort)
+                    it.toHistoryUiModels(sort, groupingMode)
                 }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -256,7 +268,7 @@ class MangaHistoryViewModel(
         sortMode.update { coerced }
     }
 
-    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int): List<MangaHistoryUiModel> {
+    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int, groupingMode: Int): List<MangaHistoryUiModel> {
         val sorted = when (sortMode) {
             1 -> sortedBy { it.readAt?.time ?: Long.MIN_VALUE }
             2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
@@ -277,8 +289,8 @@ class MangaHistoryViewModel(
         }
         return sorted.map { MangaHistoryUiModel.Item(it) }
             .insertSeparators { before, after ->
-                val beforeDate = before?.item?.readAt?.time?.toLocalDate()
-                val afterDate = after?.item?.readAt?.time?.toLocalDate()
+                val beforeDate = before?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
                 when {
                     beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate)
 

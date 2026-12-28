@@ -51,7 +51,9 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SQLDelight safety: `SCHEMA_UNCHANGED` — only SELECT queries were added; no table/column DDL or migration was required.
 - CHUNK 4 STATUS: DONE — added persisted day/week/month grouping preference and separate Anime/Manga collapsed-group key storage. Both ViewModels expose `groupingMode` and `collapsedGroups` in `State`, with setters that persist changes.
 - CHUNK 4 FEATURE COMMIT: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
-- NEXT CHUNK: date grouping in both ViewModels, consuming the persisted grouping mode.
+- CHUNK 5 STATUS: DONE — both ViewModels now subscribe to the persisted grouping mode and normalize date separators to day, Monday-based week, or month-start dates. Existing header model remains compatible; the UI receives the normalized date key.
+- CHUNK 5 FEATURE COMMIT: pending (this commit).
+- NEXT CHUNK: collapsed-group header UI and hiding children when a group is collapsed.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
@@ -118,4 +120,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
-- Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; #5 and #6 remain deferred.
+- Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.

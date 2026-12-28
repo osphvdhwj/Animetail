@@ -15,6 +15,12 @@ class GetMangaHistory(
         return repository.getHistoryByMangaId(mangaId)
     }
 
+    fun subscribePaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<MangaHistoryWithRelations>> =
+        repository.getMangaHistoryPaged(query, sortMode, limit, offset)
+
+    suspend fun awaitPage(query: String, sortMode: Long, limit: Long, offset: Long): List<MangaHistoryWithRelations> =
+        repository.getMangaHistoryPage(query, sortMode, limit, offset)
+
     fun subscribe(query: String): Flow<List<MangaHistoryWithRelations>> {
         return repository.getMangaHistory(query)
     }

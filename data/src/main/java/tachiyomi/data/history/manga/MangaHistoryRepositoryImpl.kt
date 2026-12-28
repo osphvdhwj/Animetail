@@ -66,6 +66,16 @@ class MangaHistoryRepositoryImpl(
             .subscribeToList()
     }
 
+    override fun getMangaHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<MangaHistoryWithRelations>> =
+        database.historyViewQueries.historyPaged(query, sortMode, limit, offset, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!, coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!, readAt, readDuration!!, readCount!!)
+            }).subscribeToList()
+
+    override suspend fun getMangaHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<MangaHistoryWithRelations> =
+        database.historyViewQueries.historyPaged(query, sortMode, limit, offset, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!, coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!, readAt, readDuration!!, readCount!!)
+            }).awaitAsList()
+
     override suspend fun getLastMangaHistory(): MangaHistoryWithRelations? {
         return database.historyViewQueries
             .getLatestHistory(

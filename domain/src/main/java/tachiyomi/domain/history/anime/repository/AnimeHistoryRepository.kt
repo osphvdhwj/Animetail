@@ -9,6 +9,10 @@ interface AnimeHistoryRepository {
 
     fun getAnimeHistory(query: String): Flow<List<AnimeHistoryWithRelations>>
 
+    fun getAnimeHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>>
+
+    suspend fun getAnimeHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations>
+
     suspend fun getLastAnimeHistory(): AnimeHistoryWithRelations?
 
     suspend fun resetAnimeHistory(historyId: Long)

@@ -80,3 +80,29 @@ ON animehistoryView.episodeId = episodes._id
 WHERE animehistoryView.seenAt > 0
 ORDER BY animehistoryView.seenAt DESC
 LIMIT 1;
+
+ 
+animehistoryPaged:
+SELECT
+    animehistoryView.id, animehistoryView.animeId, animehistoryView.episodeId,
+    animehistoryView.title, animehistoryView.thumbnailUrl, animehistoryView.source,
+    animehistoryView.favorite, animehistoryView.cover_last_modified,
+    animehistoryView.episodeNumber, episodes.name AS episodeName,
+    episodes.seen AS seen, episodes.last_second_seen AS lastSecondSeen,
+    episodes.total_seconds AS totalSeconds, animehistoryView.seenAt,
+    animehistoryView.watchedCount
+FROM animehistoryView
+JOIN episodes ON animehistoryView.episodeId = episodes._id
+WHERE animehistoryView.seenAt > 0
+AND animehistoryView.maxSeenAtEpisodeId = animehistoryView.episodeId
+AND (
+    lower(animehistoryView.title) LIKE ('%' || :query || '%')
+    OR lower(episodes.name) LIKE ('%' || :query || '%')
+    OR CAST(animehistoryView.episodeNumber AS TEXT) LIKE ('%' || :query || '%')
+    OR CAST(animehistoryView.source AS TEXT) LIKE ('%' || :query || '%')
+)
+ORDER BY
+    CASE WHEN :sortMode = 1 THEN animehistoryView.seenAt END ASC,
+    CASE WHEN :sortMode != 1 THEN animehistoryView.seenAt END DESC,
+    animehistoryView.id DESC
+LIMIT :limit OFFSET :offset;

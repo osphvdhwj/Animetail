@@ -132,8 +132,10 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ARCHITECTURE_CONFLICT: none blocking. Retain adapter/header grouping and manager queue persistence; apply each comparator inside each source header and preserve drag/manual reorder behavior.
 - ESTIMATE: 3–5 chunks.
 - CHUNK PLAN: Chunk 1 — verify/retain the existing enum and persisted preference (already satisfied at the assessment base; no duplicate source change). Chunk 2 — wire persisted four-mode sorting into both ViewModels and queue updates. Chunk 3 — replace the UI sort menus with the four-mode selector. Chunk 4 — remove obsolete menu paths and ensure manual reorder semantics remain correct. Chunk 5 — focused tests, if test infrastructure permits.
-- CHUNK 1: ALREADY PRESENT at base `0c33fbf1`; no code change or feature commit is warranted for duplicate declarations. The enum, preference key and ADDED_TIME default were verified directly.
-- ASSESSMENT UPDATE: corrected the earlier one-chunk assessment; full persisted-sort adaptation is 3–5 chunks. No queue implementation code changed in this assessment.
+- CHUNK 1: ALREADY PRESENT at base `0c33fbf1`; no code change or feature commit was warranted for duplicate declarations. The enum, preference key and ADDED_TIME default were verified directly.
+- CHUNK 2: DONE — injected `DownloadPreferences` into both adapter ViewModels and combined each manager queue flow with `downloadQueueSort.changes()` (seeded from the persisted value). Both queues now sort within their existing source headers and update live when the preference changes. ADDED_TIME preserves manager order; TITLE is lowercase ascending; Manga SIZE is page count descending; Anime SIZE is the last reported transfer content length descending; PROGRESS is percentage descending. Manual drag/move/reorder resets the preference to ADDED_TIME, matching reference behavior. AnimeDownload now retains the reported content length for SIZE sorting; unknown sizes are treated as zero. No UI menu paths were removed. Commit: `4e2e1b71c2c793a4188ec331419c228f1d6500b9`.
+- CHUNK 2 NOTE: Reference Anime SIZE uses `transfer?.totalBytes ?: 0L`; this older branch has no transfer object, so the existing `ProgressListener.update(bytesRead, contentLength, done)` callback now retains `contentLength` as `totalBytes`, preserving the same meaning without importing the newer transfer model.
+- ASSESSMENT UPDATE: corrected the earlier one-chunk assessment; full persisted-sort adaptation is 3–5 chunks.
 
 ## 8. SyncYomi device identification / sync lifecycle
 - STATUS: DONE
@@ -177,8 +179,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 7 (#1, #2, #3, #4, #5, #6, #8)
-- IN_PROGRESS: 0
-- READY_FOR_PORT: 3 (#7, #10, #11)
+- IN_PROGRESS: 1 (#7)
+- READY_FOR_PORT: 2 (#10, #11)
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 initially skipped for architecture/size/dependency gaps.

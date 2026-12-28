@@ -52,7 +52,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 4 STATUS: DONE — added persisted day/week/month grouping preference and separate Anime/Manga collapsed-group key storage. Both ViewModels expose `groupingMode` and `collapsedGroups` in `State`, with setters that persist changes.
 - CHUNK 4 FEATURE COMMIT: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
 - CHUNK 5 STATUS: DONE — both ViewModels now subscribe to the persisted grouping mode and normalize date separators to day, Monday-based week, or month-start dates. Existing header model remains compatible; the UI receives the normalized date key.
-- CHUNK 5 FEATURE COMMIT: pending (this commit).
+- CHUNK 5 FEATURE COMMIT: `fd72b2b319a11297d5d8580372af49f17276b6d4`.
 - NEXT CHUNK: collapsed-group header UI and hiding children when a group is collapsed.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`

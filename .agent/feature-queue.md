@@ -44,7 +44,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 | Full-history bulk delete safety and usage-stat refresh around paged data | viewmodels (Anime + Manga) | ~20–40 lines each |
 - ALREADY PRESENT ON MASTER: baseline history screens/viewmodels, basic sort/search, selection actions, time filter bar, and basic per-date headers. These are not to be duplicated.
 - CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) wire generation token + stale page response checks in both viewmodels; (3) persisted grouping/collapse state; (4) collapsed-group UI; (5) continue-watching row model/composable; (6) derive and insert rows in both screens; (7) remaining reference-only filters/cleanup polish.
-- CHUNK 1 STATUS: pending at assessment commit; no app source changed yet.
+- CHUNK 1 STATUS: DONE — added `HistoryPaginationPolicy.kt` with `HistoryPageRequest(query, sortMode, generation)` and `isCurrentHistoryPageRequest` equality guard. Commit: `6ec66147d6531e01b092041d91814b1b65d0ca46`.
+- NEXT CHUNK: wire request-generation token and stale-page guards into AnimeHistoryViewModel and MangaHistoryViewModel; do not yet change the UI or preferences.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.
@@ -109,4 +110,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - PENDING: 0 (among active deferred-feature work)
 - SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections), #9 (14 missing shader assets and large CNN files; >500-line gap), #10 (missing Downloads Library viewmodel and screen; >500-line gap), #11 (TrackerCatalogItem and catalog callback/data integration missing).
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
-- Session 3: #4 incremental implementation started; #5 and #6 deferred behind #4.
+- Session 3: #4 gap assessed and chunk 1 completed; #5 and #6 remain deferred behind #4.

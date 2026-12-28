@@ -41,7 +41,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.tachiyomi.util.system.toast
 import androidx.compose.runtime.Composable
@@ -364,7 +364,7 @@ fun MediaDetailsBottomSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            IconButton(
+                            AppIconButton(
                                 onClick = {
                                     if (userProgress > 0) {
                                         userProgress--
@@ -383,7 +383,7 @@ fun MediaDetailsBottomSheet(
                                 fontWeight = FontWeight.Bold,
                             )
 
-                            IconButton(
+                            AppIconButton(
                                 onClick = {
                                     if (totalCount == 0 || userProgress < totalCount) {
                                         userProgress++

@@ -17,7 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -121,7 +121,7 @@ private fun MoreMenu(
     val onClick = onClickIcon ?: { expanded = true }
 
     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
-        IconButton(
+        AppIconButton(
             onClick = onClick,
         ) {
             Icon(

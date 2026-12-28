@@ -19,7 +19,7 @@ package eu.kanade.presentation.player.components
 
 import android.view.MotionEvent
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInteropFilter
-import tachiyomi.presentation.core.design.bouncyPress
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -48,9 +47,8 @@ fun RepeatingIconButton(
     val currentClickListener by rememberUpdatedState(onClick)
     var pressed by remember { mutableStateOf(false) }
 
-    IconButton(
+    AppIconButton(
         modifier = modifier
-            .bouncyPress(enabled = enabled, interactionSource = interactionSource)
             .pointerInteropFilter {
             pressed = when (it.action) {
                 MotionEvent.ACTION_DOWN -> true

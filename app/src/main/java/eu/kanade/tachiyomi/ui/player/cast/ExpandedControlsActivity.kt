@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.google.android.gms.cast.framework.CastButtonFactory
@@ -60,7 +60,7 @@ class ExpandedControlsActivity : ComponentActivity() {
                         castContext = castContext,
                         onBackPressed = { minimizePlayer() },
                         navigationIcon = {
-                            IconButton(onClick = { minimizePlayer() }) {
+                            AppIconButton(onClick = { minimizePlayer() }) {
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
                                     contentDescription = "Minimize",

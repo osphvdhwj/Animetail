@@ -34,7 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -105,7 +105,7 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
             TopAppBar(
                 title = { Text(if (selectedIds.isEmpty()) "Downloads Library" else "${selectedIds.size} selected") },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    AppIconButton(onClick = {
                         if (selectedIds.isNotEmpty()) selectedIds = emptySet() else navigator.pop()
                     }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = if (selectedIds.isEmpty()) "Back" else "Clear selection")
@@ -116,7 +116,7 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                         TextButton(onClick = { confirmDelete = true }) { Text("Delete") }
                         TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
                     } else {
-                        IconButton(onClick = { viewModel.refresh(anime) }) {
+                        AppIconButton(onClick = { viewModel.refresh(anime) }) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "Refresh downloads")
                         }
                     }

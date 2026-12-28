@@ -26,7 +26,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -93,7 +93,7 @@ object SettingsMainScreen : Screen() {
                     title = stringResource(MR.strings.label_settings),
                     navigateUp = backPress::invoke,
                     actions = {
-                        IconButton(onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) }) {
+                        AppIconButton(onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(MR.strings.action_search))
                         }
                     },

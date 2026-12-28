@@ -9,7 +9,7 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -82,10 +81,9 @@ fun EditTextPreferenceWidget(
                             Icon(imageVector = Icons.Filled.Error, contentDescription = null)
                         } else {
                             val clearInteractionSource = remember { MutableInteractionSource() }
-                            IconButton(
+                            AppIconButton(
                                 onClick = { textFieldValue = TextFieldValue("") },
                                 interactionSource = clearInteractionSource,
-                                modifier = Modifier.bouncyPress(interactionSource = clearInteractionSource),
                             ) {
                                 Icon(imageVector = Icons.Filled.Cancel, contentDescription = null)
                             }

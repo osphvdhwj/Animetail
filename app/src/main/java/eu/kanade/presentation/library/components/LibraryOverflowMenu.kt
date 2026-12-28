@@ -12,7 +12,7 @@ import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +49,7 @@ internal fun LibraryOverflowMenu(
     }
 
     Box {
-        IconButton(onClick = { expanded = true }) {
+        AppIconButton(onClick = { expanded = true }) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),

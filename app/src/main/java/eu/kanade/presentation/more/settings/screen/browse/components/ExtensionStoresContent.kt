@@ -18,7 +18,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -139,14 +139,14 @@ private fun ExtensionStoresListItem(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    IconButton(onClick = onOpenWebsite) {
+                    AppIconButton(onClick = onOpenWebsite) {
                         Icon(
                             imageVector = Icons.Outlined.Public,
                             contentDescription = stringResource(MR.strings.action_open_in_browser),
                         )
                     }
 
-IconButton(onClick = onCopy) {
+AppIconButton(onClick = onCopy) {
                         Icon(
                             imageVector = Icons.Outlined.ContentCopy,
                             contentDescription = stringResource(MR.strings.action_copy_to_clipboard),
@@ -154,7 +154,7 @@ IconButton(onClick = onCopy) {
                     }
 
                     // KMK -->
-                    IconButton(onClick = if (isDisabled) onEnable else onDisable) {
+                    AppIconButton(onClick = if (isDisabled) onEnable else onDisable) {
                         Icon(
                             imageVector = if (isDisabled) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = stringResource(MR.strings.action_disable),
@@ -162,7 +162,7 @@ IconButton(onClick = onCopy) {
                     }
                     // KMK <--
 
-                    IconButton(onClick = onDelete) {
+                    AppIconButton(onClick = onDelete) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(MR.strings.action_delete),

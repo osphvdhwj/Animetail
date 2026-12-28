@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -103,13 +103,13 @@ fun CastPlayerDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        IconButton(onClick = { castManager.previousVideo() }) {
+                        AppIconButton(onClick = { castManager.previousVideo() }) {
                             Icon(Icons.Default.SkipPrevious, stringResource(TLMR.strings.cast_previous_video))
                         }
-                        IconButton(onClick = { castManager.seekRelative(-30) }) {
+                        AppIconButton(onClick = { castManager.seekRelative(-30) }) {
                             Icon(Icons.Default.FastRewind, stringResource(TLMR.strings.cast_rewind_30s))
                         }
-                        IconButton(
+                        AppIconButton(
                             onClick = {
                                 client?.let { remoteClient ->
                                     if (isPlaying) remoteClient.pause() else remoteClient.play()
@@ -121,10 +121,10 @@ fun CastPlayerDialog(
                                 stringResource(if (isPlaying) TLMR.strings.cast_pause else TLMR.strings.cast_play),
                             )
                         }
-                        IconButton(onClick = { castManager.seekRelative(30) }) {
+                        AppIconButton(onClick = { castManager.seekRelative(30) }) {
                             Icon(Icons.Default.FastForward, stringResource(TLMR.strings.cast_forward_30s))
                         }
-                        IconButton(onClick = { castManager.nextVideo() }) {
+                        AppIconButton(onClick = { castManager.nextVideo() }) {
                             Icon(Icons.Default.SkipNext, stringResource(TLMR.strings.cast_next_video))
                         }
                     }

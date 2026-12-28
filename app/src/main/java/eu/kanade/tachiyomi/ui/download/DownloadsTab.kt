@@ -1,4 +1,6 @@
 ﻿package eu.kanade.tachiyomi.ui.download
+
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material.icons.outlined.Delete
 
 import androidx.compose.foundation.BorderStroke
@@ -218,7 +220,7 @@ data object DownloadsTab : Tab {
                     navigateUp = navigator::pop,
                     actions = {
                         if (actionModeCounter > 0) {
-                            androidx.compose.material3.IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 when (state.currentPage) {
                                     0 -> animeScreenModel.startSelected()
                                     1 -> mangaScreenModel.startSelected()
@@ -229,7 +231,7 @@ data object DownloadsTab : Tab {
                                     contentDescription = "Start"
                                 )
                             }
-                            androidx.compose.material3.IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 when (state.currentPage) {
                                     0 -> animeScreenModel.pauseSelected()
                                     1 -> mangaScreenModel.pauseSelected()
@@ -240,7 +242,7 @@ data object DownloadsTab : Tab {
                                     contentDescription = "Pause"
                                 )
                             }
-                            androidx.compose.material3.IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 when (state.currentPage) {
                                     0 -> animeScreenModel.deleteSelected()
                                     1 -> mangaScreenModel.deleteSelected()
@@ -718,9 +720,9 @@ private fun QueueStepperRow(title: String, value: Int, range: String, onDecrease
             Text(title, style = MaterialTheme.typography.bodyMedium)
             Text(range, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        androidx.compose.material3.IconButton(onClick = onDecrease) { Text("−") }
+        AppIconButton(onClick = onDecrease) { Text("−") }
         Text(value.toString())
-        androidx.compose.material3.IconButton(onClick = onIncrease) { Text("+") }
+        AppIconButton(onClick = onIncrease) { Text("+") }
     }
 }
 

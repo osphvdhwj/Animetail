@@ -35,7 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -313,7 +313,7 @@ private fun DailyALUserListRow(
 
                 // Progress stepper
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                    AppIconButton(
                         onClick = { onUpdate(entry, (entry.progress - 1).coerceAtLeast(0), entry.scoreRaw) },
                         modifier = Modifier.size(26.dp),
                     ) {
@@ -328,7 +328,7 @@ private fun DailyALUserListRow(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    IconButton(
+                    AppIconButton(
                         onClick = {
                             val max = entry.totalEpisodes.takeIf { it > 0 } ?: Int.MAX_VALUE
                             onUpdate(entry, (entry.progress + 1).coerceAtMost(max), entry.scoreRaw)
@@ -363,13 +363,13 @@ private fun DailyALUserListRow(
                     )
                 }
                 Row {
-                    IconButton(
+                    AppIconButton(
                         onClick = { onUpdate(entry, entry.progress, (entry.scoreRaw - 10).coerceAtLeast(0)) },
                         modifier = Modifier.size(24.dp),
                     ) {
                         Icon(Icons.Outlined.Remove, contentDescription = "Lower score", modifier = Modifier.size(13.dp))
                     }
-                    IconButton(
+                    AppIconButton(
                         onClick = { onUpdate(entry, entry.progress, (entry.scoreRaw + 10).coerceAtMost(100)) },
                         modifier = Modifier.size(24.dp),
                     ) {

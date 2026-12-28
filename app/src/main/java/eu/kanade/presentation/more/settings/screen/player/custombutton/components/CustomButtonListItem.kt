@@ -15,7 +15,7 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,20 +67,20 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
 
             val starColor = Color(0xFFFDD835)
             val starImage = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarOutline
-            IconButton(onClick = onTogglePrimary) {
+            AppIconButton(onClick = onTogglePrimary) {
                 Icon(
                     imageVector = starImage,
                     tint = starColor,
                     contentDescription = null,
                 )
             }
-            IconButton(onClick = onEdit) {
+            AppIconButton(onClick = onEdit) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = stringResource(MR.strings.action_edit),
                 )
             }
-            IconButton(onClick = onDelete) {
+            AppIconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(MR.strings.action_delete),

@@ -50,7 +50,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -603,7 +603,7 @@ fun TimePickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    IconButton(onClick = { currentLayoutType = if (currentLayoutType == 0) 1 else 0 }) {
+                    AppIconButton(onClick = { currentLayoutType = if (currentLayoutType == 0) 1 else 0 }) {
                         Icon(
                             imageVector = if (currentLayoutType == 0) {
                                 Icons.Outlined.Schedule

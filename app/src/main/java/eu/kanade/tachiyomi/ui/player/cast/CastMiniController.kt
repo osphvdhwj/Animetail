@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -175,7 +175,7 @@ fun CastMiniController(
                     horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(
+                    AppIconButton(
                         onClick = { castManager.previousVideo() },
                         modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
@@ -187,7 +187,7 @@ fun CastMiniController(
                         )
                     }
 
-                    IconButton(
+                    AppIconButton(
                         onClick = { castManager.seekRelative(-10) },
                         modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
@@ -199,7 +199,7 @@ fun CastMiniController(
                         )
                     }
 
-                    IconButton(
+                    AppIconButton(
                         onClick = {
                             client?.let { remoteClient ->
                                 if (isPlaying) remoteClient.pause() else remoteClient.play()
@@ -214,7 +214,7 @@ fun CastMiniController(
                         )
                     }
 
-                    IconButton(
+                    AppIconButton(
                         onClick = { castManager.seekRelative(10) },
                         modifier = Modifier.size(DS.Size.controlStandard),
                     ) {
@@ -226,7 +226,7 @@ fun CastMiniController(
                         )
                     }
 
-                    IconButton(
+                    AppIconButton(
                         onClick = { castManager.nextVideo() },
                         modifier = Modifier.size(DS.Size.controlStandard),
                     ) {

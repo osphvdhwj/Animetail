@@ -15,7 +15,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,11 +71,11 @@ internal fun LocalMediaBrowserPlaylistRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onPlay, enabled = canPlay) {
+        AppIconButton(onClick = onPlay, enabled = canPlay) {
             Icon(Icons.Outlined.PlayArrow, contentDescription = "Play playlist")
         }
         androidx.compose.foundation.layout.Box {
-            IconButton(onClick = onMore) {
+            AppIconButton(onClick = onMore) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "Playlist options")
             }
             DropdownMenu(

@@ -27,7 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -417,10 +417,10 @@ internal fun LocalNetworkConnectionsSection() {
                             currentPath = connection.path.trim('/').ifBlank { if (connection.protocol == NetworkProtocol.SMB) "" else "/" }
                             refresh(connection, currentPath)
                         }) { Text("Browse") }
-                        IconButton(onClick = { editing = connection }) {
+                        AppIconButton(onClick = { editing = connection }) {
                             Icon(Icons.Outlined.Edit, contentDescription = stringResource(TLMR.strings.local_video_network_edit))
                         }
-                        IconButton(onClick = { deleteTarget = connection }) {
+                        AppIconButton(onClick = { deleteTarget = connection }) {
                             Icon(Icons.Outlined.Delete, contentDescription = stringResource(TLMR.strings.local_video_network_delete))
                         }
                     }

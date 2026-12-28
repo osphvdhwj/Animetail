@@ -28,7 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -316,7 +316,7 @@ private fun AnimeMigrationListItemAction(
     Box(modifier) {
         when (result) {
             MigratingAnime.SearchResult.Searching -> {
-                IconButton(onClick = onSkip) {
+                AppIconButton(onClick = onSkip) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = null,
@@ -325,7 +325,7 @@ private fun AnimeMigrationListItemAction(
             }
 
             MigratingAnime.SearchResult.NotFound, is MigratingAnime.SearchResult.Success -> {
-                IconButton(onClick = { menuExpanded = true }) {
+                AppIconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = null,

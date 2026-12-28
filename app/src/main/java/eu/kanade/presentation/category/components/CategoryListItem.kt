@@ -17,7 +17,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,21 +102,21 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     )
                 }
             }
-            if (!selected && !protected) IconButton(onClick = onRename) {
+            if (!selected && !protected) AppIconButton(onClick = onRename) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = stringResource(MR.strings.action_rename_category),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!selected && !protected) IconButton(onClick = onHide) {
+            if (!selected && !protected) AppIconButton(onClick = onHide) {
                 Icon(
                     imageVector = if (category.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                     contentDescription = stringResource(AYMR.strings.action_hide),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!selected && !protected) IconButton(onClick = onDelete) {
+            if (!selected && !protected) AppIconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(MR.strings.action_delete),

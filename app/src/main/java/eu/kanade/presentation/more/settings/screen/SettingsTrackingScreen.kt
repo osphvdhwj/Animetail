@@ -17,7 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -79,7 +79,7 @@ object SettingsTrackingScreen : SearchableSettings {
     @Composable
     override fun RowScope.AppBarAction() {
         val uriHandler = LocalUriHandler.current
-        IconButton(onClick = { uriHandler.openUri("https://aniyomi.org/help/guides/tracking/") }) {
+        AppIconButton(onClick = { uriHandler.openUri("https://aniyomi.org/help/guides/tracking/") }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
                 contentDescription = stringResource(MR.strings.tracking_guide),
@@ -327,7 +327,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         text = stringResource(MR.strings.login_title, tracker.name),
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onDismissRequest) {
+                    AppIconButton(onClick = onDismissRequest) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = stringResource(MR.strings.action_close),
@@ -354,7 +354,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         onValueChange = { password = it },
                         label = { Text(text = stringResource(MR.strings.password)) },
                         trailingIcon = {
-                            IconButton(onClick = { hidePassword = !hidePassword }) {
+                            AppIconButton(onClick = { hidePassword = !hidePassword }) {
                                 Icon(
                                     imageVector = if (hidePassword) {
                                         Icons.Filled.Visibility
@@ -487,7 +487,7 @@ private fun TrackingApiKeyDialog(
                     text = stringResource(TLMR.strings.pref_sync_api_key),
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onDismissRequest) {
+                AppIconButton(onClick = onDismissRequest) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(MR.strings.action_close),

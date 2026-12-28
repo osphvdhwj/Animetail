@@ -11,7 +11,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -219,7 +219,7 @@ data object BrowseTab : Tab {
                         onSelectManga = { isAnime = false },
                     )
                     val browseNotificationCount = if (isAnime) animeBrowseNotifications else mangaBrowseNotifications
-                    IconButton(
+                    AppIconButton(
                         onClick = {
                             if (isAnime) showAnimeExtension() else showExtension()
                         },

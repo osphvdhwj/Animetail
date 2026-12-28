@@ -35,7 +35,7 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -94,7 +94,7 @@ fun ExpandableCard(
         ) {
             title(isExpanded)
             Spacer(Modifier.weight(1f))
-            IconButton(
+            AppIconButton(
                 modifier = Modifier.rotate(rotationState),
                 onClick = { onExpand(!isExpanded) },
             ) {

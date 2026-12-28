@@ -51,7 +51,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -1142,7 +1142,7 @@ fun DailyALAiringListTile(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         // Quick Watch / Search Button
-                        IconButton(
+                        AppIconButton(
                             onClick = { onWatchClick?.invoke() },
                             modifier = Modifier.size(34.dp),
                         ) {
@@ -1155,7 +1155,7 @@ fun DailyALAiringListTile(
                         }
 
                         // Add to Calendar Alert Button
-                        IconButton(
+                        AppIconButton(
                             onClick = onCalendarClick,
                             modifier = Modifier.size(34.dp),
                         ) {
@@ -1256,7 +1256,7 @@ fun AddToCalendarSheet(
                     )
                 }
 
-                IconButton(onClick = onDismiss) {
+                AppIconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, contentDescription = "Close")
                 }
             }

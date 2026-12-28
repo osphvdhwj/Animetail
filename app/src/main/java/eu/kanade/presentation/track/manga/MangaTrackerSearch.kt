@@ -40,7 +40,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -111,7 +111,7 @@ fun MangaTrackerSearch(
             Column {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = onDismissRequest) {
+                        AppIconButton(onClick = onDismissRequest) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = null,
@@ -146,7 +146,7 @@ fun MangaTrackerSearch(
                     },
                     actions = {
                         if (state.text.isNotEmpty()) {
-                            IconButton(
+                            AppIconButton(
                                 onClick = {
                                     state.clearText()
                                     focusRequester.requestFocus()

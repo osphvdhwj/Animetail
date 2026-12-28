@@ -9,7 +9,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +40,7 @@ fun BrowseSourcesControls(
             placeholder = { Text(stringResource(MR.strings.browse_source_search)) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         )
-        IconButton(onClick = { expanded = true }) {
+        AppIconButton(onClick = { expanded = true }) {
             Icon(Icons.Rounded.Sort, contentDescription = stringResource(MR.strings.browse_source_sort))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

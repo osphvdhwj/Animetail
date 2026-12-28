@@ -29,7 +29,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
-import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -166,7 +165,7 @@ fun AppBar(
                 ) { actionMode ->
                     if (actionMode) {
                         val interactionSource = remember { MutableInteractionSource() }
-                        IconButton(modifier = Modifier.bouncyPress(interactionSource = interactionSource), interactionSource = interactionSource, onClick = onCancelActionMode) {
+                        AppIconButton(interactionSource = interactionSource, onClick = onCancelActionMode) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_cancel),
@@ -175,7 +174,7 @@ fun AppBar(
                     } else {
                         navigateUp?.let {
                             val interactionSource = remember { MutableInteractionSource() }
-                            IconButton(modifier = Modifier.bouncyPress(interactionSource = interactionSource), interactionSource = interactionSource, onClick = it) {
+                            AppIconButton(interactionSource = interactionSource, onClick = it) {
                                 UpIcon(navigationIcon = navigationIcon)
                             }
                         }
@@ -266,8 +265,7 @@ fun AppBarActions(
                     state = rememberTooltipState(),
                     focusable = false,
                 ) {
-                    IconButton(
-                        modifier = Modifier.bouncyPress(enabled = action.enabled, interactionSource = interactionSource),
+                    AppIconButton(
                         interactionSource = interactionSource,
                         onClick = action.onClick,
                         enabled = action.enabled,
@@ -302,7 +300,7 @@ fun AppBarActions(
                 state = rememberTooltipState(),
                 focusable = false,
             ) {
-                IconButton(onClick = { showMenu = !showMenu }) {
+                AppIconButton(onClick = { showMenu = !showMenu }) {
                     Icon(
                         Icons.Rounded.MoreVert,
                         contentDescription = stringResource(MR.strings.action_menu_overflow_description),
@@ -341,8 +339,7 @@ fun AppBarActions(
                         animationSpec = DS.Motion.pop(),
                         label = "overflow_icon_rotation",
                     )
-                    IconButton(
-                        modifier = Modifier.bouncyPress(interactionSource = overflowInteractionSource),
+                    AppIconButton(
                         interactionSource = overflowInteractionSource,
                         onClick = { showMenu = !showMenu },
                     ) {
@@ -554,7 +551,7 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        IconButton(
+                        AppIconButton(
                             onClick = {
                                 shouldAutoFocus = true
                                 onChangeSearchQuery("")
@@ -577,7 +574,7 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        IconButton(
+                        AppIconButton(
                             onClick = {
                                 if (textFieldValueState.text.isNotEmpty()) {
                                     pendingSentQueries.addLast("")

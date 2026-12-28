@@ -100,7 +100,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -1970,12 +1970,12 @@ object LocalVideoScreen : Screen() {
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                         title = { Text("${selectedVideoUris.size} selected") },
                         navigationIcon = {
-                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                            AppIconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
                             }
                         },
                         actions = {
-                            IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 val ordered = visibleUris.asSequence()
                                     .filter { it in selectedVideoUris }
                                     .mapNotNull { selectedUri -> videos.orEmpty().firstOrNull { it.uri.toString() == selectedUri } }
@@ -1986,10 +1986,10 @@ object LocalVideoScreen : Screen() {
                                     context.startActivity(PlayerActivity.newFileIntent(context, first.uri, first.title, queue))
                                 }
                             }) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Play") }
-                            IconButton(onClick = { detailsDialogVisible = true }) {
+                            AppIconButton(onClick = { detailsDialogVisible = true }) {
                                 Icon(Icons.Outlined.Info, contentDescription = stringResource(MR.strings.action_info))
                             }
-                            IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 val shareUris = selectedVideoUris.mapNotNull { encodedUri ->
                                     runCatching { Uri.parse(encodedUri) }.getOrNull()
                                         ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
@@ -2011,18 +2011,18 @@ object LocalVideoScreen : Screen() {
                                     context.startActivity(Intent.createChooser(shareIntent, shareTitle))
                                 }
                             }) { Icon(Icons.Outlined.Share, contentDescription = stringResource(MR.strings.action_share)) }
-                            IconButton(onClick = {
+                            AppIconButton(onClick = {
                                 val preference = playerPreferences.blacklistedVideoUris()
                                 preference.set(preference.get() + selectedVideoUris)
                                 selectedVideoUris = emptySet()
                             }) { Icon(Icons.Outlined.Block, contentDescription = stringResource(MR.strings.action_blacklist)) }
                             if (actions.canDelete) {
-                                IconButton(onClick = { deleteDialogVisible = true }) {
+                                AppIconButton(onClick = { deleteDialogVisible = true }) {
                                     Icon(Icons.Outlined.Delete, contentDescription = "Delete")
                                 }
                             }
                             Box {
-                                IconButton(onClick = { selectionActionsExpanded = true }) {
+                                AppIconButton(onClick = { selectionActionsExpanded = true }) {
                                     Icon(Icons.Rounded.MoreVert, contentDescription = "More selection actions")
                                 }
                                 DropdownMenu(
@@ -2112,18 +2112,18 @@ object LocalVideoScreen : Screen() {
                     scrollBehavior = behavior,
                     actions = {
                         if (selectedVideoUris.isNotEmpty()) {
-                            IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                            AppIconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Exit selection mode")
                             }
                         }
                         if (selectedVideoUris.isEmpty()) {
-                        IconButton(onClick = { navigator.push(PlayerSettingsLocalMediaScreen) }) {
+                        AppIconButton(onClick = { navigator.push(PlayerSettingsLocalMediaScreen) }) {
                             Icon(Icons.Outlined.Settings, contentDescription = "Browser settings")
                         }
-                        IconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
+                        AppIconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }
-                        IconButton(onClick = {
+                        AppIconButton(onClick = {
                             gridView = !gridView
                             playerPreferences.localVideoGridView().set(gridView)
                         }) {
@@ -2147,7 +2147,7 @@ object LocalVideoScreen : Screen() {
                                 Text("$columns columns")
                             }
                         }
-                        IconButton(onClick = { sortDialogVisible = true }) {
+                        AppIconButton(onClick = { sortDialogVisible = true }) {
                             Icon(Icons.Rounded.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_view_options))
                         }
                         if (sortDialogVisible) {
@@ -2209,7 +2209,7 @@ object LocalVideoScreen : Screen() {
                         }
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
-                            IconButton(onClick = { moreMenuExpanded = true }) {
+                            AppIconButton(onClick = { moreMenuExpanded = true }) {
                                 Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
                             }
                             DropdownMenu(
@@ -2605,15 +2605,15 @@ object LocalVideoScreen : Screen() {
                                         selectedTreeDocumentIds = emptySet()
                                     },
                                 )
-                                IconButton(enabled = !treeOperationInProgress, onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
-                                IconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh files") }
+                                AppIconButton(enabled = !treeOperationInProgress, onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
+                                AppIconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {
                                     TextButton(enabled = !treeOperationInProgress, onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
-                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
+                                    AppIconButton(enabled = !treeOperationInProgress, onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
                                 }
-                                IconButton(enabled = !treeOperationInProgress, onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
+                                AppIconButton(enabled = !treeOperationInProgress, onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
-                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "File actions") }
+                                    AppIconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(
                                     offset = androidx.compose.ui.unit.DpOffset.Zero,
                                     expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {

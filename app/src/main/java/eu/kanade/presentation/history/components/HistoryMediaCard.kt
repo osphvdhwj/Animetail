@@ -47,7 +47,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -214,7 +214,7 @@ internal fun HistoryQuickFilterBar(
                         },
                         modifier = Modifier.padding(horizontal = DS.Spacing.sm).widthIn(min = 140.dp, max = 220.dp).focusRequester(searchFocusRequester),
                     )
-                    IconButton(onClick = { onSearchQueryChange(""); onSearchActiveChange(false) }) {
+                    AppIconButton(onClick = { onSearchQueryChange(""); onSearchActiveChange(false) }) {
                         Icon(Icons.Outlined.Close, contentDescription = "Close search")
                     }
                 }
@@ -337,7 +337,7 @@ internal fun HistoryQuickFilterBar(
 
         item(key = "history_overflow") {
             Box {
-                IconButton(onClick = { showHistoryMenu = true }) {
+                AppIconButton(onClick = { showHistoryMenu = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(MR.strings.history))
                 }
                 DropdownMenu(

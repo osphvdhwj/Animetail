@@ -36,7 +36,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuBoxScope
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -508,7 +507,7 @@ fun RepeatingIconButton(
     val currentClickListener by rememberUpdatedState(onClick)
     var pressed by remember { mutableStateOf(false) }
 
-    IconButton(
+    AppIconButton(
         modifier = modifier
             .semantics { this.contentDescription = contentDescription }
             .pointerInteropFilter {

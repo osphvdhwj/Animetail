@@ -16,7 +16,7 @@ import androidx.compose.material.icons.outlined.IntegrationInstructions
 import androidx.compose.material.icons.outlined.SettingsApplications
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -157,7 +157,7 @@ private fun FileListItem(
         },
         trailingContent = {
             Box {
-                IconButton(onClick = { onExpand(true) }) {
+                AppIconButton(onClick = { onExpand(true) }) {
                     Icon(Icons.Rounded.MoreHoriz, null)
                 }
                 DropdownMenu(

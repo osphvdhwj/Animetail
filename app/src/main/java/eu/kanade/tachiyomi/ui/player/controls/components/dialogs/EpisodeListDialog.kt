@@ -17,7 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,7 +168,7 @@ private fun EpisodeListItem(
             .clickable(onClick = { onEpisodeClicked(episode.id) })
             .padding(vertical = MaterialTheme.padding.extraSmall),
     ) {
-        IconButton(onClick = { clickBookmark(!isBookmarked) }) {
+        AppIconButton(onClick = { clickBookmark(!isBookmarked) }) {
             Icon(
                 imageVector = Icons.Filled.Bookmark,
                 contentDescription = null,
@@ -179,7 +179,7 @@ private fun EpisodeListItem(
             )
         }
 
-        IconButton(onClick = { clickFillermark(!isFillermarked) }) {
+        AppIconButton(onClick = { clickFillermark(!isFillermarked) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Label,
                 contentDescription = null,

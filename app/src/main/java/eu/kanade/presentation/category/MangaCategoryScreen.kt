@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
@@ -136,7 +136,7 @@ private fun CategoryContent(
     settingsContent()
     if (selectedIds.isNotEmpty()) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.sm), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            IconButton(onClick = onClearSelection) { Icon(Icons.Outlined.Close, contentDescription = "Clear selection") }
+            AppIconButton(onClick = onClearSelection) { Icon(Icons.Outlined.Close, contentDescription = "Clear selection") }
             Text(stringResource(MR.strings.selected_count, selectedIds.size), modifier = Modifier.weight(1f))
             TextButton(onClick = onSelectAll) { Text(stringResource(if (selectedIds == categoriesState.drop(1).filter { it.id != 0L }.map { it.id }.toSet()) MR.strings.action_deselect_all else MR.strings.action_select_all)) }
             TextButton(onClick = onBulkDelete) { Text(stringResource(MR.strings.action_delete)) }

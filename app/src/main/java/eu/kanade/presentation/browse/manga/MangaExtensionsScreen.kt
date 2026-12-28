@@ -23,7 +23,7 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -427,7 +427,7 @@ private fun ExtensionItemActions(
     ) {
         when {
             !isIdle -> {
-                IconButton(onClick = { onClickItemCancel(extension) }) {
+                AppIconButton(onClick = { onClickItemCancel(extension) }) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(MR.strings.action_cancel),
@@ -436,7 +436,7 @@ private fun ExtensionItemActions(
             }
 
             installStep == InstallStep.Error -> {
-                IconButton(onClick = { onClickItemAction(extension) }) {
+                AppIconButton(onClick = { onClickItemAction(extension) }) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(MR.strings.action_retry),
@@ -447,7 +447,7 @@ private fun ExtensionItemActions(
             installStep == InstallStep.Idle -> {
                 when (extension) {
                     is MangaExtension.Installed -> {
-                        IconButton(onClick = { onClickItemSecondaryAction(extension) }) {
+                        AppIconButton(onClick = { onClickItemSecondaryAction(extension) }) {
                             Icon(
                                 imageVector = Icons.Outlined.Settings,
                                 contentDescription = stringResource(MR.strings.action_settings),
@@ -455,7 +455,7 @@ private fun ExtensionItemActions(
                         }
 
                         if (extension.hasUpdate) {
-                            IconButton(onClick = { onClickItemAction(extension) }) {
+                            AppIconButton(onClick = { onClickItemAction(extension) }) {
                                 Icon(
                                     imageVector = Icons.Outlined.GetApp,
                                     contentDescription = stringResource(MR.strings.ext_update),
@@ -465,7 +465,7 @@ private fun ExtensionItemActions(
                     }
 
                     is MangaExtension.Untrusted -> {
-                        IconButton(onClick = { onClickItemAction(extension) }) {
+                        AppIconButton(onClick = { onClickItemAction(extension) }) {
                             Icon(
                                 imageVector = Icons.Outlined.VerifiedUser,
                                 contentDescription = stringResource(MR.strings.ext_trust),
@@ -475,7 +475,7 @@ private fun ExtensionItemActions(
 
                     is MangaExtension.Available -> {
                         if (extension.sources.isNotEmpty()) {
-                            IconButton(
+                            AppIconButton(
                                 onClick = { onClickItemSecondaryAction(extension) },
                             ) {
                                 Icon(
@@ -485,7 +485,7 @@ private fun ExtensionItemActions(
                             }
                         }
 
-                        IconButton(onClick = { onClickItemAction(extension) }) {
+                        AppIconButton(onClick = { onClickItemAction(extension) }) {
                             Icon(
                                 imageVector = Icons.Outlined.GetApp,
                                 contentDescription = stringResource(MR.strings.ext_install),

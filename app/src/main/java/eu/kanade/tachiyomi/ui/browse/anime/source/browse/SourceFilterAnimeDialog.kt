@@ -12,7 +12,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,7 +80,7 @@ fun SourceFilterAnimeDialog(
                     if (shouldShowSavingButton) {
                         // KMK <--
                         // SY -->
-                        IconButton(onClick = onSave) {
+                        AppIconButton(onClick = onSave) {
                             Icon(
                                 Icons.Default.Save,
                                 contentDescription = stringResource(MR.strings.action_save),

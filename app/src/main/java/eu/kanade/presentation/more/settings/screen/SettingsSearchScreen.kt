@@ -21,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -105,7 +105,7 @@ class SettingsSearchScreen(
                         navigationIcon = {
                             val canPop = remember { navigator.canPop }
                             if (canPop) {
-                                IconButton(onClick = navigator::pop) {
+                                AppIconButton(onClick = navigator::pop) {
                                     UpIcon()
                                 }
                             }
@@ -143,7 +143,7 @@ class SettingsSearchScreen(
                         },
                         actions = {
                             if (textFieldState.text.isNotEmpty()) {
-                                IconButton(onClick = { textFieldState.clearText() }) {
+                                AppIconButton(onClick = { textFieldState.clearText() }) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
                                         contentDescription = null,

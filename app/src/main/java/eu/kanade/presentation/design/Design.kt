@@ -348,6 +348,7 @@ object DS {
     val radiusBento get() = CoreDS.radiusBento
     val radiusSheetTop get() = CoreDS.radiusSheetTop
     val radiusPill get() = CoreDS.radiusPill
+    val radiusIconButton get() = CoreDS.radiusIconButton
     val navIslandBottomClearance get() = CoreDS.navIslandBottomClearance
 
     val strokeNone get() = CoreDS.strokeNone

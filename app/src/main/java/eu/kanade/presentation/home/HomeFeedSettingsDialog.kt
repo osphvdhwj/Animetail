@@ -13,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -301,7 +301,7 @@ private fun VisibleSectionsTab(
                     onClick = { onToggleSection(key) },
                 )
             }
-            IconButton(
+            AppIconButton(
                 onClick = { onMoveSection(key, -1) },
                 enabled = index > 0,
             ) {
@@ -310,7 +310,7 @@ private fun VisibleSectionsTab(
                     contentDescription = "Move up",
                 )
             }
-            IconButton(
+            AppIconButton(
                 onClick = { onMoveSection(key, 1) },
                 enabled = index < sections.lastIndex,
             ) {

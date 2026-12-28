@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -160,7 +160,7 @@ fun HomeFeedScreen(
                     )
                 },
                 actions = {
-                    IconButton(
+                    AppIconButton(
                         onClick = {
                             if (selectedMediaType == MediaType.MANGA) {
                                 navigator?.push(GlobalMangaSearchScreen())
@@ -174,7 +174,7 @@ fun HomeFeedScreen(
                             contentDescription = stringResource(MR.strings.action_search),
                         )
                     }
-                    IconButton(
+                    AppIconButton(
                         onClick = {
                             scope.launch { HomeScreen.openTab(HomeScreen.Tab.Updates) }
                         },
@@ -184,7 +184,7 @@ fun HomeFeedScreen(
                             contentDescription = stringResource(MR.strings.label_notifications),
                         )
                     }
-                    IconButton(onClick = { showSettingsDialog = true }) {
+                    AppIconButton(onClick = { showSettingsDialog = true }) {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
                             contentDescription = "Customize Home Feed",

@@ -17,7 +17,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,19 +132,19 @@ fun QueueItemRow(
             horizontalArrangement = Arrangement.End,
             modifier = Modifier.padding(start = DS.Spacing.sm),
         ) {
-            IconButton(
+            AppIconButton(
                 onClick = { castManager.moveQueueItem(item.itemId, 0) },
                 modifier = Modifier.size(DS.Size.controlCompact),
             ) {
                 Icon(Icons.Default.KeyboardArrowUp, stringResource(TLMR.strings.move_to_top), Modifier.size(DS.Size.playerControlIcon))
             }
-            IconButton(
+            AppIconButton(
                 onClick = { castManager.moveQueueItem(item.itemId, Int.MAX_VALUE) },
                 modifier = Modifier.size(DS.Size.controlCompact),
             ) {
                 Icon(Icons.Default.KeyboardArrowDown, stringResource(TLMR.strings.move_to_bottom), Modifier.size(DS.Size.playerControlIcon))
             }
-            IconButton(
+            AppIconButton(
                 onClick = { castManager.removeQueueItem(item.itemId) },
                 modifier = Modifier.size(DS.Size.controlCompact),
             ) {

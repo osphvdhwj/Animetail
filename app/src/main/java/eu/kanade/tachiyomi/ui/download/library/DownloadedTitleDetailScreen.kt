@@ -32,7 +32,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -215,7 +215,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                     })
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    AppIconButton(onClick = {
                         if (selected.isNotEmpty()) selectedIds = emptySet() else navigator.pop()
                     }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = if (selected.isEmpty()) "Back" else "Clear selection")
@@ -224,33 +224,33 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                 actions = {
                     if (selected.isNotEmpty()) {
                         if (anime) {
-                            IconButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsExternally) }) {
+                            AppIconButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsExternally) }) {
                                 Icon(Icons.Outlined.PlayArrow, contentDescription = "Play selected externally")
                             }
                             TextButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsInternally) }) {
                                 Text("Play internally")
                             }
                         }
-                        IconButton(onClick = { updateFinished(true) }) {
+                        AppIconButton(onClick = { updateFinished(true) }) {
                             Icon(Icons.Outlined.Check, contentDescription = "Mark completed")
                         }
                         TextButton(onClick = { updateFinished(false) }) { Text("Mark unfinished") }
-                        IconButton(onClick = { updateBookmarks(true) }) {
+                        AppIconButton(onClick = { updateBookmarks(true) }) {
                             Icon(Icons.Outlined.Bookmark, contentDescription = "Bookmark selected")
                         }
-                        IconButton(onClick = { pendingDelete = selected }) {
+                        AppIconButton(onClick = { pendingDelete = selected }) {
                             Icon(Icons.Outlined.Delete, contentDescription = "Delete selected")
                         }
                         TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
                     } else if (!details?.items.isNullOrEmpty()) {
                         details?.items?.let { items ->
                             nextItem(items)?.let { next ->
-                                IconButton(onClick = { openItem(next) }) {
+                                AppIconButton(onClick = { openItem(next) }) {
                                     Icon(Icons.Outlined.PlayArrow, contentDescription = if (next.started && !next.finished) "Resume" else "Play next")
                                 }
                             }
                             Box {
-                                IconButton(onClick = { titleMenuExpanded = true }) {
+                                AppIconButton(onClick = { titleMenuExpanded = true }) {
                                     Icon(Icons.Rounded.MoreVert, contentDescription = "Title actions")
                                 }
                                 DropdownMenu(expanded = titleMenuExpanded, onDismissRequest = { titleMenuExpanded = false }) {
@@ -522,7 +522,7 @@ private fun DownloadedTitleItemRow(
         }
         if (!selecting) {
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
+                AppIconButton(onClick = { menuExpanded = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

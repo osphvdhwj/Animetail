@@ -18,7 +18,6 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -363,7 +362,7 @@ fun SubtitleDelayTitle(
             }
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onClose, modifier = Modifier.bouncyPress()) {
+        AppIconButton(onClick = onClose) {
             Icon(
                 Icons.Default.Close,
                 null,

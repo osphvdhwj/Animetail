@@ -12,7 +12,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Splitscreen
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,20 +64,20 @@ fun FeedOrderListItem(
             )
         }
         Row {
-            IconButton(
+            AppIconButton(
                 onClick = onMoveUp,
                 enabled = canMoveUp,
             ) {
                 Icon(imageVector = Icons.Outlined.ArrowDropUp, contentDescription = null)
             }
-            IconButton(
+            AppIconButton(
                 onClick = onMoveDown,
                 enabled = canMoveDown,
             ) {
                 Icon(imageVector = Icons.Outlined.ArrowDropDown, contentDescription = null)
             }
             Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onDelete) {
+            AppIconButton(onClick = onDelete) {
                 Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(MR.strings.action_delete))
             }
         }

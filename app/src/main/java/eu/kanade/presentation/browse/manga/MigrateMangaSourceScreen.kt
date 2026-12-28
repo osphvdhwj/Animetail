@@ -14,7 +14,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,7 +102,7 @@ private fun MigrateSourceList(
                     style = MaterialTheme.typography.header,
                 )
 
-                IconButton(onClick = onToggleSortingMode) {
+                AppIconButton(onClick = onToggleSortingMode) {
                     when (sortingMode) {
                         SetMigrateSorting.Mode.ALPHABETICAL -> Icon(
                             Icons.Rounded.SortByAlpha,
@@ -115,7 +115,7 @@ private fun MigrateSourceList(
                         )
                     }
                 }
-                IconButton(onClick = onToggleSortingDirection) {
+                AppIconButton(onClick = onToggleSortingDirection) {
                     when (sortingDirection) {
                         SetMigrateSorting.Direction.ASCENDING -> Icon(
                             Icons.Outlined.ArrowUpward,

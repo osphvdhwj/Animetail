@@ -378,6 +378,12 @@ object DS {
     /** Pill capsules, floating islands, and active indicators. */
     val radiusPill = RoundedCornerShape(100.dp)
 
+    /**
+     * Single shape token for every icon-only action button (back, search, sort, overflow, etc.).
+     * Change this token to restyle all icon buttons together.
+     */
+    val radiusIconButton = RoundedCornerShape(12.dp)
+
     /** Bottom clearance token matching the floating bottom navigation island height + margin. */
     val navIslandBottomClearance = 96.dp
 

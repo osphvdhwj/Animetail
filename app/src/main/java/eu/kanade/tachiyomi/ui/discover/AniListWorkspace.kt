@@ -14,7 +14,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
@@ -120,7 +120,7 @@ internal fun AniListWorkspace(
             )
             Spacer(Modifier.weight(1f))
             if (page != AniListWorkspacePage.PROFILE) {
-                IconButton(
+                AppIconButton(
                     onClick = {
                         if (page == AniListWorkspacePage.DISCOVER) {
                             discoverSearchOpen = true
@@ -147,7 +147,7 @@ internal fun AniListWorkspace(
                 }
             }
             Box {
-                IconButton(onClick = { overflowOpen = true }) {
+                AppIconButton(onClick = { overflowOpen = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = "More options")
                 }
                 DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
@@ -569,7 +569,7 @@ private fun AniListRemoteSearchDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search AniList", modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                AppIconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
             }
         },
         text = {

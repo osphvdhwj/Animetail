@@ -38,7 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -94,7 +94,7 @@ fun SubtitleSettingsPanel(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onDismissRequest) {
+                        AppIconButton(onClick = onDismissRequest) {
                             Icon(imageVector = Icons.AutoMirrored.Default.ArrowBack, contentDescription = null)
                         }
                     },
@@ -134,7 +134,7 @@ fun SubtitleSettingsPanel(
                             shadow = Shadow(blurRadius = 20f),
                         ),
                     )
-                    IconButton(onDismissRequest) {
+                    AppIconButton(onDismissRequest) {
                         Icon(imageVector = Icons.Default.Close, contentDescription = null)
                     }
                 }

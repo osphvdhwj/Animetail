@@ -11,7 +11,7 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -69,7 +69,7 @@ fun BottomReaderBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (ReaderBottomButton.WebView.isIn(enabledButtons) && onClickWebView != null) {
-                IconButton(onClick = onClickWebView) {
+                AppIconButton(onClick = onClickWebView) {
                     Icon(
                         imageVector = Icons.Outlined.Public,
                         contentDescription = stringResource(MR.strings.action_open_in_web_view),
@@ -78,7 +78,7 @@ fun BottomReaderBar(
             }
 
             if (ReaderBottomButton.Share.isIn(enabledButtons) && onClickShare != null) {
-                IconButton(onClick = onClickShare) {
+                AppIconButton(onClick = onClickShare) {
                     Icon(
                         imageVector = Icons.Outlined.Share,
                         contentDescription = stringResource(MR.strings.action_share),
@@ -87,7 +87,7 @@ fun BottomReaderBar(
             }
 
             if (ReaderBottomButton.ReadingMode.isIn(enabledButtons)) {
-                IconButton(onClick = onClickReadingMode) {
+                AppIconButton(onClick = onClickReadingMode) {
                     Icon(
                         painter = painterResource(readingMode.iconRes),
                         contentDescription = stringResource(MR.strings.viewer),
@@ -96,7 +96,7 @@ fun BottomReaderBar(
             }
 
             if (ReaderBottomButton.Crop.isIn(enabledButtons)) {
-                IconButton(onClick = onClickCropBorder) {
+                AppIconButton(onClick = onClickCropBorder) {
                     Icon(
                         painter = painterResource(
                             if (cropEnabled) R.drawable.ic_crop_24dp else R.drawable.ic_crop_off_24dp,
@@ -112,7 +112,7 @@ fun BottomReaderBar(
             }
 
             if (ReaderBottomButton.Rotation.isIn(enabledButtons)) {
-                IconButton(onClick = onClickOrientation) {
+                AppIconButton(onClick = onClickOrientation) {
                     Icon(
                         imageVector = orientation.icon,
                         contentDescription = stringResource(MR.strings.pref_rotation_type),
@@ -121,7 +121,7 @@ fun BottomReaderBar(
             }
 
             if (!dualPageSplitEnabled && ReaderBottomButton.PageLayout.isIn(enabledButtons)) {
-                IconButton(onClick = onClickPageLayout) {
+                AppIconButton(onClick = onClickPageLayout) {
                     Icon(
                         painter = painterResource(R.drawable.ic_book_open_variant_24dp),
                         contentDescription = stringResource(TLMR.strings.page_layout),
@@ -130,7 +130,7 @@ fun BottomReaderBar(
             }
 
             if (doublePages) {
-                IconButton(onClick = onClickShiftPage) {
+                AppIconButton(onClick = onClickShiftPage) {
                     Icon(
                         painter = painterResource(R.drawable.ic_page_next_outline_24dp),
                         contentDescription = stringResource(TLMR.strings.shift_double_pages),
@@ -138,7 +138,7 @@ fun BottomReaderBar(
                 }
             }
 
-            IconButton(onClick = onClickSettings) {
+            AppIconButton(onClick = onClickSettings) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = stringResource(MR.strings.action_settings),

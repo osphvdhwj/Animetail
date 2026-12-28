@@ -25,7 +25,7 @@ import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -287,7 +287,7 @@ internal fun GlobalSearchContent(
                                         modifier = Modifier.padding(start = DS.Spacing.sm, top = DS.Spacing.xxs),
                                     )
                                 }
-                                IconButton(onClick = { onClickSource(source) }) {
+                                AppIconButton(onClick = { onClickSource(source) }) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                                         contentDescription = null,

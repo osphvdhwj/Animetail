@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.discover
 
+import tachiyomi.presentation.core.components.AppIconButton
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -293,7 +295,7 @@ private fun ProviderMiniApp(
             )
             Spacer(Modifier.weight(1f))
             if (page == MiniWorkspacePage.HOME || page == MiniWorkspacePage.LIBRARY) {
-                IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
+                AppIconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
                     Icon(Icons.Outlined.Search, contentDescription = "Search")
                 }
             }
@@ -311,7 +313,7 @@ private fun ProviderMiniApp(
                 }
             }
             Box {
-                IconButton(onClick = { overflowMenuOpen = true }) {
+                AppIconButton(onClick = { overflowMenuOpen = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = "More options")
                 }
                 DropdownMenu(expanded = overflowMenuOpen, onDismissRequest = { overflowMenuOpen = false }) {

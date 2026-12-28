@@ -23,7 +23,7 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -115,13 +115,13 @@ fun AnimeImagesDialog(
                         .navigationBarsPadding(),
                 ) {
                     ActionsPill {
-                        IconButton(onClick = onDismissRequest) {
+                        AppIconButton(onClick = onDismissRequest) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = stringResource(MR.strings.action_close),
                             )
                         }
-                        IconButton(onClick = onImageSwitchClicked) {
+                        AppIconButton(onClick = onImageSwitchClicked) {
                             Icon(
                                 imageVector = arrowIcon,
                                 contentDescription = stringResource(alternateImageStringResource),
@@ -147,7 +147,7 @@ fun AnimeImagesDialog(
                         if (onEditClick != null) {
                             Box {
                                 var expanded by remember { mutableStateOf(false) }
-                                IconButton(
+                                AppIconButton(
                                     onClick = {
                                         if ((isCover && isCustomCover) || (!isCover && isCustomBackground)) {
                                             expanded = true

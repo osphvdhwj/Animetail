@@ -26,7 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -277,7 +277,7 @@ fun Screen.profileStatsTab(): TabContent {
                                                     }
                                                 }
                                                 if (profileUrl != null) {
-                                                    IconButton(
+                                                    AppIconButton(
                                                         onClick = { uriHandler.openUri(profileUrl) },
                                                         modifier = Modifier.size(32.dp)
                                                     ) {

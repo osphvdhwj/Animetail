@@ -16,6 +16,7 @@
 
 ### Improved
 
+- UI: route all icon-only action buttons (back, search, sort, overflow, close, and other toolbar icons) through one shared `AppIconButton` component and one `DS.radiusIconButton` shape token. The shared button draws a surface shape and uses the shared appearance surface, so future Material 3 shape and blur changes can be made once for every icon button.
 - Navigation: floating pill styles are now distinct and selectable in Appearance: Expanding pill (selected item shows icon + label, others are icon-only), Glass icon + label (dark translucent capsule, icon above label for every item, inner highlight on the selected item), and Compact inner pill (dark capsule, inner pill on the selected item, compact labels on the other items).
 - Navigation: floating pill animation now runs in the draw phase with stable bar height, so the indicator no longer re-measures the bar or recomposes the Home content. Removed the unthemed ripple from pill items to stop the white flash on tab change. Pill labels no longer show an ellipsis, and bar margins and item padding are balanced.
 - Navigation: the floating pill now sits over the page content again instead of over an empty bottom strip. The bottom bar container has no background in floating or standard mode, so no extra strip or divider shows behind the bar.

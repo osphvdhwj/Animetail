@@ -205,6 +205,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                         IconButton(onClick = { updateFinished(true) }) {
                             Icon(Icons.Outlined.Check, contentDescription = "Mark completed")
                         }
+                        TextButton(onClick = { updateFinished(false) }) { Text("Mark unfinished") }
                         IconButton(onClick = { updateBookmarks(true) }) {
                             Icon(Icons.Outlined.Bookmark, contentDescription = "Bookmark selected")
                         }
@@ -224,6 +225,14 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                                     Icon(Icons.Outlined.MoreVert, contentDescription = "Title actions")
                                 }
                                 DropdownMenu(expanded = titleMenuExpanded, onDismissRequest = { titleMenuExpanded = false }) {
+                                    DropdownMenuItem(text = { Text("Mark all unfinished") }, onClick = {
+                                        titleMenuExpanded = false
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                viewModel.setFinished(anime, mapOf(titleId to items.map { it.id }), false)
+                                            }
+                                        }
+                                    })
                                     DropdownMenuItem(text = { Text("Delete finished") }, onClick = { titleMenuExpanded = false; pendingDelete = items.filter { it.finished }.mapTo(linkedSetOf()) { it.id }.takeIf { it.isNotEmpty() } })
                                     DropdownMenuItem(text = { Text("Delete all downloads") }, onClick = { titleMenuExpanded = false; pendingDelete = items.mapTo(linkedSetOf()) { it.id } })
                                 }

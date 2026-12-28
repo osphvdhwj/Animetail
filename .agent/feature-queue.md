@@ -62,8 +62,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - DEPENDENCY_NEEDED: no. Reference additions use existing Kotlin coroutines, serialization, Android and project APIs; no new library is apparent in `gradle/libs.versions.toml`.
 - ARCHITECTURE_CONFLICT: no blocking conflict identified. Master and reference both use the same MPV-backed `PlayerViewModel` / `PlayerActivity` structure. The missing work is broad but can be split into isolated helpers and narrow integrations.
 - CONTINUE-WATCHING CHECK: #4's ContinueWatching row is the Anime/Manga episode-history surface, not the local-file resume surface. It is not wired to the local URI position preference. Local video resume is reached through the local media browser/player flow; keep the two progress systems separate.
-- CHUNK 1 CANDIDATE: add `EpisodeProgressSaver` and use it for the existing episode-progress update path. This is the smallest isolated correctness improvement; defer broader player changes to later chunks.
-- SESSION NOTE: No chunk implemented in this assessment session. Next: Chunk 1 — serialized episode progress saver.
+- CHUNK 1: DONE — added `EpisodeProgressSaver` using a coroutine `Mutex` and routed the existing `saveEpisodeProgress` path through it. Existing network-stream and incognito/tracker gates are unchanged. Commit: pending.
+- NEXT CHUNK: Boolean playback-position guard (`updatePlayBackPos(Float): Boolean`) and Activity caller; preserve existing callers/signature compatibility until every call site is checked.
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
 ## 6. Per-item Manga pause/resume
@@ -119,4 +119,5 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.
 - Session 6: #4 collapsed-group headers and conditional item rendering in both History screens.
 - Session 7: shared ContinueWatching row, per-type item derivation and top-of-list insertion completed.
-- #5 assessment session: verified existing local URI resume persistence; identified helper/state/lifecycle gaps; no code chunk implemented.
+- #5 assessment session: verified existing local URI resume persistence; identified helper/state/lifecycle gaps.
+- #5 implementation session: Chunk 1 serialized episode progress saver integrated; no schema/dependency changes.

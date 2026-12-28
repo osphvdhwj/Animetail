@@ -102,6 +102,7 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.chapterTypeFro
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.toRustCode
 import eu.kanade.tachiyomi.ui.player.utils.EpisodeCompletionTracker
+import eu.kanade.tachiyomi.ui.player.utils.EpisodeProgressSaver
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editBackground
@@ -2589,19 +2590,12 @@ class PlayerViewModel(
      * Saves this [episode] progress (last second seen and whether it's seen).
      * If incognito mode isn't on or has at least 1 tracker
      */
+    private val episodeProgressSaver = EpisodeProgressSaver { updateEpisode.await(it) }
+
     private suspend fun saveEpisodeProgress(episode: Episode) {
         if (isNetworkStreamSession) return
         if (!incognitoMode || hasTrackers) {
-            updateEpisode.await(
-                EpisodeUpdate(
-                    id = episode.id!!,
-                    seen = episode.seen,
-                    bookmark = episode.bookmark,
-                    fillermark = episode.fillermark,
-                    lastSecondSeen = episode.last_second_seen,
-                    totalSeconds = episode.total_seconds,
-                ),
-            )
+            episodeProgressSaver.save(episode)
         }
     }
 

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.download.library
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -40,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +69,9 @@ import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
 import java.text.Collator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Voyager entry point for the Downloads Library. */
 data class DownloadsLibraryScreen(val anime: Boolean) : VoyagerScreen() {
@@ -85,20 +92,31 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
     var sortExpanded by remember { mutableStateOf(false) }
     var inLibrary by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var sourceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedIds by rememberSaveable(anime) { mutableStateOf(emptySet<Long>()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val state by viewModel.titles(anime).collectAsStateWithLifecycle()
+    BackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Downloads Library") },
+                title = { Text(if (selectedIds.isEmpty()) "Downloads Library" else "${selectedIds.size} selected") },
                 navigationIcon = {
-                    IconButton(onClick = navigator::pop) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    IconButton(onClick = {
+                        if (selectedIds.isNotEmpty()) selectedIds = emptySet() else navigator.pop()
+                    }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = if (selectedIds.isEmpty()) "Back" else "Clear selection")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.refresh(anime) }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh downloads")
+                    if (selectedIds.isNotEmpty()) {
+                        TextButton(onClick = { confirmDelete = true }) { Text("Delete") }
+                        TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
+                    } else {
+                        IconButton(onClick = { viewModel.refresh(anime) }) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh downloads")
+                        }
                     }
                 },
             )
@@ -185,9 +203,41 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                     onLibraryFilter = { inLibrary = it },
                     sourceId = sourceId,
                     onSourceFilter = { sourceId = it },
+                    selectedIds = selectedIds,
+                    onToggleSelection = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
                 )
             }
         }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete downloaded titles?") },
+            text = {
+                Text("Permanently delete all downloaded files for ${selectedIds.size} selected ${if (selectedIds.size == 1) "title" else "titles"}? This cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val ids = selectedIds.toList()
+                        val media = anime
+                        confirmDelete = false
+                        scope.launch {
+                            val selection = withContext(Dispatchers.IO) {
+                                viewModel.downloadedSelection(media, ids)
+                            }
+                            withContext(Dispatchers.IO) {
+                                viewModel.deleteSelection(media, selection.mapValues { (_, itemIds) -> itemIds.toSet() })
+                            }
+                            selectedIds = emptySet()
+                        }
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -201,6 +251,8 @@ private fun DownloadedTitleCatalog(
     onLibraryFilter: (Boolean?) -> Unit,
     sourceId: Long?,
     onSourceFilter: (Long?) -> Unit,
+    selectedIds: Set<Long>,
+    onToggleSelection: (Long) -> Unit,
 ) {
     val collator = remember { Collator.getInstance() }
     var sourceExpanded by remember { mutableStateOf(false) }
@@ -312,7 +364,14 @@ private fun DownloadedTitleCatalog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(titles, key = { it.id }) { title ->
-                    DownloadedTitleCard(title = title, anime = anime)
+                    DownloadedTitleCard(
+                        title = title,
+                        anime = anime,
+                        selected = title.id in selectedIds,
+                        selecting = selectedIds.isNotEmpty(),
+                        onClick = { onToggleSelection(title.id) },
+                        onLongClick = { if (selectedIds.isEmpty()) onToggleSelection(title.id) },
+                    )
                 }
             }
         }
@@ -393,8 +452,20 @@ private fun DownloadedTitlesFeaturedCarousel(
     }
 }
 @Composable
-private fun DownloadedTitleCard(title: DownloadedTitle, anime: Boolean) {
-    Card(Modifier.fillMaxWidth()) {
+private fun DownloadedTitleCard(
+    title: DownloadedTitle,
+    anime: Boolean,
+    selected: Boolean,
+    selecting: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = { if (selecting) onClick() },
+            onLongClick = onLongClick,
+        ),
+    ) {
         Column {
             AsyncImage(
                 model = title.cover,
@@ -426,6 +497,12 @@ private fun DownloadedTitleCard(title: DownloadedTitle, anime: Boolean) {
                 )
                 title.bytes?.let {
                     Text(formatDownloadBytes(it), style = MaterialTheme.typography.labelSmall)
+                }
+                if (selecting || selected) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = selected, onCheckedChange = { onClick() })
+                        Text(if (selected) "Selected" else "Select", style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }

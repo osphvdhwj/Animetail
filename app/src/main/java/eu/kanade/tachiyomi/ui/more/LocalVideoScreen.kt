@@ -19,6 +19,7 @@ import dev.icerock.moko.resources.StringResource
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -89,6 +91,8 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Settings
 import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.outlined.PlaylistAdd
@@ -139,6 +143,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
+import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -467,6 +472,10 @@ object LocalVideoScreen : Screen() {
         val blacklistedVideoUris by produceState(initialValue = playerPreferences.blacklistedVideoUris().get()) {
             playerPreferences.blacklistedVideoUris().changes().collect { value = it }
         }
+        val blacklistedFolderNamesPreference = remember { playerPreferences.localVideoBlacklistedFolders() }
+        val blacklistedFolderNames by produceState(blacklistedFolderNamesPreference.get(), blacklistedFolderNamesPreference) {
+            blacklistedFolderNamesPreference.changes().collect { value = it }
+        }
         val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
         val permissionRequiredText = stringResource(TLMR.strings.local_video_permission_required)
@@ -501,6 +510,12 @@ object LocalVideoScreen : Screen() {
         var selectionActionsExpanded by remember { mutableStateOf(false) }
         var folderMenuExpanded by remember { mutableStateOf(false) }
         var playlistDialogVisible by remember { mutableStateOf(false) }
+        var addToPlaylistDialogVisible by remember { mutableStateOf(false) }
+        var fabMenuExpanded by remember { mutableStateOf(false) }
+        var playLinkDialogVisible by remember { mutableStateOf(false) }
+        var playLinkInput by rememberSaveable { mutableStateOf("") }
+        var folderBlacklistDialogVisible by remember { mutableStateOf(false) }
+        var folderToHide by remember { mutableStateOf<String?>(null) }
         var deleteDialogVisible by remember { mutableStateOf(false) }
         var renameDialogVisible by remember { mutableStateOf(false) }
         var detailsDialogVisible by remember { mutableStateOf(false) }
@@ -590,6 +605,9 @@ object LocalVideoScreen : Screen() {
         var selectedPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
         val savedPlaylists = remember(localVideoPlaylistsEncoded) {
             readLocalMediaPlaylists(localVideoPlaylistsEncoded)
+        }
+        val recentVideos = remember(localVideoRecentHistoryEncoded) {
+            readRecentLocalVideos(localVideoRecentHistoryEncoded)
         }
         var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedPage by rememberSaveable {
@@ -1660,9 +1678,264 @@ object LocalVideoScreen : Screen() {
             )
         }
 
+        if (playLinkDialogVisible) {
+            val trimmedLink = playLinkInput.trim()
+            val linkValid = trimmedLink.isBlank() || LocalMediaBrowserQuickActionsPolicy.isPlayableLink(trimmedLink)
+            AlertDialog(
+                onDismissRequest = { playLinkDialogVisible = false },
+                title = { Text("Play Link") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = playLinkInput,
+                            onValueChange = { playLinkInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Enter URL") },
+                            placeholder = { Text("https://example.com/video.mp4") },
+                            singleLine = true,
+                            isError = !linkValid,
+                        )
+                        if (!linkValid) {
+                            Text(
+                                "Invalid URL protocol",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = trimmedLink.isNotBlank() && linkValid,
+                        onClick = {
+                            val title = trimmedLink.toUri().lastPathSegment?.substringAfterLast('/')?.ifBlank { trimmedLink } ?: trimmedLink
+                            val request = NetworkStreamRequest(url = trimmedLink, title = title)
+                            playLinkDialogVisible = false
+                            playLinkInput = ""
+                            context.startActivity(PlayerActivity.newStreamIntent(context, request))
+                        },
+                    ) { Text("Play") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { playLinkDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
+        if (addToPlaylistDialogVisible) {
+            val selectedItems = videos.orEmpty().filter { it.uri.toString() in selectedVideoUris }
+            AlertDialog(
+                onDismissRequest = { addToPlaylistDialogVisible = false },
+                title = { Text("Add to playlist") },
+                text = {
+                    if (savedPlaylists.isEmpty()) {
+                        Text("No playlists yet.")
+                    } else {
+                        Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                            savedPlaylists.forEach { playlist ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        playlist.name,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    TextButton(
+                                        enabled = selectedItems.isNotEmpty(),
+                                        onClick = {
+                                            val updated = savedPlaylists.map { existing ->
+                                                if (existing.name == playlist.name) {
+                                                    existing.copy(
+                                                        items = LocalVideoPlaylistPolicy.append(existing.items, selectedItems) { it.uri.toString() },
+                                                    )
+                                                } else {
+                                                    existing
+                                                }
+                                            }
+                                            writeLocalMediaPlaylists(playerPreferences, updated)
+                                            selectedVideoUris = emptySet()
+                                            addToPlaylistDialogVisible = false
+                                            context.toast("Added to ${playlist.name}")
+                                            refreshKey++
+                                        },
+                                    ) { Text("Add") }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        addToPlaylistDialogVisible = false
+                        playlistName = ""
+                        playlistDialogVisible = true
+                    }) { Text("New playlist") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { addToPlaylistDialogVisible = false }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
+        folderToHide?.let { folder ->
+            AlertDialog(
+                onDismissRequest = { folderToHide = null },
+                title = { Text("Hide folder") },
+                text = { Text("\"$folder\" will be hidden from Home. Restore it later from More > Hidden folders.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val preference = playerPreferences.localVideoBlacklistedFolders()
+                        preference.set(preference.get() + folder)
+                        if (selectedFolder == folder) selectedFolder = null
+                        folderToHide = null
+                        context.toast("Folder hidden")
+                    }) { Text("Hide") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { folderToHide = null }) {
+                        Text(stringResource(TLMR.strings.local_video_cancel))
+                    }
+                },
+            )
+        }
+        if (folderBlacklistDialogVisible) {
+            AlertDialog(
+                onDismissRequest = { folderBlacklistDialogVisible = false },
+                title = { Text("Hidden folders") },
+                text = {
+                    if (blacklistedFolderNames.isEmpty()) {
+                        Text("No hidden folders. Long-press a folder on Home to hide it.")
+                    } else {
+                        Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                            blacklistedFolderNames.sorted().forEach { folder ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        folder,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    TextButton(onClick = {
+                                        val preference = playerPreferences.localVideoBlacklistedFolders()
+                                        preference.set(preference.get() - folder)
+                                    }) { Text("Restore") }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = blacklistedFolderNames.isNotEmpty(),
+                        onClick = { playerPreferences.localVideoBlacklistedFolders().set(emptySet()) },
+                    ) { Text("Show all") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { folderBlacklistDialogVisible = false }) {
+                        Text(stringResource(MR.strings.action_close))
+                    }
+                },
+            )
+        }
+
         Scaffold(
             containerColor = Color.Transparent,
             topBarScrollBehavior = scrollBehavior,
+            floatingActionButton = {
+                if (selectedVideoUris.isEmpty() && selectedTreeDocumentIds.isEmpty()) {
+                    when (selectedPage) {
+                        LocalVideoPage.LIBRARY -> {
+                            val scopeVideos = videos.orEmpty()
+                                .filterNot { it.uri.toString() in blacklistedVideoUris }
+                                .filter { selectedPlaylist != null || selectedFolder == null || selectedFolder == RECENT_FOLDER_FILTER || it.folderName == selectedFolder }
+                                .filter { it.title.contains(searchQuery, ignoreCase = true) }
+                            val targetUri = LocalMediaBrowserQuickActionsPolicy.playTarget(
+                                recentlyPlayedUris = recentVideos.map { it.uri.toString() },
+                                visibleUris = scopeVideos.map { it.uri.toString() },
+                            )
+                            val target = scopeVideos.firstOrNull { it.uri.toString() == targetUri }
+                            if (target != null) {
+                                FloatingActionButton(onClick = {
+                                    val queue = LocalVideoPlaybackQueue.build(
+                                        target.uri.toString(),
+                                        scopeVideos.map { it.uri.toString() },
+                                        playerPreferences.localVideoPlayVisibleQueue().get(),
+                                    ).map(Uri::parse)
+                                    context.startActivity(PlayerActivity.newFileIntent(context, target.uri, target.title, queue))
+                                }) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = "Play recently played or first video")
+                                }
+                            }
+                        }
+                        LocalVideoPage.FOLDERS, LocalVideoPage.RECENT, LocalVideoPage.PLAYLISTS -> {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                AnimatedVisibility(visible = fabMenuExpanded) {
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        SmallExtendedFloatingActionButton(
+                                            text = { Text("Open File") },
+                                            icon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },
+                                            onClick = {
+                                                fabMenuExpanded = false
+                                                filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream"))
+                                            },
+                                            expanded = true,
+                                        )
+                                        SmallExtendedFloatingActionButton(
+                                            text = { Text("Open Link") },
+                                            icon = { Icon(Icons.Outlined.Link, contentDescription = null) },
+                                            onClick = {
+                                                fabMenuExpanded = false
+                                                playLinkInput = ""
+                                                playLinkDialogVisible = true
+                                            },
+                                            expanded = true,
+                                        )
+                                        SmallExtendedFloatingActionButton(
+                                            text = { Text("Recently Played") },
+                                            icon = { Icon(Icons.Outlined.History, contentDescription = null) },
+                                            onClick = {
+                                                fabMenuExpanded = false
+                                                val video = recentVideos.firstOrNull()?.let { recent ->
+                                                    videos.orEmpty().firstOrNull { it.uri == recent.uri }
+                                                }
+                                                if (video != null) {
+                                                    context.startActivity(PlayerActivity.newFileIntent(context, video.uri, video.title, listOf(video.uri)))
+                                                } else {
+                                                    context.toast("No recently played videos")
+                                                }
+                                            },
+                                            expanded = true,
+                                        )
+                                    }
+                                }
+                                FloatingActionButton(onClick = { fabMenuExpanded = !fabMenuExpanded }) {
+                                    Icon(
+                                        if (fabMenuExpanded) Icons.Outlined.Close else Icons.Outlined.PlayArrow,
+                                        contentDescription = if (fabMenuExpanded) "Close menu" else "Open menu",
+                                    )
+                                }
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+            },
             bottomBar = {
                 if (selectedVideoUris.isEmpty()) {
                     LocalMediaBrowserBottomNavigation(
@@ -1783,6 +2056,11 @@ object LocalVideoScreen : Screen() {
                                         text = { Text("Playlist") },
                                         leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
                                         onClick = { selectionActionsExpanded = false; playlistDialogVisible = true },
+                                    )
+                                    if (actions.canEditPlaylist) DropdownMenuItem(
+                                        text = { Text("Add to playlist") },
+                                        leadingIcon = { Icon(Icons.Outlined.PlaylistAdd, contentDescription = null) },
+                                        onClick = { selectionActionsExpanded = false; addToPlaylistDialogVisible = true },
                                     )
                                     DropdownMenuItem(
                                         text = { Text("All") },
@@ -1943,6 +2221,11 @@ object LocalVideoScreen : Screen() {
                                     onClick = { moreMenuExpanded = false; filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text("Open link") },
+                                    leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; playLinkInput = ""; playLinkDialogVisible = true },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(TLMR.strings.network_stream)) },
                                     leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
                                     onClick = {
@@ -1969,6 +2252,11 @@ object LocalVideoScreen : Screen() {
                                     text = { Text(stringResource(MR.strings.action_manage_blacklist)) },
                                     leadingIcon = { Icon(Icons.Outlined.Block, contentDescription = null) },
                                     onClick = { moreMenuExpanded = false; blacklistDialogVisible = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Hidden folders") },
+                                    leadingIcon = { Icon(Icons.Outlined.FolderSpecial, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; folderBlacklistDialogVisible = true },
                                 )
                                 if (selectedVideoUris.size == 1) {
                                     DropdownMenuItem(
@@ -2186,9 +2474,6 @@ object LocalVideoScreen : Screen() {
                         libraryVideos.mapNotNull { video ->
                             video.folderName?.takeIf(String::isNotBlank)?.let { folder -> folder to video }
                         }.groupBy({ it.first }, { it.second })
-                    }
-                    val recentVideos = remember(localVideoRecentHistoryEncoded) {
-                        readRecentLocalVideos(localVideoRecentHistoryEncoded)
                     }
                     val recentlyPlayedUris = remember(recentVideos) {
                         recentVideos.mapTo(mutableSetOf()) { it.uri.toString() }
@@ -2722,7 +3007,7 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else if (selectedPage == LocalVideoPage.FOLDERS) {
-                        val folders = videosByFolder.keys.sortedWith { left, right ->
+                        val folders = videosByFolder.keys.filterNot { it in blacklistedFolderNames }.sortedWith { left, right ->
                             val leftVideos = videosByFolder[left].orEmpty()
                             val rightVideos = videosByFolder[right].orEmpty()
                             val comparison = when (folderSort.field) {
@@ -2768,6 +3053,7 @@ object LocalVideoScreen : Screen() {
                                         grid = true,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
+                                        onLongClick = { folderToHide = folder },
                                         thumbnail = { modifier -> VideoThumbnail(folderVideos.first(), modifier) },
                                     )
                                 }
@@ -2799,6 +3085,7 @@ object LocalVideoScreen : Screen() {
                                         grid = false,
                                         showThumbnail = playerPreferences.localVideoShowThumbnails().get() && folderVideos.isNotEmpty(),
                                         onClick = { selectedFolder = folder; selectedPage = LocalVideoPage.LIBRARY },
+                                        onLongClick = { folderToHide = folder },
                                         thumbnail = { modifier -> VideoThumbnail(folderVideos.first(), modifier) },
                                     )
                                 }

@@ -17,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +94,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -183,7 +185,12 @@ object HomeScreen : Screen() {
                     },
                     bottomBar = {
                         if (!isTabletUi()) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.background),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
                                 if (castManager != null) {
                                     val isConnected =
                                         castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
@@ -207,60 +214,14 @@ object HomeScreen : Screen() {
                                     }
                                 }
 
-                                AnimatedVisibility(
-                                    visible = bottomNavVisible,
-                                    enter = expandVertically(expandFrom = Alignment.Bottom),
-                                    exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
-                                ) {
-                                    val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
-                                    if (navBarStyle == NavBarStyle.FLOATING_PILL) {
-                                        val tabNavigator = LocalTabNavigator.current
-                                        val selectedIndex = visibleTabs.indexOfFirst {
-                                            it::class == tabNavigator.current::class
-                                        }.coerceAtLeast(0)
-                                        FloatingIslandNavigationBar(
-                                            selectedIndex = selectedIndex,
-                                            itemCount = visibleTabs.size,
-                                            alwaysShowLabel = alwaysShowLabel,
-                                            density = navPillDensity,
-                                        ) {
-                                            visibleTabs.forEach { tab ->
-                                                val selected = tabNavigator.current::class == tab::class
-                                                val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-                                                FloatingIslandNavItem(
-                                                    selected = selected,
-                                                    onClick = {
-                                                        val now = System.currentTimeMillis()
-                                                        if (selected && now - lastClickTime.longValue < 350L) {
-                                                            lastClickTime.longValue = 0L
-                                                            scope.launch {
-                                                                if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
-                                                                    eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
-                                                                } else {
-                                                                    tab.onReselect(navigator)
-                                                                }
-                                                            }
-                                                        } else {
-                                                            lastClickTime.longValue = now
-                                                            if (!selected) {
-                                                                tabNavigator.current = tab
-                                                            } else {
-                                                                scope.launch { tab.onReselect(navigator) }
-                                                            }
-                                                        }
-                                                    },
-                                                    icon = { NavigationIconItem(tab) },
-                                                    label = tab.options.title,
-                                                    alwaysShowLabel = alwaysShowLabel,
-                                                    density = navPillDensity,
-                                                    modifier = Modifier.weight(
-                                                        navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        NavigationBar {
+                                if (navBarStyle != NavBarStyle.FLOATING_PILL) {
+                                    AnimatedVisibility(
+                                        visible = bottomNavVisible,
+                                        enter = expandVertically(expandFrom = Alignment.Bottom),
+                                        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+                                    ) {
+                                        val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
+                                        NavigationBar(containerColor = DS.Surface.raised()) {
                                             visibleTabs.forEach {
                                                 NavigationBarItem(it, alwaysShowLabel)
                                             }
@@ -278,19 +239,85 @@ object HomeScreen : Screen() {
                             .padding(contentPadding)
                             .consumeWindowInsets(contentPadding),
                     ) {
-                        AnimatedContent(
-                            targetState = tabNavigator.current,
-                            transitionSpec = {
-                                materialFadeThroughIn(
-                                    initialScale = 0.96f,
-                                    durationMillis = TAB_FADE_DURATION,
-                                ) togetherWith
-                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                        CompositionLocalProvider(
+                            LocalNavigationBarOverlayClearance provides if (navBarStyle == NavBarStyle.FLOATING_PILL) {
+                                DS.navIslandBottomClearance
+                            } else {
+                                0.dp
                             },
-                            label = "tabContent",
                         ) {
-                            tabNavigator.saveableState(key = "currentTab", it) {
-                                it.Content()
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    materialFadeThroughIn(
+                                        initialScale = 0.96f,
+                                        durationMillis = TAB_FADE_DURATION,
+                                    ) togetherWith
+                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                },
+                                label = "tabContent",
+                            ) {
+                                tabNavigator.saveableState(key = "currentTab", it) {
+                                    it.Content()
+                                }
+                            }
+                        }
+
+                        if (navBarStyle == NavBarStyle.FLOATING_PILL) {
+                            val visibleTabs = navStyle.tabs.filter { it.isEnabled() }
+                            val tabNavigator = LocalTabNavigator.current
+                            val selectedIndex = visibleTabs.indexOfFirst {
+                                it::class == tabNavigator.current::class
+                            }.coerceAtLeast(0)
+                            AnimatedVisibility(
+                                visible = bottomNavVisible,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = contentPadding.calculateBottomPadding()),
+                                enter = expandVertically(expandFrom = Alignment.Bottom),
+                                exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+                            ) {
+                                FloatingIslandNavigationBar(
+                                    selectedIndex = selectedIndex,
+                                    itemCount = visibleTabs.size,
+                                    alwaysShowLabel = alwaysShowLabel,
+                                    density = navPillDensity,
+                                ) {
+                                    visibleTabs.forEach { tab ->
+                                        val selected = tabNavigator.current::class == tab::class
+                                        val lastClickTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                                        FloatingIslandNavItem(
+                                            selected = selected,
+                                            onClick = {
+                                                val now = System.currentTimeMillis()
+                                                if (selected && now - lastClickTime.longValue < 350L) {
+                                                    lastClickTime.longValue = 0L
+                                                    scope.launch {
+                                                        if (tab is eu.kanade.tachiyomi.ui.home.HomeTab) {
+                                                            eu.kanade.tachiyomi.ui.discover.TrackingTab.onDoubleTapNav()
+                                                        } else {
+                                                            tab.onReselect(navigator)
+                                                        }
+                                                    }
+                                                } else {
+                                                    lastClickTime.longValue = now
+                                                    if (!selected) {
+                                                        tabNavigator.current = tab
+                                                    } else {
+                                                        scope.launch { tab.onReselect(navigator) }
+                                                    }
+                                                }
+                                            },
+                                            icon = { NavigationIconItem(tab) },
+                                            label = tab.options.title,
+                                            alwaysShowLabel = alwaysShowLabel,
+                                            density = navPillDensity,
+                                            modifier = Modifier.weight(
+                                                navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
+                                            ),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -414,11 +441,11 @@ object HomeScreen : Screen() {
             },
             alwaysShowLabel = alwaysShowLabel,
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.White,
-                selectedTextColor = Color.White,
-                unselectedIconColor = Color.White,
-                unselectedTextColor = Color.White,
-                indicatorColor = Color.White.copy(alpha = 0.16f),
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
             ),
         )
     }
@@ -468,11 +495,11 @@ object HomeScreen : Screen() {
             },
             alwaysShowLabel = alwaysShowLabel,
             colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = Color.White,
-                selectedTextColor = Color.White,
-                unselectedIconColor = Color.White,
-                unselectedTextColor = Color.White,
-                indicatorColor = Color.White.copy(alpha = 0.16f),
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
             ),
         )
     }

@@ -120,7 +120,7 @@ fun MangaSourcesScreen(
                 result to counts
             }
             ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = DS.navIslandBottomClearance),
+                contentPadding = contentPadding + topSmallPaddingValues,
             ) {
                 item(key = "browse-source-controls") {
                     BrowseSourcesControls(

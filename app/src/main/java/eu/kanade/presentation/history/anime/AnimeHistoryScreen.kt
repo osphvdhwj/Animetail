@@ -143,7 +143,7 @@ fun AnimeHistoryScreen(
                 onMarkSelected = onMarkSelected,
                 onRemoveSelected = onRemoveSelected,
                 onClearSelection = onClearSelection,
-                contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs, bottom = DS.navIslandBottomClearance),
+                contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs),
                 onClickCover = { history -> onClickCover(history.animeId) },
                 onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
                 onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },

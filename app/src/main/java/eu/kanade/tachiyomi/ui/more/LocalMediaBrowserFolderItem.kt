@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.ui.more
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.material.padding
 
 /** Shared folder presentation for the local-media grid and compact list layouts. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LocalMediaBrowserFolderItem(
     title: String,
@@ -34,10 +36,11 @@ internal fun LocalMediaBrowserFolderItem(
     grid: Boolean,
     showThumbnail: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     thumbnail: @Composable (Modifier) -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).combinedClickable(onClick = onClick, onLongClick = onLongClick),
         color = if (grid) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.large,
     ) {

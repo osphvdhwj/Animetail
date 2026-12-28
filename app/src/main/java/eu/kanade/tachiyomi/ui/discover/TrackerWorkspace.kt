@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
 
 internal enum class TrackerWorkspacePage(val label: String) {
@@ -170,7 +171,8 @@ internal fun TrackerOverviewScreen(
         modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             horizontal = DS.Spacing.screenHorizontal,
-            vertical = DS.Spacing.md,
+            top = DS.Spacing.md,
+            bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current,
         ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
@@ -532,7 +534,7 @@ internal fun TrackerLibraryScreen(
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, top = DS.Spacing.sm, bottom = DS.Spacing.sm + LocalNavigationBarOverlayClearance.current),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
             ) {
                 items(visible, key = { it.id }) { entry ->
@@ -883,7 +885,7 @@ internal fun TrackerServicesScreen(
         HorizontalDivider()
         LazyColumn(
             modifier = Modifier.fillMaxSize().weight(1f),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, vertical = DS.Spacing.inline),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.md, top = DS.Spacing.inline, bottom = DS.Spacing.inline + LocalNavigationBarOverlayClearance.current),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
             items(capabilities, key = { it.trackerId }) { service ->
@@ -1205,7 +1207,7 @@ internal fun TrackerSyncScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     item(key = "queue_summary") {
@@ -1287,7 +1289,7 @@ internal fun TrackerSyncScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.xs),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.xs, bottom = DS.Spacing.xs + LocalNavigationBarOverlayClearance.current),
                 verticalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
             ) {
                 if (lastSuccessfulByProvider.isNotEmpty()) {

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.ProviderTrackingState
@@ -260,7 +261,7 @@ private fun AniListHomePage(
     val inProgress = entries.filter { (_, provider) -> isAniListCurrent(provider.status) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, vertical = DS.Spacing.md),
+        contentPadding = PaddingValues(horizontal = DS.Spacing.screenHorizontal, top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         item {
@@ -369,7 +370,7 @@ private fun AniListLibraryWorkspace(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                contentPadding = PaddingValues(bottom = DS.Spacing.xl),
+                contentPadding = PaddingValues(bottom = DS.Spacing.xl + LocalNavigationBarOverlayClearance.current),
             ) {
                 items(visible, key = { it.first.id }) { (entry, provider) ->
                     Row(

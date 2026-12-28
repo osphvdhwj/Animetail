@@ -47,6 +47,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import kotlin.math.max
 
 /**
@@ -164,6 +165,7 @@ private fun ScaffoldLayout(
     contentWindowInsets: WindowInsets,
     bottomBar: @Composable () -> Unit,
 ) {
+    val overlayBottomClearance = LocalNavigationBarOverlayClearance.current
     SubcomposeLayout { constraints ->
         val layoutWidth = constraints.maxWidth
         val layoutHeight = constraints.maxHeight
@@ -270,7 +272,7 @@ private fun ScaffoldLayout(
                     },
                     // Tachiyomi: Also take account of fab height when providing inner padding
                     bottom = if (bottomBarPlaceables.isEmpty() || bottomBarHeightPx == 0) {
-                        max(insets.calculateBottomPadding(), fabOffsetDp)
+                        max(insets.calculateBottomPadding(), fabOffsetDp) + overlayBottomClearance
                     } else {
                         max(bottomBarHeightPx.toDp(), fabOffsetDp)
                     },

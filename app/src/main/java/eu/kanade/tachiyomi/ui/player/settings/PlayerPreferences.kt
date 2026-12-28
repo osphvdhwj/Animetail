@@ -131,6 +131,7 @@ class PlayerPreferences(
     fun localVideoShowDate() = preferenceStore.getBoolean("pref_local_video_show_date", false)
     fun localVideoAutoScrollLastPlayed() = preferenceStore.getBoolean("pref_local_video_auto_scroll_last_played", false)
     fun localVideoGridColumns() = preferenceStore.getInt("pref_local_video_grid_columns", 2)
+    fun localVideoBlacklistedFolders() = preferenceStore.getStringSet("pref_local_video_blacklisted_folders", emptySet())
     fun localVideoHideDotFolders() = preferenceStore.getBoolean("pref_local_video_hide_dot_folders", true)
     fun localVideoRememberLastFolder() = preferenceStore.getBoolean("pref_local_video_remember_last_folder", true)
     fun localVideoLastFolderPath() = preferenceStore.getString("pref_local_video_last_folder_path", "")

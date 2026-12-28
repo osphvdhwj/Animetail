@@ -4,7 +4,17 @@
 
 ### Fixed
 
+- Navigation: paint the app background behind the bottom navigation area so no black window strip shows behind standard, floating, or local-video navigation bars. Floating pill selected capsule and item colors now use theme colors instead of hard-coded white. In floating pill mode, the pill overlays tab content so content scrolls behind it, and tabs receive bottom clearance from a shared navigation overlay inset instead of a reserved background strip. `TabbedScreen` forwards that clearance to nested tab content without adding it twice; Tracker workspace lists use the same inset.
+
 - Build: resolve the three remaining Kotlin compile errors (History date grouping and the local-video URI helper).
+
+### Other
+
+- Docs: update the README feature list to cover the local media browser, network stream connections, and the floating pill navigation behavior.
+
+### Added
+
+- More → Play Video File: add mpvEx-style floating action buttons (Open File, Open Link, Recently Played; Play button in video lists), a direct Play Link URL dialog, an Add to playlist selection action, and folder hiding with a Hidden folders manager. Hidden folder names persist in the new `pref_local_video_blacklisted_folders` preference (default empty).
 
 ### Changed
 

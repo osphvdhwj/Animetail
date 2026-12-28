@@ -10,9 +10,9 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
@@ -32,7 +32,7 @@ internal fun LocalMediaBrowserBottomNavigation(
     NavigationBar(
         modifier = Modifier.appearanceSurface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = NavigationBarDefaults.containerColor,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             borderWidth = 0.dp,
             category = AppearanceSurfaceCategory.NAVIGATION,
         ),

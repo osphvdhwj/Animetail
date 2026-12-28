@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -78,8 +77,8 @@ internal fun navPillItemWeight(
 @Composable
 fun FloatingIslandGlassPill(
     modifier: Modifier = Modifier,
-    containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = Color.White,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     content: @Composable () -> Unit,
 ) {
@@ -108,8 +107,8 @@ fun FloatingIslandNavigationBar(
     itemCount: Int,
     alwaysShowLabel: Boolean,
     modifier: Modifier = Modifier,
-    containerColor: Color = DS.Surface.raised(),
-    contentColor: Color = Color.White,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     elevation: Dp = DS.elevationNavigation,
     density: NavPillDensity = NavPillDensity.STANDARD,
     content: @Composable RowScope.() -> Unit,
@@ -186,12 +185,7 @@ fun FloatingIslandNavigationBar(
                             )
                             .align(Alignment.CenterStart)
                             .clip(DS.radiusPill)
-                            .background(Color.White.copy(alpha = 0.14f), DS.radiusPill)
-                            .border(
-                                width = DS.strokeHairline,
-                                color = Color.White.copy(alpha = 0.30f),
-                                shape = DS.radiusPill,
-                            ),
+                            .background(MaterialTheme.colorScheme.primaryContainer, DS.radiusPill),
                     )
                     Row(
                         modifier = Modifier
@@ -255,6 +249,12 @@ fun RowScope.FloatingIslandNavItem(
         label = "island_icon_scale",
     )
 
+    val itemContentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
@@ -276,7 +276,7 @@ fun RowScope.FloatingIslandNavItem(
             .padding(horizontal = horizontalPad),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
+        CompositionLocalProvider(LocalContentColor provides itemContentColor) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -303,7 +303,7 @@ fun RowScope.FloatingIslandNavItem(
                             style = MaterialTheme.typography.labelMedium,
                             fontSize = DS.TypeScale.compact,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            color = itemContentColor,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

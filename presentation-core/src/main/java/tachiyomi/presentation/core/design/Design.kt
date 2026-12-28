@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,12 @@ enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
 
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
+
+/**
+ * Extra bottom clearance added to scrollable tab content when a floating navigation
+ * bar overlays the content instead of taking its own layout space.
+ */
+val LocalNavigationBarOverlayClearance = compositionLocalOf { 0.dp }
 
 /** Shared Haze source used by glass surfaces throughout the main Compose window. */
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }

@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.Navigator
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 
@@ -287,7 +288,7 @@ private fun TrackerProfileContent(
         LazyColumn(
             modifier = modifier.fillMaxSize().padding(horizontal = DS.Spacing.screenHorizontal),
             verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
-            contentPadding = PaddingValues(vertical = DS.Spacing.md),
+            contentPadding = PaddingValues(top = DS.Spacing.md, bottom = DS.Spacing.md + LocalNavigationBarOverlayClearance.current),
         ) {
             item {
                 Text("Tracker profile", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -360,7 +361,7 @@ private fun TrackerProfileContent(
 
 @Composable
 private fun TrackerProviderDirectory(providers: List<TrackerProviderCapabilities>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(vertical = DS.Spacing.sm)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(top = DS.Spacing.sm, bottom = DS.Spacing.sm + LocalNavigationBarOverlayClearance.current)) {
         item {
             Text("Explore tracking services", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Open a provider workspace. Catalogue and account features depend on the provider's real API capabilities.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -409,7 +410,7 @@ private fun TrackerStatistics(snapshot: eu.kanade.tachiyomi.data.discover.tracki
 
 @Composable
 private fun TrackerSettings(providers: List<TrackerProviderCapabilities>, openAccounts: () -> Unit, modifier: Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
+    LazyColumn(modifier.fillMaxSize().padding(DS.Spacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm), contentPadding = PaddingValues(bottom = LocalNavigationBarOverlayClearance.current)) {
         item {
             Text("Tracker settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Authentication remains in Animetail's secure account manager. Provider sync and capability controls are managed from Services.")

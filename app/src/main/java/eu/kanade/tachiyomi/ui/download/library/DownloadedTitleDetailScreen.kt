@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -89,6 +92,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
     val state by viewModel.details(anime, titleId).collectAsStateWithLifecycle()
     var selectedIds by rememberSaveable(anime, titleId) { mutableStateOf(emptySet<Long>()) }
     var pendingDelete by remember { mutableStateOf<Set<Long>?>(null) }
+    var detailsItem by remember { mutableStateOf<DownloadedItem?>(null) }
     val details = (state as? DownloadsState.Ready)?.data
     val visibleIds = remember(details?.items) { details?.items.orEmpty().mapTo(linkedSetOf()) { it.id } }
     val selected = selectedIds intersect visibleIds
@@ -245,11 +249,16 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                             scope.launch { withContext(Dispatchers.IO) { viewModel.updateBookmark(anime, titleId, item) } }
                         },
                         onDelete = { item -> pendingDelete = setOf(item.id) },
+                        onShowDetails = { item -> detailsItem = item },
                         modifier = Modifier.padding(padding),
                     )
                 }
             }
         }
+    }
+
+    detailsItem?.let { item ->
+        DownloadedItemDetailsSheet(item, anime, details?.title, viewModel) { detailsItem = null }
     }
 
     pendingDelete?.let { ids ->
@@ -279,6 +288,7 @@ private fun DownloadedTitleDetailList(
     onToggleFinished: (DownloadedItem) -> Unit,
     onToggleBookmark: (DownloadedItem) -> Unit,
     onDelete: (DownloadedItem) -> Unit,
+    onShowDetails: (DownloadedItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -344,6 +354,7 @@ private fun DownloadedTitleDetailList(
                     onToggleFinished = { onToggleFinished(item) },
                     onToggleBookmark = { onToggleBookmark(item) },
                     onDelete = { onDelete(item) },
+                    onShowDetails = { onShowDetails(item) },
                 )
             }
         }
@@ -361,6 +372,7 @@ private fun DownloadedTitleItemRow(
     onToggleFinished: () -> Unit,
     onToggleBookmark: () -> Unit,
     onDelete: () -> Unit,
+    onShowDetails: () -> Unit,
 ) {
     val viewModel = metroViewModel<DownloadedTitlesViewModel>()
     val file = item.file
@@ -427,6 +439,7 @@ private fun DownloadedTitleItemRow(
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     val close = { menuExpanded = false }
+                    DropdownMenuItem(text = { Text("Details") }, onClick = { close(); onShowDetails() })
                     if (anime) {
                         DropdownMenuItem(text = { Text("Play internally") }, onClick = { close(); onOpen(false) })
                         DropdownMenuItem(text = { Text("Play externally") }, onClick = { close(); onOpen(true) })
@@ -472,4 +485,49 @@ private fun formatDownloadDuration(milliseconds: Long): String {
     val minutes = (seconds % 3600) / 60
     val remainder = seconds % 60
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, remainder) else "%d:%02d".format(minutes, remainder)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DownloadedItemDetailsSheet(item: DownloadedItem, anime: Boolean, title: eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle?, viewModel: DownloadedTitlesViewModel, onDismiss: () -> Unit) {
+    val file = item.file
+    val metadata by produceState<eu.kanade.tachiyomi.ui.download.library.data.DownloadedVideoMetadata?>(null, file) {
+        value = if (anime && file != null) viewModel.videoMetadata(file) else null
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(item.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            title?.let { Text(it.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(listOfNotNull(if (item.finished) "Completed" else if (item.started) "In progress" else "Not started", if (item.bookmarked) "Bookmarked" else null, file?.let { formatDownloadBytes(it.bytes) }, item.durationMs?.takeIf { it > 0 }?.let(::formatDownloadDuration)).joinToString(" · "), style = MaterialTheme.typography.labelLarge)
+            Text("File", style = MaterialTheme.typography.titleMedium)
+            DetailMetadataRow("Name", file?.fileName ?: item.name)
+            file?.let {
+                DetailMetadataRow("Size", formatDownloadBytes(it.bytes))
+                DetailMetadataRow("Path", it.filePath)
+                DetailMetadataRow("Format", it.fileName.substringAfterLast('.', "").uppercase().ifBlank { "Unknown" })
+                DetailMetadataRow("Modified", if (it.modifiedAt > 0) java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.modifiedAt)) else "Unknown")
+                it.pageCount?.let { count -> DetailMetadataRow("Pages", count.toString()) }
+            }
+            if (anime) metadata?.let { info ->
+                Text("Video metadata", style = MaterialTheme.typography.titleMedium)
+                if (info.width != null && info.height != null) DetailMetadataRow("Resolution", info.width.toString() + " × " + info.height)
+                info.videoMime?.let { DetailMetadataRow("Video codec", it) }
+                info.videoBitrate?.let { DetailMetadataRow("Video bitrate", it.toString() + " bps") }
+                info.frameRate?.let { DetailMetadataRow("Frame rate", it.toString() + " fps") }
+                info.audioMime?.let { DetailMetadataRow("Audio codec", it) }
+                info.audioBitrate?.let { DetailMetadataRow("Audio bitrate", it.toString() + " bps") }
+                info.audioSampleRate?.let { DetailMetadataRow("Audio sample rate", it.toString() + " Hz") }
+                info.audioChannels?.let { DetailMetadataRow("Audio channels", it.toString()) }
+            }
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    }
+}
+
+@Composable
+private fun DetailMetadataRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, modifier = Modifier.width(104.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+    }
 }

@@ -79,7 +79,8 @@ class MangaDownloadStore(
                 if (restoredStatus != null) {
                     download.status = restoredStatus
                 }
-                
+                download.isPaused = obj.isPaused
+
                 downloads.add(download)
             }
         }
@@ -89,7 +90,7 @@ class MangaDownloadStore(
     }
 
     private fun serialize(download: MangaDownload): String {
-        val obj = MangaDownloadObject(download.manga.id, download.chapter.id, counter++, download.status.value)
+        val obj = MangaDownloadObject(download.manga.id, download.chapter.id, counter++, download.status.value, download.isPaused)
         return json.encodeToString(obj)
     }
 
@@ -103,5 +104,11 @@ class MangaDownloadStore(
 }
 
 @Serializable
-private data class MangaDownloadObject(val mangaId: Long, val chapterId: Long, val order: Int, val status: Int = 0)
+private data class MangaDownloadObject(
+    val mangaId: Long,
+    val chapterId: Long,
+    val order: Int,
+    val status: Int = 0,
+    val isPaused: Boolean = false,
+)
 

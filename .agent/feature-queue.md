@@ -101,7 +101,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SCHEMA_CHANGE_NEEDED: no. Existing SharedPreferences queue records can add an optional `isPaused=false` serialized field; old records remain readable.
 - DEPENDENCY_NEEDED: no. Existing Kotlin coroutines and WorkManager are sufficient.
 - CHUNK PLAN: Part A — model + persisted paused state; Part B — scheduler gating and active-job cancellation; Part C — manager/UI wiring and safe worker supervision; Part D — focused tests and lifecycle audit.
-- NEXT CHUNK: Part A — per-item paused state and backward-compatible queue persistence. Assessment only; no implementation has started.
+- PART A: DONE — added independent `MangaDownload.isPaused` state backed by a transient `MutableStateFlow` and exposed as `pausedFlow`. Added `isPaused: Boolean = false` to the SharedPreferences JSON queue record, serialized current state and restored it onto each item. Older records without the field decode as false; no migration or schema change.
+- NEXT CHUNK: Part B — scheduler gate, active-job cancellation, and selection wake-up. Part A only; scheduler behavior is unchanged.
 
 ## 7. Download queue sorting
 - STATUS: SKIPPED_FOR_NOW
@@ -153,3 +154,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - #5 implementation session: Chunk 1 serialized episode progress saver integrated; no schema/dependency changes.
 - #5 completion session: Chunk 8 Part C restored remembered audio/subtitle choices before defaults; #5 marked DONE. #6 intentionally left untouched for user review.
 - #6 assessment session: re-read reference and master at 3aff92e1. Corrected the earlier over-broad Rust scheduler conflict: Rust only selects active queue indices; a per-item pause state can be adapted in Kotlin without a scheduler rewrite. Marked #6 IN_PROGRESS with a four-part gap plan; no code changed.
+- #6 Part A session: added independent per-item paused state/flow and backward-compatible SharedPreferences JSON persistence. Scheduler, manager, UI and worker lifecycle unchanged.

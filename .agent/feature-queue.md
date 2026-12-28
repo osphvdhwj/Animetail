@@ -51,10 +51,11 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The helper files alone cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
 
 ## 7. Download queue sorting
-- STATUS: PARTIAL_PRESENT
+- STATUS: SKIPPED_FOR_NOW
 - REFERENCE FILES: `DownloadQueueSettingsDialog.kt`, `DownloadQueueSection.kt`, `DownloadsTab.kt`
 - SYMBOL CHECK: Reference-only `DownloadQueueSettingsDialog` exposes sort selection (`storedSort`, `selectedSort`, `sortName`); reference-only `DownloadQueueSection` provides stable queue ordering (`currentByKey`, `requestedKeys`, `orderedKeys`). Master has `DownloadsTab` and queue screens/viewmodels, but lacks both reference files.
-- NOTES: Queue UI exists; configurable sorting and the reference stable-section ordering implementation are missing.
+- NOTES: Master already has persisted `DownloadQueueSort` preferences and working sort controls for added time, title, progress, upload date, and episode/chapter order. The reference adds a standalone sort-settings dialog (including SIZE) and stable grouped-section ordering (`moveToEdge` / `reconcileQueueOrder`).
+- SESSION SKIP: The reference implementation changes both queue viewmodels from master’s adapter/header-item model to grouped `queueState` / `StateFlow<DownloadQueueSection>` and uses new section-level reorder/move APIs. This is an architectural rewrite rather than a safe <500-line gap; retained for a dedicated queue architecture port. No queue code changed.
 
 ## 8. SyncYomi device identification / sync lifecycle
 - STATUS: PARTIAL_PRESENT
@@ -82,6 +83,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 3 (#1, #2, #3)
-- PENDING: 8 (#4–#11)
-- SESSION SKIPPED: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible).
-- Next feature: #7 Download queue sorting.
+- PENDING: 7 (#4–#11 excluding #7)
+- SKIPPED_FOR_NOW: #4 (history gap exceeds 500 lines), #5 (player gap exceeds 500 lines), #6 (scheduler architecture incompatible), #7 (adapter/header queue architecture differs from reference grouped StateFlow sections).
+- Session 2: #4, #5, #6 intentionally not retried; #7 skipped for architecture mismatch.
+- Next feature: #8 SyncYomi device identification / sync lifecycle.

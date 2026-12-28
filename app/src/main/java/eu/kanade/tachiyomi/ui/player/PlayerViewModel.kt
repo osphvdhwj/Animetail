@@ -2627,6 +2627,7 @@ class PlayerViewModel(
     suspend fun loadEpisode(episodeId: Long?): EpisodeLoadResult? {
         nextEpisodePreloadJob?.cancel()
         nextEpisodePreloadJob = null
+        preloadedNextEpisodeId = -1L
         val anime = currentAnime.value ?: return null
         val source = sourceManager.getOrStub(anime.source)
 

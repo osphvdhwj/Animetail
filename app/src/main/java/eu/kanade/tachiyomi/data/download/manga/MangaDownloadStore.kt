@@ -104,7 +104,7 @@ class MangaDownloadStore(
 }
 
 @Serializable
-private data class MangaDownloadObject(
+internal data class MangaDownloadObject(
     val mangaId: Long,
     val chapterId: Long,
     val order: Int,

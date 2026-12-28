@@ -203,8 +203,7 @@ class MangaDownloader(
     fun pauseDownload(download: MangaDownload) {
         val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
         if (queuedDownload.isPaused ||
-            queuedDownload.status == MangaDownload.State.DOWNLOADED ||
-            queuedDownload.status == MangaDownload.State.ERROR
+            !canPauseMangaDownload(isInQueue = true, status = queuedDownload.status)
         ) return
 
         queuedDownload.isPaused = true
@@ -229,9 +228,11 @@ class MangaDownloader(
      */
     fun resumeDownload(download: MangaDownload) {
         val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
-        if (!queuedDownload.isPaused ||
-            queuedDownload.status == MangaDownload.State.DOWNLOADED ||
-            queuedDownload.status == MangaDownload.State.ERROR
+        if (!canResumeMangaDownload(
+                isInQueue = true,
+                isPaused = queuedDownload.isPaused,
+                status = queuedDownload.status,
+            )
         ) return
 
         queuedDownload.isPaused = false
@@ -276,7 +277,7 @@ class MangaDownloader(
                     // RustCoreEngine remains status-only. Project paused entries to ERROR solely
                     // for selection; the real MangaDownload status is never changed to ERROR.
                     val statuses = IntArray(queue.size) { index ->
-                        if (paused[index]) MangaDownload.State.ERROR.value else queue[index].status.value
+                        mangaDownloadSelectionStatus(queue[index].status.value, paused[index])
                     }
                     val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
                         sourceIds = sourceIds,
@@ -341,8 +342,9 @@ class MangaDownloader(
         } finally {
             // Cancellation caused by an item pause is not a download failure. If it raced
             // with the status reset in pauseDownload(), restore QUEUE and persist the safe state.
-            if (download.isPaused && download.status == MangaDownload.State.DOWNLOADING) {
-                download.status = MangaDownload.State.QUEUE
+            val safeStatus = mangaDownloadStatusAfterCancellation(download.status, download.isPaused)
+            if (safeStatus != download.status) {
+                download.status = safeStatus
                 store.addAll(queueState.value)
             }
         }
@@ -462,7 +464,7 @@ class MangaDownloader(
 
             // Delete all temporary (unfinished) files
             tmpDir.listFiles()
-                ?.filter { it.name?.endsWith(".tmp") == true }
+                ?.filter { it.name?.let(::isTemporaryMangaPageFile) == true }
                 ?.forEach { it.delete() }
 
             download.status = MangaDownload.State.DOWNLOADING
@@ -728,10 +730,7 @@ class MangaDownloader(
      * @param pagePrefix Expected page prefix (e.g., "001")
      */
     private fun isDownloadedPageImage(fileName: String, pagePrefix: String): Boolean =
-        !fileName.endsWith(".tmp") && (
-            fileName.startsWith("$pagePrefix.") ||
-                fileName.startsWith("${pagePrefix}__001.")
-            )
+        isReusableMangaPageFile(fileName, pagePrefix)
 
     /**
      * Archive the chapter pages as a CBZ.

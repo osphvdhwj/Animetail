@@ -51,6 +51,12 @@ class MangaDownloadPausePolicyTest {
     }
 
     @Test
+    fun `pausing the final runnable item lets the worker wind down`() {
+        assertTrue(shouldWindDownMangaWorker(hasRunnableDownloads = false))
+        assertFalse(shouldWindDownMangaWorker(hasRunnableDownloads = true))
+    }
+
+    @Test
     fun `completed page images are reused and tmp files are not`() {
         assertTrue(isReusableMangaPageFile("001.jpg", "001"))
         assertTrue(isReusableMangaPageFile("001__001.jpg", "001"))

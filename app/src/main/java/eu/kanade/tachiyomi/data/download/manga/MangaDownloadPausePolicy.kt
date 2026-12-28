@@ -27,3 +27,5 @@ internal fun isTemporaryMangaPageFile(fileName: String): Boolean = fileName.ends
 internal fun isReusableMangaPageFile(fileName: String, pagePrefix: String): Boolean =
     !isTemporaryMangaPageFile(fileName) &&
         (fileName.startsWith("$pagePrefix.") || fileName.startsWith("${pagePrefix}__001."))
+
+internal fun shouldWindDownMangaWorker(hasRunnableDownloads: Boolean): Boolean = !hasRunnableDownloads

@@ -219,7 +219,7 @@ class MangaDownloader(
                 it.status != MangaDownload.State.DOWNLOADED &&
                 it.status != MangaDownload.State.ERROR
         }
-        if (!hasRunnableDownloads && isRunning) pause()
+        if (shouldWindDownMangaWorker(hasRunnableDownloads) && isRunning) pause()
         store.addAll(queueState.value)
     }
 

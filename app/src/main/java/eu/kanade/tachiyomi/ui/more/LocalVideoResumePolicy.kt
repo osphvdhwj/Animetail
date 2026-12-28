@@ -1,8 +1,34 @@
 package eu.kanade.tachiyomi.ui.more
 
+import kotlin.math.abs
+
 /** Safe, deterministic storage policy for local playback resume positions (seconds). */
 internal object LocalVideoResumePolicy {
     const val DEFAULT_LIMIT = 100
+    const val MIN_PROGRESS_DELTA_SECONDS = 5L
+    const val END_POSITION_BUFFER_SECONDS = 1.0
+
+    fun shouldRestore(enabled: Boolean, isLocalUri: Boolean, savedPositionSeconds: Long): Boolean =
+        enabled && isLocalUri && savedPositionSeconds > 0L
+
+    fun shouldPersist(
+        enabled: Boolean,
+        isLocalUri: Boolean,
+        playbackStarted: Boolean,
+        force: Boolean,
+        previousUri: String?,
+        currentUri: String,
+        previousPositionSeconds: Long,
+        currentPositionSeconds: Long,
+    ): Boolean {
+        if (!enabled || !isLocalUri || !playbackStarted || currentUri.isBlank()) return false
+        return force || currentUri != previousUri ||
+            abs(currentPositionSeconds - previousPositionSeconds) >= MIN_PROGRESS_DELTA_SECONDS
+    }
+
+    fun isAtEnd(positionSeconds: Long, durationSeconds: Float): Boolean =
+        durationSeconds.isFinite() && durationSeconds > 0f &&
+            positionSeconds.toDouble() >= durationSeconds.toDouble() - END_POSITION_BUFFER_SECONDS
 
     fun read(entries: String, encodedUri: String): Long {
         if (encodedUri.isBlank()) return 0L

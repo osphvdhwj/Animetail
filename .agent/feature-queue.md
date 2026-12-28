@@ -67,7 +67,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 3: DONE — added isolated `PlaybackStallDetector` and focused tests for startup timeout, slow loading, background suspension, user pause, seeking, and playback-start detection. No player wiring or schema/dependency changes. Commit: `4e74d95f7d5781afb7f1982cc7a209770067222e`.
 - CHUNK 4: DONE — changed `updatePlayBackPos(Float)` to return a safety Boolean; wired the early-end guard before episode/chapter processing, intentional-seek tracking, playback-restart/start-position events, loading-progress signals, lifecycle suspension, and a startup stall watchdog. The Activity's sole caller now gates chapter updates on the Boolean. Master-specific local playlist and hoster fallback behavior retained; no reference playback-ID/hoster rewrite. Feature commit: `49773278b225575d7f9173c1fc6c729b46b77747`; detector lifecycle correction: `4d729f2b5b4043c51a1c5078c0ee52af9f69cde0`.
 
-- NEXT CHUNK: Local resume policy hardening — gate restore/write eligibility, avoid persistence before playback has started, and remove completed positions while preserving the existing URI preference format.
+- CHUNK 5: DONE — added reference-equivalent restore/persist gates, only permits writes after MPV playback restart, preserves the 5-second/30-second throttling, and removes positions at zero or within one second of completion. Existing URI-keyed newline preference format is unchanged. Added policy tests for restore eligibility, playback-start gating, URI/enabled checks, and completion threshold. Commit: pending.
+- NEXT CHUNK: Activity lifecycle wiring — audit and complete pause/stop/destroy and playback-restart persistence hooks without changing the local playlist flow.
 
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 

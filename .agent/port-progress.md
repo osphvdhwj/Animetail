@@ -21,6 +21,8 @@ Initialized: 2026-12-28
 - 3bfc6bc61a126de8294be0c7e5cacfd6a17198d6 | fix(tracking): propagate coroutine cancellation | SKIPPED_CONFLICT
 - 407b6a3b6112bae2ca465a9f069fb700b5384e24 | test(player): cover stale playback event filtering | APPLIED | port_attempt_sha: 623fe66178fe04c463a23ef7884750d73186df1d
 - f9400169c53074fa4435ddc45af9a7113c87e2d9 | fix(player): add playback event identity guard | APPLIED | port_attempt_sha: 22611f77a3937e2ceb5e5a6ae5869b6ae52e2864
+- d4789f0b00cb8051c5096f771b72f60857de9f55 | test(downloads): cover chapter filesystem operation locking | APPLIED | port_attempt_sha: 3c56c0bd80f32a02f2ceaed405410a3809da750a
+- c511a397274ada9b04c2085ddea5498e4051754b | fix(downloads): serialize chapter filesystem operations | APPLIED | port_attempt_sha: 6aacc69da883655ab9406a65ca89df1f4ba14cc3
 
 ## REMAINING
 
@@ -32,8 +34,6 @@ Initialized: 2026-12-28
 - 273703b43dc9ec0dc132e5cda68e5a8f663d944f | 2026-12-26T06:32:18Z | fix(player): bind cache state to selected playback
 - 73e4f31c603b2c187f3832f669d4c46436b8c2ca | 2026-12-26T06:35:36Z | fix(player): cancel superseded episode transitions
 - ed52cb6253ba4f260a075fb4fa78c863f4484489 | 2026-12-26T06:36:14Z | fix(backup): preserve cancellation during restore
-- d4789f0b00cb8051c5096f771b72f60857de9f55 | 2026-12-26T06:53:36Z | test(downloads): cover chapter filesystem operation locking
-- c511a397274ada9b04c2085ddea5498e4051754b | 2026-12-26T06:53:43Z | fix(downloads): serialize chapter filesystem operations
 - 9ef15c8eb2f0eaf0fac95d5138c31ad80e5b2f57 | 2026-12-26T06:53:49Z | fix(downloads): guard chapter download filesystem access
 - c5a5e07a6201b3b63aeaf9c791b5faafc831989f | 2026-12-26T06:53:57Z | fix(downloads): wait for active chapter IO before deletion
 - cd475b93387add8cb63c677ccdf3e9629f93f0db | 2026-12-26T06:54:05Z | fix(downloads): serialize manga and chapter renames

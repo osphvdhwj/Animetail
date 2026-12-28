@@ -588,6 +588,7 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
+        viewModel.suspendStallWatchdog()
         player.isExiting = isFinishing
         if (isFinishing) {
             viewModel.deletePendingEpisodes()
@@ -843,6 +844,7 @@ class PlayerActivity : BaseActivity() {
         }
 
         player.isExiting = false
+        viewModel.resumeStallWatchdog()
         super.onResume()
 
         viewModel.currentVolume.update {
@@ -885,8 +887,9 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (property) {
             "time-pos" -> {
-                viewModel.updatePlayBackPos(value.toFloat())
-                viewModel.setChapter(value.toFloat())
+                if (viewModel.updatePlayBackPos(value.toFloat())) {
+                    viewModel.setChapter(value.toFloat())
+                }
             }
 
             "playlist-pos" -> {
@@ -895,7 +898,10 @@ class PlayerActivity : BaseActivity() {
                 }
             }
 
-            "demuxer-cache-time" -> viewModel.updateReadAhead(value = value)
+            "demuxer-cache-time" -> {
+                viewModel.updateReadAhead(value = value)
+                viewModel.onLoadingProgress()
+            }
 
             "volume" -> viewModel.setMPVVolume(value.toInt())
 
@@ -1003,6 +1009,11 @@ class PlayerActivity : BaseActivity() {
         if (player.isExiting) return
         when (eventId) {
             MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
+                viewModel.onVideoHandedToPlayer()
+                val videoUrl = viewModel.currentVideo.value?.videoUrl.orEmpty()
+                val isTorrent = videoUrl.startsWith(torrentServerApi.hostUrl) ||
+                    videoUrl.startsWith("magnet") || videoUrl.endsWith("torrent")
+                if (!isTorrent) viewModel.startStallWatchdog()
                 viewModel.onVideoFileLoaded()
                 viewModel.viewModelScope.launchIO { fileLoaded() }
             }
@@ -1011,6 +1022,10 @@ class PlayerActivity : BaseActivity() {
 
             MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 player.isExiting = false
+                viewModel.onPlaybackRestart(
+                    mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f,
+                    mpv.getPropertyDouble("duration")?.toFloat() ?: 0f,
+                )
                 viewModel.onPlaybackStarted()
                 if (localPlaybackQueue.isNotEmpty()) {
                     val queueIndex = localPlaybackQueuePosition.value
@@ -1396,6 +1411,8 @@ class PlayerActivity : BaseActivity() {
         httpServer = null
 
         setHttpOptions(video)
+        viewModel.onVideoHandedToPlayer()
+        viewModel.onVideoStartSet(0f)
 
         if (viewModel.isLoadingEpisode.value) {
             viewModel.currentEpisode.value?.let { episode ->
@@ -1407,12 +1424,14 @@ class PlayerActivity : BaseActivity() {
                         episode.last_second_seen
                     }
                 mpv.command("set", "start", "${resumePosition / 1000F}")
+                viewModel.onVideoStartSet(resumePosition / 1000F)
             }
         } else {
             val resumePosition = if (playerPreferences.localVideoResumePlaybackEnabled().get()) viewModel.getLocalVideoResumePosition(video.videoUrl) else 0L
             if (resumePosition > 0L) {
                 mpv.command("set", "start", resumePosition.toString())
             }
+            viewModel.onVideoStartSet(resumePosition.toFloat())
         }
 
         val videoOptions = video.mpvArgs.joinToString(",") { (option, value) ->
@@ -1477,6 +1496,7 @@ class PlayerActivity : BaseActivity() {
                     "0",
                     videoOptions,
                 )
+                viewModel.startStallWatchdog()
 
                 // Append only the remaining local playlist entries after the first item has loaded.
                 if (!viewModel.isLoadingEpisode.value &&
@@ -1961,6 +1981,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun endFile(eofReached: Boolean) {
         if (!eofReached) return
+        if (viewModel.onEndOfFile()) return
 
         // A completed local file should restart from the beginning when opened again.
         viewModel.currentVideo.value?.videoUrl

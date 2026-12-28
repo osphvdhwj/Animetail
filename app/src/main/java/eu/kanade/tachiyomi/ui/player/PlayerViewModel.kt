@@ -103,6 +103,8 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.toRustCode
 import eu.kanade.tachiyomi.ui.player.utils.EpisodeCompletionTracker
 import eu.kanade.tachiyomi.ui.player.utils.EpisodeProgressSaver
+import eu.kanade.tachiyomi.ui.player.utils.PlaybackEarlyEndDetector
+import eu.kanade.tachiyomi.ui.player.utils.PlaybackStallDetector
 import eu.kanade.tachiyomi.ui.player.utils.TrackSelect
 import eu.kanade.tachiyomi.ui.reader.SaveImageNotifier
 import eu.kanade.tachiyomi.util.editBackground
@@ -172,6 +174,7 @@ import kotlin.math.pow
 import kotlin.time.Duration.Companion.seconds
 private const val NETWORK_STREAM_ANIME_ID = Long.MIN_VALUE + 101
 private const val NETWORK_STREAM_EPISODE_ID = Long.MIN_VALUE + 102
+private const val STALL_TIMEOUT_SECONDS = 10
 
 @AssistedInject
 class PlayerViewModel(
@@ -322,6 +325,10 @@ class PlayerViewModel(
     val pos = _pos.asStateFlow()
     private var lastEmittedAt = 0L
     private var lastEmittedPos = 0f
+
+    private val stallDetector = PlaybackStallDetector(STALL_TIMEOUT_SECONDS)
+    private val earlyEndDetector = PlaybackEarlyEndDetector()
+    private var stallWatchdogJob: Job? = null
 
     private var castProgressJob: Job? = null
     private val _seekPosition = MutableStateFlow(0f)
@@ -815,24 +822,111 @@ class PlayerViewModel(
         persistLocalVideoResumePosition(uri, safePosition)
     }
 
-    fun updatePlayBackPos(pos: Float) {
-        val safePosition = LocalVideoResumePolicy.safePosition(pos, duration.value)
-        onSecondReached(safePosition.toInt(), duration.value.toInt())
+    /** Returns false when mpv made an unexplained jump to EOF; callers must not process it as watched time. */
+    /** Called before a new file is handed to mpv, including the next local-playlist item. */
+    fun onVideoHandedToPlayer() {
+        stallWatchdogJob?.cancel()
+        stallDetector.start()
+        earlyEndDetector.start()
+    }
+
+    /** Starts the startup watchdog; normal playback progress disables it in the detector. */
+    fun startStallWatchdog() {
+        if (!playerPreferences.switchOnFailure().get()) return
+        stallWatchdogJob?.cancel()
+        stallWatchdogJob = viewModelScope.launch {
+            while (stallDetector.isActive) {
+                delay(1.seconds)
+                val pausedByUser = paused.value && !isLoadingEpisode.value
+                if (!stallDetector.tick(pausedByUser)) continue
+
+                val uri = currentVideo.value?.videoUrl
+                if (uri != null &&
+                    (uri.startsWith("content://", ignoreCase = true) || uri.startsWith("file://", ignoreCase = true))
+                ) {
+                    val safePosition = LocalVideoResumePolicy.safePosition(_pos.value, duration.value)
+                    persistLocalVideoResumePosition(uri, safePosition)
+                }
+                eventChannel.trySend(Event.ShowToast("Playback stalled. Trying the next available video."))
+                setCurrentVideoError()
+                if (loadBestVideo()) return@launch
+                runCatching { mpv.command("stop") }
+                setIsStopped(true)
+            }
+        }
+    }
+
+    fun suspendStallWatchdog() {
+        stallDetector.suspend()
+    }
+
+    fun resumeStallWatchdog() {
+        stallDetector.resume()
+    }
+
+    fun onLoadingProgress() {
+        stallDetector.onLoadingProgress()
+    }
+
+    fun onPlaybackRestart(position: Float, videoDuration: Float) {
+        stallDetector.onPlaybackRestart(position)
+        earlyEndDetector.onPlaybackRestart(position, videoDuration)
+        val uri = currentVideo.value?.videoUrl ?: return
+        if (uri.startsWith("content://", ignoreCase = true) || uri.startsWith("file://", ignoreCase = true)) {
+            val safePosition = LocalVideoResumePolicy.safePosition(position, videoDuration)
+            persistLocalVideoResumePosition(uri, safePosition)
+        }
+    }
+
+    fun onVideoStartSet(seconds: Float) {
+        earlyEndDetector.onStartPosition(seconds)
+    }
+
+    /** Returns true when an unexpected early EOF was handled as a playback failure. */
+    fun onEndOfFile(): Boolean {
+        if (!earlyEndDetector.endedEarly(duration.value)) return false
+        val uri = currentVideo.value?.videoUrl
+        if (uri != null &&
+            (uri.startsWith("content://", ignoreCase = true) || uri.startsWith("file://", ignoreCase = true))
+        ) {
+            val safePosition = LocalVideoResumePolicy.safePosition(_pos.value, duration.value)
+            persistLocalVideoResumePosition(uri, safePosition)
+        }
+        eventChannel.trySend(Event.ShowToast("The video ended before its expected duration."))
+        setCurrentVideoError()
+        if (!playerPreferences.switchOnFailure().get() || !loadBestVideo()) {
+            setIsStopped(true)
+        }
+        return true
+    }
+
+    fun updatePlayBackPos(pos: Float): Boolean {
+        stallDetector.onPosition(pos)
+        val videoDuration = duration.value
+        if (!earlyEndDetector.onPosition(pos, videoDuration)) return false
+
+        val safePosition = LocalVideoResumePolicy.safePosition(pos, videoDuration)
+        onSecondReached(safePosition.toInt(), videoDuration.toInt())
         val now = System.currentTimeMillis()
         if (now - lastEmittedAt >= 150L || abs(safePosition - lastEmittedPos) > 2f) {
             lastEmittedAt = now
             lastEmittedPos = safePosition.toFloat()
             _pos.value = safePosition.toFloat()
         }
-        val uri = currentVideo.value?.videoUrl ?: return
-        if (!uri.startsWith("content://", ignoreCase = true) && !uri.startsWith("file://", ignoreCase = true)) return
-        val changedByAtLeastFiveSeconds =
-            lastLocalResumePosition == Long.MIN_VALUE || abs(safePosition - lastLocalResumePosition) >= 5L
-        val isNewUri = uri != lastLocalResumeUri
-        val minimumIntervalElapsed = now - lastLocalResumeWriteAt >= 30_000L
-        if (isNewUri || (changedByAtLeastFiveSeconds && minimumIntervalElapsed)) {
-            persistLocalVideoResumePosition(uri, safePosition, now)
+
+        val uri = currentVideo.value?.videoUrl
+        if (uri != null &&
+            (uri.startsWith("content://", ignoreCase = true) || uri.startsWith("file://", ignoreCase = true))
+        ) {
+            val changedByAtLeastFiveSeconds =
+                lastLocalResumePosition == Long.MIN_VALUE || abs(safePosition - lastLocalResumePosition) >= 5L
+            val isNewUri = uri != lastLocalResumeUri
+            val minimumIntervalElapsed = now - lastLocalResumeWriteAt >= 30_000L
+            if (isNewUri || (changedByAtLeastFiveSeconds && minimumIntervalElapsed)) {
+                persistLocalVideoResumePosition(uri, safePosition, now)
+            }
         }
+        return true
     }
 
     fun updateSeekPos(pos: Float) {
@@ -1276,6 +1370,7 @@ class PlayerViewModel(
     }
 
     fun seekBy(offset: Int, precise: Boolean = false) {
+        earlyEndDetector.onSeekRequested()
         mpv.command("seek", offset.toString(), if (precise) "relative+exact" else "relative")
     }
 
@@ -1283,6 +1378,7 @@ class PlayerViewModel(
         val dur = mpv.getPropertyInt("duration")
         if (dur != null && dur > 0 && position !in 0..dur) return
         if (position < 0) return
+        earlyEndDetector.onSeekRequested()
         mpv.command("seek", position.toString(), if (precise) "absolute" else "absolute+keyframes")
     }
 

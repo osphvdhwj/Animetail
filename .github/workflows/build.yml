@@ -1,9 +1,6 @@
 name: Build Animetail APK
 
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
 
 permissions:

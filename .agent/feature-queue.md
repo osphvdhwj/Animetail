@@ -111,18 +111,30 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 
 ## 7. Download queue sorting
-- STATUS: READY_FOR_PORT
-- VERDICT: CHUNKABLE — master’s adapter/header queue architecture can apply sorting without adopting the reference’s grouped `StateFlow` redesign.
-- REFERENCE FILES: `DownloadQueueSettingsDialog.kt`, `DownloadQueueSection.kt`, `DownloadsTab.kt`, Anime/Manga queue ViewModels.
-- MASTER ARCHITECTURE: `AnimeDownloadQueueViewModel.reorderQueue` and `MangaDownloadQueueViewModel.reorderQueue` sort each adapter header's `subItems`, then persist flattened order through the existing manager. Source grouping and manual drag/reorder can remain intact.
-- EXISTING SORT UI/PREFERENCES: Yes. `DownloadPreferences.downloadQueueSort` persists `pref_download_queue_sort`; `DownloadQueueSort` defines ADDED_TIME, TITLE, SIZE, PROGRESS. `DownloadsTab` has a sort menu and reapplies stored preference when queue size changes. ADDED_TIME, TITLE and PROGRESS are wired; SIZE exists in the enum but is not wired into either ViewModel's automatic branch or menu. Upload-date and episode/chapter ordering are also available.
-- REFERENCE DELTA: The reference offers the four persisted modes (including SIZE) and applies the selected mode within grouped sections. Its stable `reconcileQueueOrder` / `moveToEdge` helpers preserve current entries during sorting/moving; master already has adapter-aware ordering and manual drag handling.
-- SCHEMA_CHANGE_NEEDED: no. Existing preference key and enum cover SIZE.
+- STATUS: IN_PROGRESS
+- VERDICT: CHUNKABLE — full adaptation is required: retain master's adapter/header queue architecture while adding the reference's persisted four-mode sort behavior and replacing the old sort option set.
+- REFERENCE FILES: `domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt`, `app/src/main/java/eu/kanade/tachiyomi/ui/download/DownloadsTab.kt`, Anime/Manga queue ViewModels.
+- MASTER ARCHITECTURE: the current queue is grouped by source and rendered through Anime/Manga RecyclerView adapters. Each ViewModel exposes `reorderQueue(selector, reverse)`, which sorts within each source header and persists the flattened order through the download manager. Preserve this structure; do not port the reference's Compose grouped StateFlow architecture.
+- GAP TABLE:
+  | Gap | Type | Est. size |
+  |---|---|---:|
+  | `DownloadQueueSort` enum (ADDED_TIME, TITLE, SIZE, PROGRESS) | Model | ~20 lines |
+  | `pref_download_queue_sort` preference, default ADDED_TIME | Pref | ~10 lines |
+  | ViewModels: apply selected mode to queue emission/reordering (Anime + Manga) | VM | ~40–80 lines each |
+  | Replace old sort menu options with the persisted four-mode selector | UI | ~30–60 lines |
+  | Remove/retire old upload-date and chapter-number menu paths after selector replacement | Cleanup | ~10–30 lines |
+  | Focused sorting/preference behavior tests | Tests | ~50–100 lines |
+- EXISTING MODEL/PREFERENCE CHECK: both are already present on master-copy at the assessment base. `DownloadPreferences.kt` defines `DownloadQueueSort { ADDED_TIME, TITLE, SIZE, PROGRESS }` and `downloadQueueSort: Preference<String>` using key `pref_download_queue_sort`, default `ADDED_TIME.name`. The same enum, key and default exist in reference. No duplicate enum, preference or migration should be added.
+- CURRENT VIEWMODEL GAP: the current adapter ViewModels do not inject/use `DownloadPreferences` or automatically apply the persisted mode. They expose generic per-header `reorderQueue` helpers only. Reference ViewModels apply the four modes, including Manga SIZE as `pages?.size ?: 0` descending (number of pages in the queued chapter, not bytes); TITLE compares the manga title, PROGRESS compares progress, and ADDED_TIME preserves queue order.
+- CURRENT UI GAP: `DownloadsTab.kt` exposes the legacy upload-date and episode/chapter-number menus. The persisted four-mode selector is not the active queue menu. Replace those option paths as part of the full adaptation, not in the model/preference chunk.
+- SCHEMA_CHANGE_NEEDED: no. Existing preference is already persisted; no migration is needed because the same key and default are present.
 - DEPENDENCY_NEEDED: no.
-- ARCHITECTURE_CONFLICT: none blocking. Keep existing adapter/header architecture; sort within each source header and flatten back into the manager queue.
-- ESTIMATE: 1 chunk (~40–80 lines across DownloadsTab + Anime/Manga queue ViewModels; optional focused pure sorting test if suitable test source exists).
-- CHUNK PLAN: Chunk 1 — wire SIZE into persisted sort reapplication and both Anime/Manga sort menus/ViewModels; preserve per-header sorting and manual reorder semantics.
-- ASSESSMENT ONLY: no queue code changed; implementation waits for user review of APK result.
+- ARCHITECTURE_CONFLICT: none blocking. Retain adapter/header grouping and manager queue persistence; apply each comparator inside each source header and preserve drag/manual reorder behavior.
+- ESTIMATE: 3–5 chunks.
+- CHUNK PLAN: Chunk 1 — verify/retain the existing enum and persisted preference (already satisfied at the assessment base; no duplicate source change). Chunk 2 — wire persisted four-mode sorting into both ViewModels and queue updates. Chunk 3 — replace the UI sort menus with the four-mode selector. Chunk 4 — remove obsolete menu paths and ensure manual reorder semantics remain correct. Chunk 5 — focused tests, if test infrastructure permits.
+- CHUNK 1: ALREADY PRESENT at base `0c33fbf1`; no code change or feature commit is warranted for duplicate declarations. The enum, preference key and ADDED_TIME default were verified directly.
+- ASSESSMENT UPDATE: corrected the earlier one-chunk assessment; full persisted-sort adaptation is 3–5 chunks. No queue implementation code changed in this assessment.
+
 ## 8. SyncYomi device identification / sync lifecycle
 - STATUS: DONE
 - REFERENCE FILE: `SyncYomiSyncService.kt`
@@ -170,7 +182,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 initially skipped for architecture/size/dependency gaps.
-- Parallel-branch reassessment: #7 is adapter-compatible (no grouped StateFlow redesign); #10 has a complete reference screen/ViewModel but needs 6–8 integration chunks; #11 needs bounded catalog models/coordinator/screen-model callbacks and 3–4 chunks. All three marked READY_FOR_PORT; #9 remains skipped.
+- Parallel-branch reassessment: #7 is adapter-compatible and now IN_PROGRESS for the full persisted four-mode sort adaptation (3–5 chunks); #10 has a complete reference screen/ViewModel but needs 6–8 integration chunks; #11 needs bounded catalog models/coordinator/screen-model callbacks and 3–4 chunks. #10 and #11 remain READY_FOR_PORT; #9 remains skipped.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
 - Session 4: #4 Anime/Manga ViewModel pagination generation and stale-response protection completed.
 - Session 5: #4 persisted grouping/collapse preferences and ViewModel state completed; date grouping added in both ViewModels. #5 and #6 remain deferred.

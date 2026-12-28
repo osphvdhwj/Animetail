@@ -11,6 +11,8 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.entries.anime.interactor.GetAnimeAudioLanguage
+import eu.kanade.domain.entries.anime.interactor.SetAnimeAudioLanguage
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
@@ -111,6 +113,7 @@ import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
 import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
+import eu.kanade.tachiyomi.ui.player.shaders.Anime4KShaderManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.setting.track.BaseOAuthLoginActivity
@@ -120,6 +123,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.core.metro.IsDebugBuild
+import mihon.core.migration.Migration
 import mihon.data.cache.ChapterCache
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStoreCountAsFlow
 import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
@@ -268,6 +272,8 @@ interface AppGraph : ViewModelGraph {
 
     val context: Context
 
+    val migrations: Set<Migration>
+
     val viewModelFactory: MetroViewModelFactory
 
     val preferenceStore: PreferenceStore
@@ -369,6 +375,7 @@ interface AppGraph : ViewModelGraph {
     val reorderCustomButton: ReorderCustomButton
     val toggleFavoriteCustomButton: ToggleFavoriteCustomButton
     val mpvConfig: MpvConfig
+    val anime4KShaderManager: Anime4KShaderManager
 
     val getAnimeHistory: GetAnimeHistory
     val getMangaHistory: GetMangaHistory

@@ -56,22 +56,6 @@ class TrackerManager(
         const val TRAKT = 201L
     }
 
-    val myAnimeList = MyAnimeList(MYANIMELIST)
-    val aniList = Anilist(ANILIST)
-    val kitsu = Kitsu(KITSU)
-    val shikimori = Shikimori(SHIKIMORI)
-    val bangumi = Bangumi(BANGUMI)
-    val komga = Komga(6L)
-    val mangaUpdates = MangaUpdates(7L)
-    val kavita = Kavita(KAVITA)
-    val suwayomi = Suwayomi(9L)
-    val simkl = Simkl(SIMKL)
-    val jellyfin = Jellyfin(JELLYFIN)
-    val tmdb = Tmdb(200L)
-    val trakt = Trakt(TRAKT)
-    val hikka = Hikka(10L)
-    val mangaBaka = MangaBaka(MANGABAKA)
-
     val trackers = listOf(
         myAnimeList, aniList, kitsu, shikimori, bangumi,
         komga, mangaUpdates, kavita, suwayomi, simkl, jellyfin,

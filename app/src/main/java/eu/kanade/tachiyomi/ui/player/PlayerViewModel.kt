@@ -37,9 +37,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import dev.icerock.moko.resources.StringResource
@@ -94,6 +96,9 @@ import eu.kanade.tachiyomi.ui.player.loader.EpisodeStreamCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideo
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideoStore
+import eu.kanade.tachiyomi.ui.player.loader.RememberedTrack
+import eu.kanade.tachiyomi.ui.player.loader.RememberedTracks
+import eu.kanade.tachiyomi.ui.player.loader.RememberedTracksStore
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamSource
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
@@ -238,6 +243,11 @@ class PlayerViewModel(
 
     private val eventChannel = Channel<Event>(capacity = 64)
     val eventFlow = eventChannel.receiveAsFlow()
+
+    // Persist explicit track picks in order, even if the player closes immediately afterwards.
+    private val trackChoiceWrites = Channel<() -> Unit>(Channel.UNLIMITED).also { writes ->
+        ProcessLifecycleOwner.get().lifecycleScope.launchIO { for (write in writes) write() }
+    }
 
     private val audioManager by lazy { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
@@ -692,6 +702,8 @@ class PlayerViewModel(
 
     fun selectAudio(id: Int) {
         mpv.setPropertyInt("aid", id)
+        val track = audioTracks.value.firstOrNull { it.id == id }?.takeIf { it.id != -1 } ?: return
+        rememberTracks { it.copy(audio = RememberedTrack.of(track)) }
     }
 
     fun updateAudio(id: Int) {
@@ -738,6 +750,19 @@ class PlayerViewModel(
             mpv.setPropertyBoolean("sid", false)
         } else {
             mpv.setPropertyInt("sid", primary)
+        }
+        val subtitle = subtitleTracks.value.firstOrNull { it.id == primary }
+        rememberTracks {
+            it.copy(subtitle = subtitle?.let(RememberedTrack::of) ?: RememberedTrack.OFF)
+        }
+    }
+
+    /** Persists only explicit user picks; observer-driven/default track changes do not call this. */
+    private fun rememberTracks(change: (RememberedTracks) -> RememberedTracks) {
+        val source = currentSource.value as? AnimeHttpSource ?: return
+        if (incognitoMode || !playerPreferences.rememberTrackChoices().get()) return
+        trackChoiceWrites.trySend {
+            RememberedTracksStore.shared(context).update(source.id, change)
         }
     }
 
@@ -1817,6 +1842,7 @@ class PlayerViewModel(
                 downloadManager.addDownloadsToStartOfQueue(listOf(it))
             }
         }
+        trackChoiceWrites.close()
         closeMpvSafely()
     }
 

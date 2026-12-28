@@ -111,12 +111,18 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 
 ## 7. Download queue sorting
-- STATUS: SKIPPED_FOR_NOW
-- REFERENCE FILES: `DownloadQueueSettingsDialog.kt`, `DownloadQueueSection.kt`, `DownloadsTab.kt`
-- SYMBOL CHECK: Reference-only `DownloadQueueSettingsDialog` exposes sort selection (`storedSort`, `selectedSort`, `sortName`); reference-only `DownloadQueueSection` provides stable queue ordering (`currentByKey`, `requestedKeys`, `orderedKeys`). Master has `DownloadsTab` and queue screens/viewmodels, but lacks both reference files.
-- NOTES: Master already has persisted `DownloadQueueSort` preferences and working sort controls for added time, title, progress, upload date, and episode/chapter order. The reference adds a standalone sort-settings dialog (including SIZE) and stable grouped-section ordering (`moveToEdge` / `reconcileQueueOrder`).
-- SESSION SKIP: The reference implementation changes both queue viewmodels from master’s adapter/header-item model to grouped `queueState` / `StateFlow<DownloadQueueSection>` and uses new section-level reorder/move APIs. This is an architectural rewrite rather than a safe <500-line gap; retained for a dedicated queue architecture port. No queue code changed.
-
+- STATUS: READY_FOR_PORT
+- VERDICT: CHUNKABLE — master’s adapter/header queue architecture can apply sorting without adopting the reference’s grouped `StateFlow` redesign.
+- REFERENCE FILES: `DownloadQueueSettingsDialog.kt`, `DownloadQueueSection.kt`, `DownloadsTab.kt`, Anime/Manga queue ViewModels.
+- MASTER ARCHITECTURE: `AnimeDownloadQueueViewModel.reorderQueue` and `MangaDownloadQueueViewModel.reorderQueue` sort each adapter header's `subItems`, then persist flattened order through the existing manager. Source grouping and manual drag/reorder can remain intact.
+- EXISTING SORT UI/PREFERENCES: Yes. `DownloadPreferences.downloadQueueSort` persists `pref_download_queue_sort`; `DownloadQueueSort` defines ADDED_TIME, TITLE, SIZE, PROGRESS. `DownloadsTab` has a sort menu and reapplies stored preference when queue size changes. ADDED_TIME, TITLE and PROGRESS are wired; SIZE exists in the enum but is not wired into either ViewModel's automatic branch or menu. Upload-date and episode/chapter ordering are also available.
+- REFERENCE DELTA: The reference offers the four persisted modes (including SIZE) and applies the selected mode within grouped sections. Its stable `reconcileQueueOrder` / `moveToEdge` helpers preserve current entries during sorting/moving; master already has adapter-aware ordering and manual drag handling.
+- SCHEMA_CHANGE_NEEDED: no. Existing preference key and enum cover SIZE.
+- DEPENDENCY_NEEDED: no.
+- ARCHITECTURE_CONFLICT: none blocking. Keep existing adapter/header architecture; sort within each source header and flatten back into the manager queue.
+- ESTIMATE: 1 chunk (~40–80 lines across DownloadsTab + Anime/Manga queue ViewModels; optional focused pure sorting test if suitable test source exists).
+- CHUNK PLAN: Chunk 1 — wire SIZE into persisted sort reapplication and both Anime/Manga sort menus/ViewModels; preserve per-header sorting and manual reorder semantics.
+- ASSESSMENT ONLY: no queue code changed; implementation waits for user review of APK result.
 ## 8. SyncYomi device identification / sync lifecycle
 - STATUS: DONE
 - REFERENCE FILE: `SyncYomiSyncService.kt`

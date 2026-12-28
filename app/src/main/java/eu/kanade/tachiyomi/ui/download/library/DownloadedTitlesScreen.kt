@@ -238,7 +238,7 @@ private fun DownloadedTitleCatalog(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 148.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

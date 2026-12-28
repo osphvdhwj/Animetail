@@ -121,13 +121,11 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
         }
     }
 
-    fun playSelectionExternally(items: List<DownloadedItem>, startId: Long) {
-        val start = items.indexOfFirst { it.id == startId }
-        if (start < 0) return
-        val queue = items.drop(start)
+    fun playItemsExternally(items: List<DownloadedItem>) {
+        if (items.isEmpty()) return
         scope.launch {
             val entries = withContext(Dispatchers.IO) {
-                queue.map { item ->
+                items.map { item ->
                     val file = item.file ?: return@map null
                     val uri = file.videoUri ?: return@map null
                     ExternalDownloadEntry(
@@ -159,7 +157,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
             if (anime) {
                 val useExternal = external ?: context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
                 if (useExternal) {
-                    playSelectionExternally(details?.items.orEmpty(), item.id)
+                    playItemsExternally(listOf(item))
                 } else {
                     MainActivity.startPlayerActivity(context, titleId, item.id, false)
                 }
@@ -189,7 +187,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                 actions = {
                     if (selected.isNotEmpty()) {
                         if (anime) {
-                            IconButton(onClick = { details?.items?.let { playSelectionExternally(it.filter { item -> item.id in selected }, it.firstOrNull { item -> item.id in selected }?.id ?: return@IconButton) } }) {
+                            IconButton(onClick = { details?.items?.filter { it.id in selected }?.let(::playItemsExternally) }) {
                                 Icon(Icons.Outlined.PlayArrow, contentDescription = "Play selected externally")
                             }
                         }
@@ -240,7 +238,6 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                             selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
                         },
                         onOpen = ::openItem,
-                        onPlayFromHere = { item -> playSelectionExternally(result.data.items, item.id) },
                         onToggleFinished = { item ->
                             scope.launch { withContext(Dispatchers.IO) { viewModel.updateFinished(anime, titleId, item) } }
                         },
@@ -279,7 +276,6 @@ private fun DownloadedTitleDetailList(
     selected: Set<Long>,
     onToggleSelection: (Long) -> Unit,
     onOpen: (DownloadedItem, Boolean?) -> Unit,
-    onPlayFromHere: (DownloadedItem) -> Unit,
     onToggleFinished: (DownloadedItem) -> Unit,
     onToggleBookmark: (DownloadedItem) -> Unit,
     onDelete: (DownloadedItem) -> Unit,
@@ -345,7 +341,6 @@ private fun DownloadedTitleDetailList(
                     selecting = selected.isNotEmpty(),
                     onSelect = { onToggleSelection(item.id) },
                     onOpen = { external -> onOpen(item, external) },
-                    onPlayFromHere = { onPlayFromHere(item) },
                     onToggleFinished = { onToggleFinished(item) },
                     onToggleBookmark = { onToggleBookmark(item) },
                     onDelete = { onDelete(item) },
@@ -363,7 +358,6 @@ private fun DownloadedTitleItemRow(
     selecting: Boolean,
     onSelect: () -> Unit,
     onOpen: (Boolean?) -> Unit,
-    onPlayFromHere: () -> Unit,
     onToggleFinished: () -> Unit,
     onToggleBookmark: () -> Unit,
     onDelete: () -> Unit,
@@ -437,7 +431,6 @@ private fun DownloadedTitleItemRow(
                     if (anime) {
                         DropdownMenuItem(text = { Text("Play internally") }, onClick = { close(); onOpen(false) })
                         DropdownMenuItem(text = { Text("Play externally") }, onClick = { close(); onOpen(true) })
-                        DropdownMenuItem(text = { Text("Play from here externally") }, onClick = { close(); onPlayFromHere() })
                     } else {
                         DropdownMenuItem(text = { Text("Open chapter") }, onClick = { close(); onOpen(null) })
                     }

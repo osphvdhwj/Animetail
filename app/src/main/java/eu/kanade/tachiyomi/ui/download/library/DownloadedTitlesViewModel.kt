@@ -255,6 +255,12 @@ internal class DownloadedTitlesViewModel(
 
     suspend fun awaitIndex(anime: Boolean) = media(anime).awaitIndex()
 
+    suspend fun downloadedSelection(anime: Boolean, titleIds: List<Long>): Map<Long, List<Long>> =
+        media(anime).downloadedSelection(titleIds)
+
+    suspend fun deleteSelection(anime: Boolean, selection: Map<Long, Set<Long>>) =
+        media(anime).deleteSelection(selection)
+
     override fun onCleared() {
         titleDetails.values.forEach { it.scope.cancel() }
         titleDetails.clear()

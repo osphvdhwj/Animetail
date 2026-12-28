@@ -20,6 +20,7 @@ import tachiyomi.core.common.preference.getEnum
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Inject
 @SingleIn(AppScope::class)
@@ -31,19 +32,33 @@ class UiPreferences(
 
     private val appearanceStyleStorage = preferenceStore.getString("appearance_style", AppearanceStyle.STANDARD.name)
 
-    init {
-        if (appearanceStyleStorage.get() == "LIQUID_GLASS") {
-            appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
-        }
-    }
-
     /** Global shared-component surface treatment. */
     val appearanceStyle: Preference<AppearanceStyle> =
         preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
 
-    val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 16)
+    val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 24)
     val blurQuality: Preference<AppearanceBlurQuality> = preferenceStore.getEnum("pref_blur_quality", AppearanceBlurQuality.AUTO)
-    val blurTintAlpha: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha", 0.88f)
+    val blurTintAlpha: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha", 0.76f)
+
+    private val blurStrengthMigrated = preferenceStore.getBoolean("appearance_blur_strength_v2", false)
+
+    init {
+        if (appearanceStyleStorage.get() == "LIQUID_GLASS") {
+            appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
+        }
+        if (!blurStrengthMigrated.get()) {
+            if (appearanceBlurIntensity.isSet()) {
+                val boosted = (appearanceBlurIntensity.get() * 1.5f).roundToInt().coerceIn(0, 48)
+                appearanceBlurIntensity.set(boosted)
+            }
+            if (blurTintAlpha.isSet()) {
+                // Scale by the new-default / old-default ratio so low user tints are not pushed to zero.
+                val lighter = (blurTintAlpha.get() * (0.76f / 0.88f)).coerceIn(0f, 1f)
+                blurTintAlpha.set(lighter)
+            }
+            blurStrengthMigrated.set(true)
+        }
+    }
     val blurApplyNavigation: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_nav", true)
     val blurApplyTopBar: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_topbar", true)
     val blurApplyCards: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_cards", true)

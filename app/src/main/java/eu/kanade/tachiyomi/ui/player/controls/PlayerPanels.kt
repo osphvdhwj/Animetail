@@ -36,7 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.AudioDelayPanel
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitleDelayPanel
@@ -119,10 +120,11 @@ fun Modifier.playerPanelGlass(): Modifier {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val opacity by playerPreferences.panelOpacity().collectAsState()
     val alpha = (opacity / 100f).coerceIn(0.45f, 0.92f)
-    return glassSurface(
+    return appearanceSurface(
         shape = DS.radiusBento,
         containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),
         borderWidth = DS.strokeHairline,
         shadowElevation = DS.elevationSubtle,
+        category = AppearanceSurfaceCategory.CONTROL,
     )
 }

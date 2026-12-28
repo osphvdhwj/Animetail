@@ -39,6 +39,8 @@ When expanding them:
 - Provide static or low-cost fallbacks for low-end devices, battery saver, reduced transparency, and unsupported rendering paths.
 - Keep effects deterministic in previews and tests.
 
+The current Blur implementation uses Haze with a 24 dp default radius (0–48 dp slider range) and a lighter tint (76% default). `playerFrostedGlass` applies the same Haze source to player HUD pills, sliders, the autoplay card, and the skip pill, and keeps its dark scrim when blur is off or unavailable. Fallbacks: intensity 0, API < 31, the system "Remove animations" setting, the Android 16 QPR2+/17 "Reduce blur effects" setting (`Settings.Global` key `disable_window_blurs`), or Samsung's reduce-transparency toggle (`accessibility_reduce_transparency`) disable backdrop blur and keep translucent/scrim surfaces; AUTO mode caps radius at 16 dp on low-memory devices and in battery saver. Haze effects cannot sample an ancestor `hazeSource`, so the player places its source on a sibling backdrop layer behind the HUD with `zIndex = -1f` (below the enclosing overlay source).
+
 ## Performance checks
 
 For expensive effects, inspect overdraw, offscreen layers, blur cost, frame pacing, and recomposition. Prefer profiling representative screens on real devices before enabling high-cost effects globally. Never assume that a visual effect is free because it is expressed as a Compose modifier.

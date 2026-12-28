@@ -18,8 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.glassSurface
+import tachiyomi.presentation.core.design.appearanceSurface
 
 /**
  * Center-aligned M3 Navigation rail
@@ -38,10 +39,14 @@ fun NavigationRail(
     androidx.compose.material3.Surface(
         color = Color.Transparent,
         contentColor = contentColor,
-        modifier = modifier.glassSurface(
+        modifier = modifier.appearanceSurface(
             shape = RectangleShape,
             containerColor = containerColor,
+            accentTint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+            borderColor = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f),
+            borderWidth = DS.strokeNone,
             shadowElevation = DS.elevationNavigation,
+            category = AppearanceSurfaceCategory.NAVIGATION,
         ),
         tonalElevation = DS.Spacing.none,
     ) {

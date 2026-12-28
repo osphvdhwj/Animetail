@@ -309,19 +309,29 @@ fun PlayerControls(
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
         ) {
-            ConstraintLayout(
-                modifier = modifier
-                    .fillMaxSize()
-                    .then(hazeState?.let { Modifier.hazeSource(state = it) } ?: Modifier)
-                    .background(
-                        Brush.verticalGradient(
-                            Pair(0f, Color.Black),
-                            Pair(.2f, Color.Transparent),
-                            Pair(.7f, Color.Transparent),
-                            Pair(1f, Color.Black),
+            Box(modifier = modifier.fillMaxSize()) {
+                // Backdrop layer behind the HUD. Haze's default selection never samples an
+                // ancestor source, so keep a sibling source with a lower zIndex than the
+                // enclosing overlay source; the HUD effects sample this layer instead.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .then(
+                            hazeState?.let { Modifier.hazeSource(state = it, zIndex = -1f) } ?: Modifier,
+                        )
+                        .background(
+                            Brush.verticalGradient(
+                                Pair(0f, Color.Black),
+                                Pair(.2f, Color.Transparent),
+                                Pair(.7f, Color.Transparent),
+                                Pair(1f, Color.Black),
+                            ),
+                            alpha = transparentOverlay,
                         ),
-                        alpha = transparentOverlay,
-                    )
+                )
+            ConstraintLayout(
+                modifier = Modifier
+                    .fillMaxSize()
                     .windowInsetsPadding(
                         WindowInsets.displayCutout
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -1007,6 +1017,7 @@ fun PlayerControls(
                         bottom.linkTo(seekbar.top, spacing.medium)
                     },
                 )
+            }
             }
         }
 

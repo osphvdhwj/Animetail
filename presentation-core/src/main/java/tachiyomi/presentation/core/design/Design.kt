@@ -66,9 +66,9 @@ val LocalNavigationBarOverlayClearance = compositionLocalOf { 0.dp }
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /** Backdrop blur radius in dp; zero disables blur while retaining frosted surface translucency. */
-val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
+val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 24 }
 val LocalAppearanceBlurQuality = staticCompositionLocalOf { AppearanceBlurQuality.AUTO }
-val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.88f }
+val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.76f }
 val LocalAppearanceBlurApplyNavigation = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyTopBar = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyCards = staticCompositionLocalOf { true }
@@ -561,11 +561,7 @@ fun Modifier.appearanceSurface(
         AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurApplyControls.current
     }
     val hazeState = LocalHazeState.current
-    val qualityScale = when (blurQuality) {
-        AppearanceBlurQuality.AUTO -> 1f
-        AppearanceBlurQuality.PERFORMANCE -> 0.65f
-        AppearanceBlurQuality.QUALITY -> 1.25f
-    }
+    val qualityScale = blurQuality.scale()
     val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hazeState != null) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = (blurIntensity * qualityScale).dp
@@ -619,14 +615,41 @@ fun Modifier.glassIsland(
 
 /**
  * Dark-scrim frosted glass pill tuned for video player HUD controls overlaid on bright video frames.
+ * Applies Haze backdrop blur when the shared Haze source and the controls blur setting are active;
+ * otherwise it falls back to the dark scrim alone.
  */
 @Composable
 fun Modifier.playerFrostedGlass(
     shape: Shape = DS.radiusPill,
     alpha: Float = 0.56f,
-): Modifier = this
-    .clip(shape)
-    .background(Color(0xFF14121A).copy(alpha = alpha), shape)
+): Modifier {
+    val blurIntensity = LocalAppearanceBlurIntensity.current
+    val blurQuality = LocalAppearanceBlurQuality.current
+    val controlsEnabled = LocalAppearanceBlurApplyControls.current
+    val hazeState = LocalHazeState.current
+    val activeHaze = hazeState.takeIf { controlsEnabled && blurIntensity > 0 }
+    // Lighten the scrim when blur is active so the backdrop blur stays visible.
+    val scrimAlpha = if (activeHaze != null) alpha * 0.6f else alpha
+    return this
+        .clip(shape)
+        .then(
+            if (activeHaze != null) {
+                Modifier.hazeEffect(state = activeHaze) {
+                    blurRadius = (blurIntensity * blurQuality.scale()).dp
+                    noiseFactor = 0f
+                }
+            } else {
+                Modifier
+            },
+        )
+        .background(Color(0xFF14121A).copy(alpha = scrimAlpha), shape)
+}
+
+private fun AppearanceBlurQuality.scale(): Float = when (this) {
+    AppearanceBlurQuality.AUTO -> 1f
+    AppearanceBlurQuality.PERFORMANCE -> 0.75f
+    AppearanceBlurQuality.QUALITY -> 1.4f
+}
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.

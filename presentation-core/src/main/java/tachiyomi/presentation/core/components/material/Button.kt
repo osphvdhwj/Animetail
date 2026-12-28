@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
 import kotlinx.coroutines.InternalCoroutinesApi
 import tachiyomi.presentation.core.util.animateElevation
@@ -114,6 +115,7 @@ fun Button(
         border = border,
         interactionSource = interactionSource,
         enabled = enabled,
+        appearanceCategory = AppearanceSurfaceCategory.CONTROL,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             ProvideTextStyle(value = MaterialTheme.typography.labelLarge) {

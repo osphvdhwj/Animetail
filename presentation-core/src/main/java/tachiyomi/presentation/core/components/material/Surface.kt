@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 import kotlin.math.ln
 
@@ -50,6 +52,7 @@ fun Surface(
     shadowElevation: Dp = DS.elevationNone,
     border: BorderStroke? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    appearanceCategory: AppearanceSurfaceCategory = AppearanceSurfaceCategory.CARD,
     content: @Composable () -> Unit,
 ) {
     val absoluteElevation = LocalAbsoluteTonalElevation.current + tonalElevation
@@ -61,15 +64,19 @@ fun Surface(
             modifier = modifier
                 .bouncyPress(enabled = enabled, interactionSource = interactionSource)
                 .minimumInteractiveComponentSize()
-                .surface(
+                .appearanceSurface(
                     shape = shape,
-                    backgroundColor = surfaceColorAtElevation(
+                    containerColor = surfaceColorAtElevation(
                         color = color,
                         elevation = absoluteElevation,
                     ),
-                    border = border,
+                    accentTint = MaterialTheme.colorScheme.primary,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    borderWidth = DS.strokeNone,
                     shadowElevation = shadowElevation,
+                    category = appearanceCategory,
                 )
+                .then(if (border != null) Modifier.border(border, shape) else Modifier)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
@@ -84,17 +91,6 @@ fun Surface(
         }
     }
 }
-
-private fun Modifier.surface(
-    shape: Shape,
-    backgroundColor: Color,
-    border: BorderStroke?,
-    shadowElevation: Dp,
-) = this
-    .shadow(shadowElevation, shape, clip = false)
-    .then(if (border != null) Modifier.border(border, shape) else Modifier)
-    .background(color = backgroundColor, shape = shape)
-    .clip(shape)
 
 @Composable
 @ReadOnlyComposable

@@ -186,7 +186,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 1 COMMITS: `95689d87cf03f23a5106550e58dacc96a03d11cb` (feature); `3926ad01515cfbb90d6f622f248f86d5a289ca04` (API alignment); `9411b541e1dbdb4354a2f6adf58247e15d287fdc` (Manga on-disk verification); `8b6851f0e83d5a9d0221948f47fcd8ac8fe71d14` (Manga DAO query alignment).
 - CHUNK 2: DONE — added `DownloadedTitlesViewModel` with separate Anime/Manga catalog StateFlows, per-title detail StateFlows (bounded three-title LRU), retry/error state, indexing/refresh delegates, and download-volume information. Catalog discovery is driven by the adapters' title flows, which already react to download-cache changes. Folder size is measured through `DownloadedMedia.readFiles(includeDetails = false)`, summing supported standalone files and files within item directories; results are cached by folder URI and download count, and unreadable folders keep an unknown size. Search/sort remain presentation concerns, matching the reference.
 - CHUNK 2 COMMIT: `206b57f625aef7734e42f3bf1a7d98b1d67421be` (ViewModel implementation); `106eb9e5013885f2b9dbfb17c72d6a1bf8013cf8` (cleanup and queue record).
-- CHUNK 3 NEXT: thumbnail cache and external-player playlist/media metadata integration.
+- CHUNK 3: DONE — added a bounded disk thumbnail cache for downloaded MP4/MKV videos and CBZ archives, plus ViewModel accessors for cached/generated previews and existing duration/video-metadata readers. Added an external-player intent/playlist utility that preserves content URIs, bridges file URIs through the existing FileProvider, grants read access to every playlist entry, and emits M3U8 duration/title metadata. No screens, Voyager wiring, manifest, provider-path, or existing Coil configuration changes.
+- CHUNK 3 COMMIT: pending final commit SHA.
 - ASSESSMENT NOTE: the original gap assessment was read-only; implementation is now proceeding in the documented eight chunks.
 
 ## 11. Tracker redesign
@@ -204,8 +205,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 8 (#1, #2, #3, #4, #5, #6, #7, #8)
-- IN_PROGRESS: 0
-- READY_FOR_PORT: 2 (#10, #11)
+- IN_PROGRESS: 1 (#10)
+- READY_FOR_PORT: 1 (#11)
 - DEFERRED: 0
 - SKIPPED_FOR_NOW: 1 (#9)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 initially skipped for architecture/size/dependency gaps.

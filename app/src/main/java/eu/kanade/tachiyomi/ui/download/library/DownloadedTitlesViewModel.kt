@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.download.library
 
+import android.content.Context
+import android.net.Uri
+import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hippo.unifile.UniFile
@@ -19,10 +22,15 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
 import eu.kanade.tachiyomi.ui.download.library.data.DownloadedAnime
 import eu.kanade.tachiyomi.ui.download.library.data.DownloadedMedia
 import eu.kanade.tachiyomi.ui.download.library.data.DownloadedManga
+import eu.kanade.tachiyomi.ui.download.library.data.DownloadThumbnails
+import eu.kanade.tachiyomi.ui.download.library.data.DownloadedVideoMetadata
+import eu.kanade.tachiyomi.ui.download.library.data.readVideoDuration
+import eu.kanade.tachiyomi.ui.download.library.data.readVideoMetadata
 import eu.kanade.tachiyomi.ui.download.library.data.IndexedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitleDetails
+import eu.kanade.tachiyomi.ui.download.library.model.DownloadedFile
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadVolume
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadsState
 import eu.kanade.tachiyomi.util.storage.DiskUtil
@@ -46,6 +54,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.job
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
@@ -79,6 +88,7 @@ internal class DownloadedTitlesViewModel(
     animeProvider: AnimeDownloadProvider,
     mangaProvider: MangaDownloadProvider,
     private val storageManager: StorageManager,
+    private val context: Context,
     setSeenStatus: SetSeenStatus,
     setReadStatus: SetReadStatus,
 ) : ViewModel() {
@@ -107,6 +117,11 @@ internal class DownloadedTitlesViewModel(
     val queueSize: Flow<Int> = combine(animeDownloads.queueState, mangaDownloads.queueState) { anime, manga ->
         anime.size + manga.size
     }
+
+    private val videoDurations = LruCache<Pair<Uri, Long>, Long>(256)
+    private val videoMetadataCache = LruCache<Pair<Uri, Long>, DownloadedVideoMetadata>(128)
+    private val thumbnails = DownloadThumbnails(context)
+    private val metadataDispatcher = Dispatchers.IO.limitedParallelism(2)
 
     private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val measuredFolders = ConcurrentHashMap<android.net.Uri, MeasuredFolder>()
@@ -209,6 +224,30 @@ internal class DownloadedTitlesViewModel(
             totalBytes = DiskUtil.getTotalStorageSpace(directory).takeIf { it > 0 },
         )
     }
+
+    suspend fun videoDuration(file: DownloadedFile): Long? {
+        val uri = file.videoUri ?: return null
+        val key = uri to file.modifiedAt
+        videoDurations.get(key)?.let { return it }
+        return withContext(metadataDispatcher) {
+            readVideoDuration(context, uri)?.also { videoDurations.put(key, it) }
+        }
+    }
+
+    suspend fun videoMetadata(file: DownloadedFile): DownloadedVideoMetadata? {
+        val uri = file.videoUri ?: return null
+        val key = uri to file.modifiedAt
+        videoMetadataCache.get(key)?.let { return it }
+        return withContext(metadataDispatcher) {
+            runCatching { readVideoMetadata(context, uri, file.fileName) }
+                .getOrNull()?.also { videoMetadataCache.put(key, it) }
+        }
+    }
+
+    suspend fun downloadedThumbnail(file: DownloadedFile): String? =
+        withContext(metadataDispatcher) { thumbnails.getOrCreate(file) }
+
+    fun cachedThumbnail(file: DownloadedFile): String? = thumbnails.cached(file)
 
     fun indexing(anime: Boolean): StateFlow<Boolean> = media(anime).indexing
 

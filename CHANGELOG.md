@@ -8,10 +8,15 @@
 - Navigation: keep the double-tap timestamp at HomeScreen state instead of per-item remember, so double-tap reselect survives layout changes and badge recompositions.
 - Navigation: clear the tab icon content description when a count badge is shown so screen readers do not announce the tab title and badge twice.
 - Navigation: always show labels on tablet navigation rail items regardless of the bottom bar label preference.
+- Navigation: animate the Tracker and Home tab icons on selection in the bottom bar, rail, and floating pill so they match the animated vector tabs.
+- Library: fix the unselected segment contrast in the top Anime/Manga switcher by using the theme content colors instead of white text on the pale surface.
 
 ### Improved
 
-- Navigation: make floating pill item widths equal instead of depending on the selected state, so the pill contents do not shift when selection moves.
+- Navigation: floating pill styles are now distinct and selectable in Appearance: Expanding pill (selected item shows icon + label, others are icon-only), Glass icon + label (dark translucent capsule, icon above label for every item, inner highlight on the selected item), and Compact inner pill (dark capsule, inner pill on the selected item, compact labels on the other items).
+- Navigation: floating pill animation now runs in the draw phase with stable bar height, so the indicator no longer re-measures the bar or recomposes the Home content. Removed the unthemed ripple from pill items to stop the white flash on tab change. Pill labels no longer show an ellipsis, and bar margins and item padding are balanced.
+- Navigation: the floating pill now sits over the page content again instead of over an empty bottom strip. The bottom bar container has no background in floating or standard mode, so no extra strip or divider shows behind the bar.
+- Navigation: the floating pill widget no longer uses the heavy blur/shadow surface path, and icon press/selection scale runs on the graphics layer.
 - Navigation: allow two-line labels on bottom bar and rail items for long translations.
 - Library: port the newer upstream Library screen actions and settings while keeping the fork's custom Library UI (media switcher pill, cover-derived Play/Read action colors, category tab drag reorder, and non-destructive Remove from Library with Undo). The overflow menu now explains each action, names the open tab for category updates, shows category updates only with several categories, shows Sync library only when a sync service is set up, adds Check everything now when manual updates would skip entries outside their predicted release, and adds Reindex downloads. Manual updates can now check every entry regardless of the predicted release time, and manual and category updates show different snackbars.
 - Library: sorting by Random now keeps a separate seed per category and shows a Reshuffle library action in the top bar; changing the random sort reshuffles only the active category when categorized display settings are on.

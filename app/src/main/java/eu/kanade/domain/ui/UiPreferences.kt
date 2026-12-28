@@ -92,9 +92,9 @@ class UiPreferences(
         "pref_nav_bar_style",
         eu.kanade.domain.ui.model.NavBarStyle.STANDARD,
     )
-    val navPillDensity: Preference<eu.kanade.domain.ui.model.NavPillDensity> = preferenceStore.getEnum(
-        "pref_nav_pill_density",
-        eu.kanade.domain.ui.model.NavPillDensity.STANDARD,
+    val navPillStyle: Preference<eu.kanade.domain.ui.model.NavPillStyle> = preferenceStore.getEnum(
+        "pref_nav_pill_style",
+        eu.kanade.domain.ui.model.NavPillStyle.EXPANDING_PILL,
     )
     val lastUsedTabName: Preference<String> = preferenceStore.getString("pref_last_used_tab", "")
     val hideFeedTab: Preference<Boolean> = preferenceStore.getBoolean("hide_latest_tab", false)

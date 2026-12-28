@@ -17,13 +17,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,7 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,6 +98,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -132,7 +137,7 @@ object HomeScreen : Screen() {
 
         val showHomeTab by uiPreferences.showHomeTab.collectAsState()
         val navBarStyle by uiPreferences.navBarStyle.collectAsState()
-        val navPillDensity by uiPreferences.navPillDensity.collectAsState()
+        val navPillStyle by uiPreferences.navPillStyle.collectAsState()
         val startScreenPref by uiPreferences.startScreen.collectAsState()
         val lastUsedTabName = remember { uiPreferences.lastUsedTabName.get() }
 
@@ -186,15 +191,7 @@ object HomeScreen : Screen() {
                     bottomBar = {
                         if (!isTabletUi()) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        if (navBarStyle != NavBarStyle.FLOATING_PILL) {
-                                            Modifier.background(MaterialTheme.colorScheme.background)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 if (castManager != null) {
@@ -247,8 +244,7 @@ object HomeScreen : Screen() {
                                         FloatingIslandNavigationBar(
                                             selectedIndex = selectedIndex,
                                             itemCount = visibleTabs.size,
-                                            alwaysShowLabel = alwaysShowLabel,
-                                            density = navPillDensity,
+                                            style = navPillStyle,
                                         ) {
                                             visibleTabs.forEach { tab ->
                                                 val selected = tabNavigator.current::class == tab::class
@@ -278,10 +274,9 @@ object HomeScreen : Screen() {
                                                     },
                                                     icon = { NavigationIconItem(tab) },
                                                     label = tab.options.title,
-                                                    alwaysShowLabel = alwaysShowLabel,
-                                                    density = navPillDensity,
+                                                    style = navPillStyle,
                                                     modifier = Modifier.weight(
-                                                        navPillItemWeight(selected, alwaysShowLabel, navPillDensity),
+                                                        navPillItemWeight(navPillStyle, selected),
                                                     ),
                                                 )
                                             }
@@ -293,25 +288,49 @@ object HomeScreen : Screen() {
                     },
                     contentWindowInsets = WindowInsets(0),
                 ) { contentPadding ->
+                    val useFloatingPill = !isTabletUi() && navBarStyle == NavBarStyle.FLOATING_PILL
+                    val layoutDirection = LocalLayoutDirection.current
+                    // The floating pill must sit over the page content, not over an empty
+                    // strip. Drop the outer bottom padding for pill mode and pass the bar
+                    // height as overlay clearance so nested tab content pads its own lists.
+                    val contentLayoutPadding = if (useFloatingPill) {
+                        PaddingValues(
+                            start = contentPadding.calculateStartPadding(layoutDirection),
+                            top = contentPadding.calculateTopPadding(),
+                            end = contentPadding.calculateEndPadding(layoutDirection),
+                            bottom = 0.dp,
+                        )
+                    } else {
+                        contentPadding
+                    }
+                    val overlayClearance = if (useFloatingPill) {
+                        contentPadding.calculateBottomPadding()
+                    } else {
+                        0.dp
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(contentPadding)
-                            .consumeWindowInsets(contentPadding),
+                            .padding(contentLayoutPadding)
+                            .consumeWindowInsets(contentLayoutPadding),
                     ) {
-                        AnimatedContent(
-                            targetState = tabNavigator.current,
-                            transitionSpec = {
-                                materialFadeThroughIn(
-                                    initialScale = 0.96f,
-                                    durationMillis = TAB_FADE_DURATION,
-                                ) togetherWith
-                                    materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
-                            },
-                            label = "tabContent",
+                        CompositionLocalProvider(
+                            LocalNavigationBarOverlayClearance provides overlayClearance,
                         ) {
-                            tabNavigator.saveableState(key = "currentTab", it) {
-                                it.Content()
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    materialFadeThroughIn(
+                                        initialScale = 0.96f,
+                                        durationMillis = TAB_FADE_DURATION,
+                                    ) togetherWith
+                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                },
+                                label = "tabContent",
+                            ) {
+                                tabNavigator.saveableState(key = "currentTab", it) {
+                                    it.Content()
+                                }
                             }
                         }
                     }
@@ -551,6 +570,18 @@ object HomeScreen : Screen() {
 
             else -> null
         }
+        val isStaticIconTab = tab is TrackingTab || tab is HomeTab
+        val selected = LocalTabNavigator.current.current::class == tab::class
+        val staticIconScale = animateFloatAsState(
+            targetValue = if (isStaticIconTab && selected) 1.18f else 1f,
+            animationSpec = DS.Motion.bouncy(),
+            label = "static_nav_icon_scale",
+        )
+        val staticIconRotation = animateFloatAsState(
+            targetValue = if (isStaticIconTab && selected) -10f else 0f,
+            animationSpec = DS.Motion.pop(),
+            label = "static_nav_icon_rotation",
+        )
         BadgedBox(
             badge = {
                 if (badge != null) {
@@ -568,6 +599,15 @@ object HomeScreen : Screen() {
                     painter = painter,
                     contentDescription = if (badge == null) tab.options.title else null,
                     tint = LocalContentColor.current,
+                    modifier = if (isStaticIconTab) {
+                        Modifier.graphicsLayer {
+                            scaleX = staticIconScale.value
+                            scaleY = staticIconScale.value
+                            rotationZ = staticIconRotation.value
+                        }
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }

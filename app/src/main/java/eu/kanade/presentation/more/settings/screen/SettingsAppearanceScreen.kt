@@ -15,7 +15,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
-import eu.kanade.domain.ui.model.NavPillDensity
+import eu.kanade.domain.ui.model.NavPillStyle
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
@@ -460,9 +460,9 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = "Navigation bar style",
                 ),
                 Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.navPillDensity,
-                    entries = NavPillDensity.entries.associateWith { it.label },
-                    title = "Floating pill density",
+                    preference = uiPreferences.navPillStyle,
+                    entries = NavPillStyle.entries.associateWith { it.label },
+                    title = "Floating pill style",
                     enabled = navBarStyle == eu.kanade.domain.ui.model.NavBarStyle.FLOATING_PILL,
                 ),
             ),

@@ -49,7 +49,9 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - CHUNK 3 STATUS: DONE — both ViewModels now use `subscribePaged` for their first page, `awaitPage` for subsequent pages, and a generation/query/sort request token to reject stale page responses. Query, sort, and retry changes invalidate outstanding page requests immediately; cancellation is rethrown and stale completions cannot clear the current loading state. Existing unpaged interactor methods remain available.
 - CHUNK 3 COMMIT: `cce69771f3852936ecb392cdb32ae09510a0995f`.
 - SQLDelight safety: `SCHEMA_UNCHANGED` — only SELECT queries were added; no table/column DDL or migration was required.
-- NEXT CHUNK: persisted grouping/collapse preferences and ViewModel state.
+- CHUNK 4 STATUS: DONE — added persisted day/week/month grouping preference and separate Anime/Manga collapsed-group key storage. Both ViewModels expose `groupingMode` and `collapsedGroups` in `State`, with setters that persist changes.
+- CHUNK 4 FEATURE COMMIT: `faa93a5c92ee4a8f6f25b1b34ca293d44fe26e4c`.
+- NEXT CHUNK: date grouping in both ViewModels, consuming the persisted grouping mode.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`
 - SYMBOL CHECK: Reference defines `HistoryContinueWatchingItem`, `HistoryContinueWatchingRow`, `shouldShowHistoryContinueRow`, `HistoryPageRequest`, and `isCurrentHistoryPageRequest`. Both reference files are absent on master; the existing Anime/Manga history screens and viewmodels remain present.

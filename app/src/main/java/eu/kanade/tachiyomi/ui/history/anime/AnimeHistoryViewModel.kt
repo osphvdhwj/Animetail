@@ -259,7 +259,7 @@ class AnimeHistoryViewModel(
     }
 
     fun setCollapsedGroups(groups: Set<String>) {
-        uiPreferences.animeHistoryCollapsedGroups.set(groups.sorted().joinToString("\\n"))
+        uiPreferences.animeHistoryCollapsedGroups.set(groups.sorted().joinToString("\n"))
     }
 
     fun setSortMode(mode: Int) {

@@ -243,7 +243,7 @@ class MangaHistoryViewModel(
     }
 
     fun setCollapsedGroups(groups: Set<String>) {
-        uiPreferences.mangaHistoryCollapsedGroups.set(groups.sorted().joinToString("\\n"))
+        uiPreferences.mangaHistoryCollapsedGroups.set(groups.sorted().joinToString("\n"))
     }
 
     fun setSortMode(mode: Int) {

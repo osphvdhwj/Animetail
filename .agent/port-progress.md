@@ -101,9 +101,53 @@ Initialized: 2026-12-28
 - dfae8c84594244f27bbbc248f17348683b462abe | fix(downloads): coordinate Anime episode filesystem operations | SKIPPED_CONFLICT | target AnimeDownloader.kt differs from both source parent and source commit
 - ade8f938b7f1578f1648493939293347f47b76bf | fix(downloads): wait for Anime episode IO before file mutations | SKIPPED_CONFLICT | target AnimeDownloadManager.kt differs from both source parent and source commit
 
+- 011d2914e21da96bd13d6856f56fd1334994c45f | fix(downloads): propagate cancellation from manga directory creation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 346a6a096b9d26f522802138f16411ec1624a585 | fix(downloads): propagate cancellation from anime directory creation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c54027fd9d75502807399716514d0d167eb6a0a9 | fix(downloads): serialize source folder filesystem operations | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 769b87fe44876452610571a3d13fac252c1611ef | fix(downloads): correct source lock scopes and cancellation returns | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9f5625c87cd7a6ac6a5a30f8c4195d366889341e | fix(downloads): correct Manga lock lambda labels | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6d18c228221c02c77be65dce270100f0df1a531a | fix(downloads): keep empty-folder cleanup inside source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e5bd490f763b1a0d6ec292fc77fbd877d2f81df2 | fix(downloads): synchronize cache readers with index mutations | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e79e4259aa99856ee19f881edea992b3cbd9f028 | fix(downloads): keep Anime cache lookup lambda local | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e211a3cc0f7b11fdd01c5f0ee18b458bba4e8309 | fix(downloads): preserve pending delete retry semantics | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c52ce81676e97aab140ac09f3e09e55cedb24c5a | fix(downloads): refresh indexes after source folder rename | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 4d8041d7d93090180bb1df6c082a9bc37ab4fbf1 | fix(downloads): allow parallel readers for source folders | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 230c67cea9284826d8c05657ecee40690e3832c4 | fix(downloads): mark preflight Manga worker failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 60a23a2c1bebdb250e203132770a10b9646616a6 | fix(downloads): finish cache reindex before releasing source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- a26ef912e0fecd77bd215650f74ba759a0b1457e | fix(downloads): finish cache reindex before releasing source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 4c8ba1cd6e3c169241f622f3bb037f45c57a80fd | fix(downloads): initialize cache index before synchronized access | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6798c8ff52053fcc286143f327e551f83bab9616 | fix(downloads): preserve cache on cancelled initialization | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 3c7f081799c223770b1936d0556d63d2751e487d | fix(downloads): propagate cache persistence cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e2601f3100d8b6cf1c9965979c1a89f659d5e1e9 | fix(player): prevent stale audio language updates | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 49d1bb6d2deaae1ffe57375732ce7d9aa239f636 | fix(tracking): propagate progress update cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c0bba7242643fff84480e3496c76fe544e010c3f | fix(backup): propagate restore entry cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b24bea8123d4274acf7fb47523c9093856598ebf | fix(downloads): serialize forced anime cache refresh | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6f5151f99f4dc45ff65945c903b3b3abde57c45e | fix(downloads): prune idle source folder locks | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- d7473767534caae68a4ea5b1303486a5c97db23a | fix(downloads): keep forced cache refresh retryable | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 1d1ed95688c9affb375ab09ff65de11ad6f6dfd9 | fix(player): guard asynchronous playback ownership | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- eb6cc2d9deb36ff58307eee6709cb75e2b1843f6 | feat(downloads): link queue to downloaded library | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 176d99a8898e4a807d55af8235c7ce1641decc13 | fix(tracking): propagate detail lookup cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9c561e295c8f97d88354339d91f55bc5f1c2e2e8 | fix(downloads): wire retry and notification preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b4ef958f8b784b47b54d308eb0524f4ee59b7efe | feat(downloads): add persistent queue settings and sorting | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 3f65898d22ef1849f6b4cfe80cbb9e4ea051c977 | fix(player): record history after confirmed playback | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 5b7bad206183dfad958372484327bcc98c52f4e3 | fix(player): publish playback identity across threads | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 46a820bde3b9dc1e23eff72e2a0828b7ad4e7a9f | fix(downloads): resume manga queue and apply live page limits | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 1f3b089de87f5cbf3147cb89128cc5d1c10bee64 | fix(downloads): await canceled manga source workers | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 843bab48d2b302eaae9ce5f0194bd35720fcfff4 | fix(backup): preserve worker cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 2adc43bcd98dc5c1a5db0fce49604c5eeb86604d | fix(backup): prune auto backups after validation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0a83bc5b9f14ce81aacbbd85d844876a6bff74c6 | fix(downloads): cancel active range reads on close | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 93121ae4cdf997cd21c4c28e6232798e93160749 | fix(backup): guarantee progress cleanup in finally | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 14df7ee58adb53e79b9a77cdd3c22b6a5109ed4f | fix(backup): preserve cancellation through cloud sync | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0e2234ebdebdab0330f62dda0058fe089963528a | fix(backup): retain validated backup on rotation failure | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0151c9ebeffcf25632e96f1ff71ec898e4848a0b | fix(backup): preserve cancellation during rotation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 689036d79f411dbf4a1c425109ba445e9f83f3f4 | fix(downloads): apply speed limit changes to active manga streams | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- bdbb6533faf3ef3173382e7275aae6bbbe09dda9 | fix(downloads): harden parallel range stream boundaries | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6310ee7186029f26caf77901a3a15f8730cdeec1 | fix(downloads): preserve range reader interruption | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9fd89add6054788c3184042b91e2e54a1fdae4d5 | fix(downloads): close resumed relay streams safely | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 64cff0797c645d00910260c88a664b9b79cd5f2b | fix(backup): report incomplete file cleanup failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b03b5de47a050f9d95dfeb88f432491eb78d6ec4 | fix(player): apply persisted HUD appearance preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+
 ## REMAINING
-- 011d2914e21da96bd13d6856f56fd1334994c45f | 2026-12-26T06:58:14Z | fix(downloads): propagate cancellation from manga directory creation
-- 346a6a096b9d26f522802138f16411ec1624a585 | 2026-12-26T06:58:16Z | fix(downloads): propagate cancellation from anime directory creation
 - b3d40c6a8ffa96329528f1d848a448a7857b53f0 | 2026-12-26T07:40:57Z | feat(history): enable favorite and remove swipe actions by default
 - 55e2f1c3bfd8fa18191972cd1f742c792dbebef8 | 2026-12-26T07:42:03Z | fix(history): restore complete per-series deletion snapshots
 - 365aab4d37bf9e5d604334ce5f29ca9974ab6c2a | 2026-12-26T07:43:04Z | feat(history): add continue watching row
@@ -112,55 +156,22 @@ Initialized: 2026-12-28
 - 0a6894ae18f250b56854667412f79c9391c2690a | 2026-12-26T07:45:06Z | fix(history): keep collapsed group flow in typed combine
 - 35d1fe98d3e7d1718bdfe5624e9874bf02eb1c11 | 2026-12-26T07:45:28Z | fix(history): scope collapsed dates to grouping mode
 - f7a7cbbca70bcd6fed6257bd1131178b52acf35e | 2026-12-26T07:46:42Z | fix(history): handle SAF export failures
-- c54027fd9d75502807399716514d0d167eb6a0a9 | 2026-12-26T07:48:32Z | fix(downloads): serialize source folder filesystem operations
-- 769b87fe44876452610571a3d13fac252c1611ef | 2026-12-26T07:49:13Z | fix(downloads): correct source lock scopes and cancellation returns
-- 9f5625c87cd7a6ac6a5a30f8c4195d366889341e | 2026-12-26T07:49:46Z | fix(downloads): correct Manga lock lambda labels
-- 6d18c228221c02c77be65dce270100f0df1a531a | 2026-12-26T07:50:32Z | fix(downloads): keep empty-folder cleanup inside source lock
-- e5bd490f763b1a0d6ec292fc77fbd877d2f81df2 | 2026-12-26T07:52:10Z | fix(downloads): synchronize cache readers with index mutations
-- e79e4259aa99856ee19f881edea992b3cbd9f028 | 2026-12-26T07:52:28Z | fix(downloads): keep Anime cache lookup lambda local
-- e211a3cc0f7b11fdd01c5f0ee18b458bba4e8309 | 2026-12-26T07:53:33Z | fix(downloads): preserve pending delete retry semantics
-- c52ce81676e97aab140ac09f3e09e55cedb24c5a | 2026-12-26T07:55:17Z | fix(downloads): refresh indexes after source folder rename
-- 4d8041d7d93090180bb1df6c082a9bc37ab4fbf1 | 2026-12-26T07:56:29Z | fix(downloads): allow parallel readers for source folders
-- 230c67cea9284826d8c05657ecee40690e3832c4 | 2026-12-26T07:56:57Z | fix(downloads): mark preflight Manga worker failures
 - 062789bc20d57d30ac88fda6937ab1e0ce8d070b | 2026-12-26T07:59:26Z | fix(history): preserve restore metadata for deleted entries
 - 1b950d0f88c382db6f3b47b3523dd601a23dbd10 | 2026-12-26T08:01:59Z | fix(history): avoid double-counting read time on undo
-- 60a23a2c1bebdb250e203132770a10b9646616a6 | 2026-12-26T08:02:25Z | fix(downloads): finish cache reindex before releasing source lock
-- a26ef912e0fecd77bd215650f74ba759a0b1457e | 2026-12-26T08:02:32Z | fix(downloads): finish cache reindex before releasing source lock
 - ad428762a23ad572218dcd7c2d283f215571d455 | 2026-12-26T08:03:38Z | fix(history): make JSON export serializers JVM-safe
-- 4c8ba1cd6e3c169241f622f3bb037f45c57a80fd | 2026-12-26T08:07:29Z | fix(downloads): initialize cache index before synchronized access
-- 6798c8ff52053fcc286143f327e551f83bab9616 | 2026-12-26T08:24:05Z | fix(downloads): preserve cache on cancelled initialization
-- 3c7f081799c223770b1936d0556d63d2751e487d | 2026-12-26T08:35:41Z | fix(downloads): propagate cache persistence cancellation
-- e2601f3100d8b6cf1c9965979c1a89f659d5e1e9 | 2026-12-26T08:51:52Z | fix(player): prevent stale audio language updates
-- 49d1bb6d2deaae1ffe57375732ce7d9aa239f636 | 2026-12-26T08:52:53Z | fix(tracking): propagate progress update cancellation
-- c0bba7242643fff84480e3496c76fe544e010c3f | 2026-12-26T08:53:28Z | fix(backup): propagate restore entry cancellation
-- b24bea8123d4274acf7fb47523c9093856598ebf | 2026-12-26T08:54:44Z | fix(downloads): serialize forced anime cache refresh
 - b9f893ae44066c832bae476eecd41c2fda0be6e4 | 2026-12-26T08:55:36Z | fix(history): show weekly usage duration when available
 - 1faed1e78415411fb3fbc2cd7a5001e0b76c68a5 | 2026-12-26T08:56:49Z | fix(history): preserve timestamps on bulk soft delete
-- 6f5151f99f4dc45ff65945c903b3b3abde57c45e | 2026-12-26T08:58:43Z | fix(downloads): prune idle source folder locks
-- d7473767534caae68a4ea5b1303486a5c97db23a | 2026-12-26T09:01:40Z | fix(downloads): keep forced cache refresh retryable
 - 9595353936e3ceba9d886a81db9dd6c1de13096d | 2026-12-26T09:05:55Z | fix(cast): reject loopback URLs for remote receivers
 - 721dddd1a6320984a7eb708b01d43ea7d7f34977 | 2026-12-26T09:06:21Z | fix(cast): close local streams on response failure
-- 1d1ed95688c9affb375ab09ff65de11ad6f6dfd9 | 2026-12-26T09:09:12Z | fix(player): guard asynchronous playback ownership
-- eb6cc2d9deb36ff58307eee6709cb75e2b1843f6 | 2026-12-26T09:11:28Z | feat(downloads): link queue to downloaded library
 - 29b66897d96d065245afd76d5c4ce7914819ce94 | 2026-12-26T09:12:52Z | fix(extensions): serialize refresh and propagate cancellation
 - 283fd471ef98f4e6ac58511838c3679065dcd768 | 2026-12-26T09:13:34Z | fix(sources): scope stub registration to extension updates
 - d45d4845de4b1c2c22ad6e8999a40109c94760b7 | 2026-12-26T09:19:19Z | fix(files): finish approved document operation batches
 - 7862c70348faa9f7b0fe1882990374403658a638 | 2026-12-26T09:19:36Z | fix(files): return complete document operation results
-- 176d99a8898e4a807d55af8235c7ce1641decc13 | 2026-12-26T09:20:52Z | fix(tracking): propagate detail lookup cancellation
-- 9c561e295c8f97d88354339d91f55bc5f1c2e2e8 | 2026-12-26T09:24:53Z | fix(downloads): wire retry and notification preferences
 - 1854356fdfdd6c5ef48b8f0ef340a9aeaf0944c9 | 2026-12-26T09:25:17Z | fix(settings): use base download preference strings
-- b4ef958f8b784b47b54d308eb0524f4ee59b7efe | 2026-12-26T09:26:16Z | feat(downloads): add persistent queue settings and sorting
 - 4bcd6a7642f4846243a82e59d261b0880663e5cf | 2026-12-26T09:28:16Z | fix(sources): replace stub source cache snapshots
-- 3f65898d22ef1849f6b4cfe80cbb9e4ea051c977 | 2026-12-26T09:32:46Z | fix(player): record history after confirmed playback
-- 5b7bad206183dfad958372484327bcc98c52f4e3 | 2026-12-26T09:33:57Z | fix(player): publish playback identity across threads
 - 0428c3c0512db74da1a1290d61919f5f23e3e1d6 | 2026-12-26T09:35:38Z | fix(cast): clarify torrent stream ownership
-- 46a820bde3b9dc1e23eff72e2a0828b7ad4e7a9f | 2026-12-26T09:38:54Z | fix(downloads): resume manga queue and apply live page limits
-- 1f3b089de87f5cbf3147cb89128cc5d1c10bee64 | 2026-12-26T09:39:16Z | fix(downloads): await canceled manga source workers
 - 4290c76fa2b8b563a44c4415f5382b0f5e2a029c | 2026-12-26T10:59:04Z | fix(torrent): bind server jobs to service lifecycle
 - 5aa680c462ff1c466bdceabc4136fd7a324217e2 | 2026-12-26T10:59:38Z | fix(sync): propagate worker cancellation
-- 843bab48d2b302eaae9ce5f0194bd35720fcfff4 | 2026-12-26T11:02:02Z | fix(backup): preserve worker cancellation
-- 2adc43bcd98dc5c1a5db0fce49604c5eeb86604d | 2026-12-26T11:02:58Z | fix(backup): prune auto backups after validation
-- 0a83bc5b9f14ce81aacbbd85d844876a6bff74c6 | 2026-12-26T11:07:33Z | fix(downloads): cancel active range reads on close
 - 0e677b4ed4f559d4227ec130122349a355873b09 | 2026-12-26T11:12:54Z | fix(ui): install in-window overlay host at compose roots
 - aeb332f8bdbcfe7268d42bc58dfcd32582f8e508 | 2026-12-26T11:18:18Z | fix(settings): clarify manga speed limit scope
 - f55e1c843011caf60e207c9dd0ef8e80ca5018f5 | 2026-12-26T11:20:53Z | fix(torrent): stop native server on service cancellation
@@ -170,12 +181,8 @@ Initialized: 2026-12-28
 - 27d9654f0661ec31752bac9073c15c12190b8a8e | 2026-12-26T11:27:40Z | fix(workers): propagate library update cancellation
 - 7993792d7bbe998cf08279c7690dfe80b02ce1b1 | 2026-12-26T11:28:13Z | fix(workers): retry failed delayed tracking updates
 - 8980ce26f5b5fa75c6b3129fad49c1e9a3ee12e5 | 2026-12-26T11:28:39Z | fix(notifications): retain unposted airing alerts
-- 93121ae4cdf997cd21c4c28e6232798e93160749 | 2026-12-26T11:29:01Z | fix(backup): guarantee progress cleanup in finally
 - 731e4ad7f0e7706c1415eb91097fa0c0abe2f278 | 2026-12-26T11:29:45Z | fix(workers): propagate nested operation cancellation
 - 008d9eec4e2f59ac92494984e5fbfb4b52b17e4d | 2026-12-26T11:31:32Z | fix(services): complete teardown after stop failures
-- 14df7ee58adb53e79b9a77cdd3c22b6a5109ed4f | 2026-12-26T11:32:46Z | fix(backup): preserve cancellation through cloud sync
-- 0e2234ebdebdab0330f62dda0058fe089963528a | 2026-12-26T11:33:41Z | fix(backup): retain validated backup on rotation failure
-- 0151c9ebeffcf25632e96f1ff71ec898e4848a0b | 2026-12-26T11:33:52Z | fix(backup): preserve cancellation during rotation
 - 1606e474faa6483434f45e06db381646b956051c | 2026-12-26T11:38:32Z | fix(ui): host player and cast overlays in-window
 - 1ce72c20f9c6473d1af2e34553691451b810e3ed | 2026-12-26T11:40:19Z | fix(theme): observe palette and AMOLED preferences
 - c1e439c92a03a4afc255c5afddeee13082754266 | 2026-12-26T11:40:30Z | fix(theme): avoid preference parameter shadowing
@@ -185,14 +192,9 @@ Initialized: 2026-12-28
 - ebe36fee27256fda45d8c6bab48bd21004491f1b | 2026-12-26T11:46:34Z | fix(torrent): stop foreground service after startup failure
 - dfac2cc6fe75f8dcda26e2e68399787e70d94572 | 2026-12-26T11:48:32Z | fix(startup): propagate widget lifecycle cancellation
 - b6092934a17df345157da1fc1e7fb7937ef08301 | 2026-12-26T11:50:22Z | fix(workers): preserve cancellation during error report writes
-- 689036d79f411dbf4a1c425109ba445e9f83f3f4 | 2026-12-26T12:00:43Z | fix(downloads): apply speed limit changes to active manga streams
 - 6820b20c0026c71305a228060cf10bc5674aebf9 | 2026-12-26T12:16:35Z | fix(files): journal stopped copy workers as interrupted
 - 51968cfcd1729f2505aa0a2e90932283348a03cc | 2026-12-26T12:35:16Z | fix(cast): reject truncated byte-range streams
-- bdbb6533faf3ef3173382e7275aae6bbbe09dda9 | 2026-12-26T12:39:40Z | fix(downloads): harden parallel range stream boundaries
-- 6310ee7186029f26caf77901a3a15f8730cdeec1 | 2026-12-26T12:40:23Z | fix(downloads): preserve range reader interruption
-- 9fd89add6054788c3184042b91e2e54a1fdae4d5 | 2026-12-26T12:42:23Z | fix(downloads): close resumed relay streams safely
 - 97fe943217e895e0d1c86b08fc4e947789a0725b | 2026-12-26T12:48:04Z | fix(navigation): wire bottom bar visibility preferences
-- 64cff0797c645d00910260c88a664b9b79cd5f2b | 2026-12-26T12:53:30Z | fix(backup): report incomplete file cleanup failures
 - 16cb468c8b5ffed62c9b17e9f66449f9d393bb57 | 2026-12-26T12:59:14Z | fix(navigation): adapt floating pill to narrow phone layouts
 - a8c8f7afc7687c7a24607a99320c05db2082cfb4 | 2026-12-26T12:59:49Z | fix(navigation): align pill weights with adaptive density
 - fe6dd05361b9aec36707078ec49ef53e9d6505d7 | 2026-12-26T13:02:33Z | fix(navigation): scroll dense pill items to preserve touch targets
@@ -245,4 +247,3 @@ Initialized: 2026-12-28
 - 5b2afe7579767d99893a15eadd2aec85abfd149d | 2026-12-26T16:58:09Z | fix(airing): respect disabled notification channels
 - 05bc17d070ccb34cb56594e34148ef7351e04a2c | 2026-12-26T17:02:06Z | fix(migrations): migrate stored sort preferences independently
 - 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | 2026-12-26T17:03:36Z | fix(migrations): normalize malformed stored sort directions
-- b03b5de47a050f9d95dfeb88f432491eb78d6ec4 | 2026-12-26T17:14:40Z | fix(player): apply persisted HUD appearance preferences

@@ -463,7 +463,7 @@ private fun DownloadedTitleCard(
 ) {
     Card(
         Modifier.fillMaxWidth().combinedClickable(
-            onClick = { if (selecting) onClick() },
+            onClick = onClick,
             onLongClick = onLongClick,
         ),
     ) {

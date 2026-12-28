@@ -613,24 +613,82 @@ class PlayerViewModel(
     }
 
     /**
-     * When all subtitle/audio tracks are loaded, select the preferred one based on preferences,
-     * or select the first one in the list if trackSelect fails.
-     */
+     * When all subtitle/audio tracks are loaded, restore valid source choices first, then use the
+     * existing preferred/first-track selection for any choice that is absent or no longer available.
+         */
     fun onFinishLoadingTracks() {
-        val preferredSubtitle = trackSelect.getPreferredTrackIndex(subtitleTracks.value)
-        (preferredSubtitle ?: subtitleTracks.value.firstOrNull())?.let {
-            mpv.setPropertyInt("sid", it.id)
-            mpv.setPropertyBoolean("secondary-sid", false)
+        val remembered = rememberedTracksForPlayback()
+
+        val rememberedSubtitle = remembered.subtitle
+        val restoredSubtitle = when {
+            rememberedSubtitle?.off == true -> {
+                mpv.setPropertyBoolean("sid", false)
+                mpv.setPropertyBoolean("secondary-sid", false)
+                updateSubtitle(-1, -1)
+                true
+            }
+            rememberedSubtitle != null -> {
+                val track = rememberedSubtitle.findIn(subtitleTracks.value)
+                if (track != null) {
+                    mpv.setPropertyInt("sid", track.id)
+                    mpv.setPropertyBoolean("secondary-sid", false)
+                    updateSubtitle(track.id, -1)
+                    true
+                } else {
+                    logcat(LogPriority.WARN) {
+                        "Remembered subtitle track '${rememberedSubtitle.name}' is unavailable; using the preferred track"
+                    }
+                    false
+                }
+            }
+            else -> false
         }
 
-        val preferredAudio = trackSelect.getPreferredTrackIndex(audioTracks.value, subtitle = false)
-        (preferredAudio ?: audioTracks.value.getOrNull(1))?.let {
-            mpv.setPropertyInt("aid", it.id)
+        if (!restoredSubtitle) {
+            val preferredSubtitle = trackSelect.getPreferredTrackIndex(subtitleTracks.value)
+            (preferredSubtitle ?: subtitleTracks.value.firstOrNull())?.let {
+                mpv.setPropertyInt("sid", it.id)
+                mpv.setPropertyBoolean("secondary-sid", false)
+            }
+        }
+
+        val rememberedAudio = remembered.audio
+        val audioTrack = rememberedAudio?.findIn(audioTracks.value.filter { it.id != -1 })
+        val restoredAudio = if (audioTrack != null) {
+            mpv.setPropertyInt("aid", audioTrack.id)
+            updateAudio(audioTrack.id)
+            true
+        } else {
+            if (rememberedAudio != null) {
+                logcat(LogPriority.WARN) {
+                    "Remembered audio track '${rememberedAudio.name}' is unavailable; using the preferred track"
+                }
+            }
+            false
+        }
+
+        if (!restoredAudio) {
+            val preferredAudio = trackSelect.getPreferredTrackIndex(audioTracks.value, subtitle = false)
+            (preferredAudio ?: audioTracks.value.getOrNull(1))?.let {
+                mpv.setPropertyInt("aid", it.id)
+            }
         }
 
         isLoadingTracks.update { _ -> true }
         updateIsLoadingEpisode(false)
         setPausedState()
+    }
+
+    /**
+     * Remembered tracks are source-wide, but must never affect local files, network streams,
+     * disabled preference sessions, or incognito playback.
+     */
+    private fun rememberedTracksForPlayback(): RememberedTracks {
+        if (incognitoMode || !playerPreferences.rememberTrackChoices().get()) return RememberedTracks()
+        val source = currentSource.value as? AnimeHttpSource ?: return RememberedTracks()
+        val videoUrl = currentVideo.value?.videoUrl ?: return RememberedTracks()
+        if (LocalVideoRecentHistoryPolicy.isLocalUri(videoUrl)) return RememberedTracks()
+        return RememberedTracksStore.shared(context).get(source.id)
     }
 
     @Immutable

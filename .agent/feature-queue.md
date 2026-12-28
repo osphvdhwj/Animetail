@@ -102,7 +102,9 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - DEPENDENCY_NEEDED: no. Existing Kotlin coroutines and WorkManager are sufficient.
 - CHUNK PLAN: Part A — model + persisted paused state; Part B — scheduler gating and active-job cancellation; Part C — manager/UI wiring and safe worker supervision; Part D — focused tests and lifecycle audit.
 - PART A: DONE — added independent `MangaDownload.isPaused` state backed by a transient `MutableStateFlow` and exposed as `pausedFlow`. Added `isPaused: Boolean = false` to the SharedPreferences JSON queue record, serialized current state and restored it onto each item. Older records without the field decode as false; no migration or schema change.
-- NEXT CHUNK: Part B — scheduler gate, active-job cancellation, and selection wake-up. Part A only; scheduler behavior is unchanged.
+- PART B: DONE — added live scheduler selection input from every queued item's `pausedFlow`; paused items are projected to ERROR only in the temporary status array passed to RustCoreEngine, leaving their real status and Rust code unchanged. Pause/resume APIs update the independent flag, reset a downloading item to QUEUE, persist the resumable state, and wake the selector. The active-job collector now cancels and joins jobs removed from selection; a paused cancellation has a final safety reset to QUEUE and persists that state. Existing temporary chapter/page files are retained; the next attempt removes unfinished `.tmp` files and reuses completed page files.
+- NEXT CHUNK: Part C — manager/UI wiring, safe worker start/resume and supervision.
+
 
 ## 7. Download queue sorting
 - STATUS: SKIPPED_FOR_NOW

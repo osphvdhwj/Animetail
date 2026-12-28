@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.saveTo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -37,8 +38,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformLatest
@@ -188,6 +191,42 @@ class MangaDownloader(
     }
 
     /**
+     * Pauses one queued chapter without changing ERROR/DOWNLOADED failure or completion states.
+     * The pausedFlow observed by the scheduler removes it from Rust's active-index input.
+     */
+    fun pauseDownload(download: MangaDownload) {
+        val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
+        if (queuedDownload.isPaused ||
+            queuedDownload.status == MangaDownload.State.DOWNLOADED ||
+            queuedDownload.status == MangaDownload.State.ERROR
+        ) return
+
+        queuedDownload.isPaused = true
+        if (queuedDownload.status == MangaDownload.State.DOWNLOADING) {
+            // Keep the persisted state resumable even if cancellation is still propagating.
+            queuedDownload.status = MangaDownload.State.QUEUE
+        }
+        store.addAll(queueState.value)
+    }
+
+    /**
+     * Resumes one paused chapter. Updating pausedFlow wakes the running selector immediately.
+     */
+    fun resumeDownload(download: MangaDownload) {
+        val queuedDownload = queueState.value.firstOrNull { it === download } ?: return
+        if (!queuedDownload.isPaused ||
+            queuedDownload.status == MangaDownload.State.DOWNLOADED ||
+            queuedDownload.status == MangaDownload.State.ERROR
+        ) return
+
+        queuedDownload.isPaused = false
+        if (queuedDownload.status != MangaDownload.State.QUEUE) {
+            queuedDownload.status = MangaDownload.State.QUEUE
+        }
+        store.addAll(queueState.value)
+    }
+
+    /**
      * Removes everything from the queue.
      */
     fun clearQueue() {
@@ -204,10 +243,26 @@ class MangaDownloader(
         if (isRunning) return
 
         downloaderJob = scope.launchIO {
-            val activeDownloadsFlow = queueState.transformLatest { queue ->
+            // Each item's pausedFlow is part of the selection input. A pause/resume therefore
+            // cancels the current selection transform and immediately recomputes eligible indices.
+            val selectionStateFlow = queueState.flatMapLatest { queue ->
+                if (queue.isEmpty()) {
+                    flowOf(queue to emptyList<Boolean>())
+                } else {
+                    combine(queue.map { it.pausedFlow }) { paused ->
+                        queue to paused.toList()
+                    }
+                }
+            }
+
+            val activeDownloadsFlow = selectionStateFlow.transformLatest { (queue, paused) ->
                 while (true) {
                     val sourceIds = LongArray(queue.size) { queue[it].source.id }
-                    val statuses = IntArray(queue.size) { queue[it].status.value }
+                    // RustCoreEngine remains status-only. Project paused entries to ERROR solely
+                    // for selection; the real MangaDownload status is never changed to ERROR.
+                    val statuses = IntArray(queue.size) { index ->
+                        if (paused[index]) MangaDownload.State.ERROR.value else queue[index].status.value
+                    }
                     val activeIndices = eu.kanade.tachiyomi.rust.RustCoreEngine.selectActiveDownloadIndices(
                         sourceIds = sourceIds,
                         statuses = statuses,
@@ -219,7 +274,8 @@ class MangaDownloader(
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
-                    // Suspend until any active download completes (DOWNLOADED) or fails (ERROR)
+                    // Recompute when an active item reaches a terminal status. Pause changes
+                    // independently restart this transform through selectionStateFlow.
                     val activeDownloadsTerminalFlow =
                         combine(activeDownloads.map(MangaDownload::statusFlow)) { states ->
                             states.any { it == MangaDownload.State.ERROR || it == MangaDownload.State.DOWNLOADED }
@@ -235,7 +291,9 @@ class MangaDownloader(
                 activeDownloadsFlow.collectLatest { activeDownloads ->
                     val downloadJobsToStop = downloadJobs.filter { it.key !in activeDownloads }
                     downloadJobsToStop.forEach { (download, job) ->
-                        job.cancel()
+                        // Join cancellation before allowing a resumed item to acquire a new job.
+                        // This prevents overlapping workers for the same chapter.
+                        job.cancelAndJoin()
                         downloadJobs.remove(download)
                     }
 
@@ -265,6 +323,13 @@ class MangaDownloader(
             logcat(LogPriority.ERROR, e)
             notifier.onError(e.message)
             stop()
+        } finally {
+            // Cancellation caused by an item pause is not a download failure. If it raced
+            // with the status reset in pauseDownload(), restore QUEUE and persist the safe state.
+            if (download.isPaused && download.status == MangaDownload.State.DOWNLOADING) {
+                download.status = MangaDownload.State.QUEUE
+                store.addAll(queueState.value)
+            }
         }
     }
 

@@ -11,6 +11,8 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.download.service.DownloadQueueSort
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,19 +32,30 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class AnimeDownloadQueueViewModel(
     private val downloadManager: AnimeDownloadManager,
+    private val downloadPreferences: DownloadPreferences,
 ) : ViewModel() {
 
-    val state: StateFlow<List<AnimeDownloadHeaderItem>> = downloadManager.queueState
-        .map { downloads ->
-            downloads
-                .groupBy { it.source }
-                .map { entry ->
-                    AnimeDownloadHeaderItem(entry.key.id, entry.key.name, entry.value.size).apply {
-                        addSubItems(0, entry.value.map { AnimeDownloadItem(it, this) })
-                    }
+    val state: StateFlow<List<AnimeDownloadHeaderItem>> = combine(
+        downloadManager.queueState,
+        downloadPreferences.downloadQueueSort.changes()
+            .onStart { emit(downloadPreferences.downloadQueueSort.get()) },
+    ) { downloads, sortName ->
+        val sort = runCatching { DownloadQueueSort.valueOf(sortName) }
+            .getOrDefault(DownloadQueueSort.ADDED_TIME)
+        downloads
+            .groupBy { it.source }
+            .map { entry ->
+                val sortedDownloads = when (sort) {
+                    DownloadQueueSort.ADDED_TIME -> entry.value
+                    DownloadQueueSort.TITLE -> entry.value.sortedBy { it.anime.title.lowercase() }
+                    DownloadQueueSort.SIZE -> entry.value.sortedByDescending { it.totalBytes }
+                    DownloadQueueSort.PROGRESS -> entry.value.sortedByDescending { it.progress }
                 }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+                AnimeDownloadHeaderItem(entry.key.id, entry.key.name, sortedDownloads.size).apply {
+                    addSubItems(0, sortedDownloads.map { AnimeDownloadItem(it, this) })
+                }
+            }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
     private val _selectedItems = MutableStateFlow(emptyList<AnimeDownload>())
     val selectedItems = _selectedItems.asStateFlow()
@@ -235,6 +250,7 @@ class AnimeDownloadQueueViewModel(
 
     fun reorder(downloads: List<AnimeDownload>) {
         downloadManager.reorderQueue(downloads)
+        downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
     }
 
     fun cancel(downloads: List<AnimeDownload>) {

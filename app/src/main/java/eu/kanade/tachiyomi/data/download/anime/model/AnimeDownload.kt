@@ -46,6 +46,11 @@ data class AnimeDownload(
     @Transient
     var speed: String = ""
 
+    /** Last reported total transfer size, matching the reference queue's SIZE sort input. */
+    @Transient
+    var totalBytes: Long = 0L
+        private set
+
     /**
      * Updates the status of the download
      *
@@ -54,6 +59,7 @@ data class AnimeDownload(
      * @param done whether progress has completed or not
      */
     override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+        totalBytes = contentLength.coerceAtLeast(0L)
         val newProgress = if (contentLength > 0) {
             (100 * bytesRead / contentLength).toInt()
         } else {

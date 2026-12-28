@@ -941,7 +941,7 @@ class PlayerViewModel(
             (uri.startsWith("content://", ignoreCase = true) || uri.startsWith("file://", ignoreCase = true))
         ) {
             val safePosition = LocalVideoResumePolicy.safePosition(_pos.value, duration.value)
-            persistLocalVideoResumePosition(uri, safePosition.toFloat(), videoDuration, force = true)
+            persistLocalVideoResumePosition(uri, safePosition.toFloat(), duration.value, force = true)
         }
         eventChannel.trySend(Event.ShowToast("The video ended before its expected duration."))
         setCurrentVideoError()

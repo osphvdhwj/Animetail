@@ -3,7 +3,7 @@ package eu.kanade.presentation.library.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import eu.kanade.presentation.components.AppDropdownMenuItem
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
+/** A library menu action with a line saying what it does. */
 @Composable
 internal fun LibraryOverflowMenuItem(
     icon: ImageVector,
@@ -19,7 +20,7 @@ internal fun LibraryOverflowMenuItem(
     summary: String,
     onClick: () -> Unit,
 ) {
-    AppDropdownMenuItem(
+    DropdownMenuItem(
         text = {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)

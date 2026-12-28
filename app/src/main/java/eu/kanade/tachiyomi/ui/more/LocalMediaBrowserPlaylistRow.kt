@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material3.Icon
@@ -76,7 +76,7 @@ internal fun LocalMediaBrowserPlaylistRow(
         }
         androidx.compose.foundation.layout.Box {
             IconButton(onClick = onMore) {
-                Icon(Icons.Outlined.MoreVert, contentDescription = "Playlist options")
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Playlist options")
             }
             DropdownMenu(
                 expanded = menuExpanded,

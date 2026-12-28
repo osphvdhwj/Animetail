@@ -1,12 +1,5 @@
 ﻿package eu.kanade.presentation.library.anime
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -20,10 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.design.DS
@@ -47,8 +38,6 @@ fun AnimeLibraryContent(
     hasActiveFilters: Boolean,
     showPageTabs: Boolean,
     onChangeCurrentPage: (Int) -> Unit,
-    onReorderCategory: (Int, Int) -> Unit,
-    canReorderCategories: Boolean,
     onAnimeClicked: (Long) -> Unit,
     onContinueWatchingClicked: ((LibraryAnime) -> Unit)?,
     onToggleSelection: (LibraryAnime) -> Unit,
@@ -59,7 +48,6 @@ fun AnimeLibraryContent(
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getAnimeLibraryForPage: (Int) -> List<AnimeLibraryItem>,
-    isTopBarsVisible: Boolean = true,
 ) {
     Column(
         modifier = Modifier.padding(
@@ -80,24 +68,11 @@ fun AnimeLibraryContent(
                     pagerState.scrollToPage(categories.size - 1)
                 }
             }
-            AnimatedVisibility(
-                visible = isTopBarsVisible || !selection.isEmpty(),
-                enter = slideInVertically(animationSpec = DS.Motion.emphasized()) { -it } +
-                    expandVertically(expandFrom = Alignment.Top, animationSpec = DS.Motion.emphasized()) +
-                    fadeIn(animationSpec = DS.Motion.fast()),
-                exit = slideOutVertically(animationSpec = DS.Motion.emphasized()) { -it } +
-                    shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = DS.Motion.emphasized()) +
-                    fadeOut(animationSpec = DS.Motion.fast()),
-            ) {
-                LibraryTabs(
-                    categories = categories,
-                    pagerState = pagerState,
-                    getNumberOfItemsForCategory = getNumberOfAnimeForCategory,
-                    onTabItemClick = { scope.launch { pagerState.animateScrollToPage(it) } },
-                    onReorderCategory = onReorderCategory,
-                    canReorderCategories = canReorderCategories,
-                )
-            }
+            LibraryTabs(
+                categories = categories,
+                pagerState = pagerState,
+                getNumberOfItemsForCategory = getNumberOfAnimeForCategory,
+            ) { scope.launch { pagerState.animateScrollToPage(it) } }
         }
 
         val notSelectionMode = selection.isEmpty()

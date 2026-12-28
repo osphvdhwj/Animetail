@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material.icons.outlined.RemoveDone
 import eu.kanade.presentation.components.AppDropdownMenuItem
@@ -409,7 +409,7 @@ fun LibraryBottomActionMenu(
                 if (showOverflow) {
                     Button(
                         title = stringResource(MR.strings.label_more),
-                        icon = Icons.Outlined.MoreVert,
+                        icon = Icons.Rounded.MoreVert,
                         toConfirm = false,
                         onLongClick = {},
                         onClick = { overflowExpanded = !overflowExpanded },

@@ -25,7 +25,7 @@ import tachiyomi.presentation.core.design.appearanceSurface
 @Composable
 fun BadgeGroup(
     modifier: Modifier = Modifier,
-    shape: Shape = DS.radiusSmall,
+    shape: Shape = MaterialTheme.shapes.extraSmall,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(modifier = modifier.clip(shape)) {
@@ -39,7 +39,7 @@ fun Badge(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.secondary,
     textColor: Color = MaterialTheme.colorScheme.onSecondary,
-    shape: Shape = DS.radiusPill,
+    shape: Shape = RectangleShape,
 ) {
     Text(
         text = text,

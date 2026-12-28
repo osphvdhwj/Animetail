@@ -2,12 +2,14 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import eu.kanade.presentation.components.DropdownMenu
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -50,20 +51,20 @@ internal fun LibraryOverflowMenu(
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
+                imageVector = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             LibraryOverflowMenuItem(
-                icon = Icons.Outlined.Refresh,
+                icon = Icons.Rounded.Refresh,
                 title = stringResource(MR.strings.action_update_library),
                 summary = stringResource(TLMR.strings.library_menu_update_library_summary),
                 onClick = close(onUpdateLibrary),
             )
             if (categoryName != null) {
                 LibraryOverflowMenuItem(
-                    icon = Icons.AutoMirrored.Filled.Label,
+                    icon = Icons.Rounded.Label,
                     title = stringResource(TLMR.strings.library_menu_update_category, categoryName),
                     summary = stringResource(TLMR.strings.library_menu_update_category_summary),
                     onClick = close(onUpdateCategory),
@@ -71,7 +72,7 @@ internal fun LibraryOverflowMenu(
             }
             if (onCheckEveryEntry != null) {
                 LibraryOverflowMenuItem(
-                    icon = Icons.Outlined.Refresh,
+                    icon = Icons.Rounded.TravelExplore,
                     title = stringResource(TLMR.strings.library_menu_check_every_entry),
                     summary = stringResource(TLMR.strings.library_menu_check_every_entry_summary),
                     onClick = close(onCheckEveryEntry),
@@ -80,7 +81,7 @@ internal fun LibraryOverflowMenu(
             HorizontalDivider()
             if (onSyncLibrary != null) {
                 LibraryOverflowMenuItem(
-                    icon = Icons.Outlined.Sync,
+                    icon = Icons.Rounded.Sync,
                     title = stringResource(TLMR.strings.sync_library),
                     summary = stringResource(TLMR.strings.library_menu_sync_summary),
                     onClick = close(onSyncLibrary),

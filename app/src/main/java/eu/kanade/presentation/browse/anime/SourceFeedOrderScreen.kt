@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -46,7 +46,7 @@ fun SourceFeedOrderScreen(
                     persistentListOf(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_sort),
-                            icon = Icons.Outlined.SortByAlpha,
+                            icon = Icons.Rounded.SortByAlpha,
                             onClick = onClickSortAlphabetically,
                         ),
                     )

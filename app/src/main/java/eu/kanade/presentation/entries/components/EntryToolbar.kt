@@ -4,7 +4,7 @@ import eu.kanade.presentation.design.DS
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.LocalContentColor
@@ -149,7 +149,7 @@ fun EntryToolbar(
                     add(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_filter),
-                            icon = Icons.Outlined.FilterList,
+                            icon = Icons.Rounded.FilterList,
                             iconTint = filterTint,
                             onClick = onClickFilter,
                         ),

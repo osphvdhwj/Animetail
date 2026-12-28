@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.ui.category.anime
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -49,7 +49,7 @@ fun Screen.animeCategoryTab(): TabContent {
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(TLMR.strings.action_sort_alphabetically),
-                icon = Icons.Outlined.SortByAlpha,
+                icon = Icons.Rounded.SortByAlpha,
                 onClick = screenModel::sortAlphabetically,
             ),
         ),

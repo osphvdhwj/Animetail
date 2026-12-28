@@ -2,12 +2,11 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.components.Badge
 
 @Composable
@@ -17,7 +16,6 @@ internal fun DownloadsBadge(count: Int) {
             text = "$count",
             color = MaterialTheme.colorScheme.tertiary,
             textColor = MaterialTheme.colorScheme.onTertiary,
-            shape = DS.radiusPill,
         )
     }
 }
@@ -25,7 +23,7 @@ internal fun DownloadsBadge(count: Int) {
 @Composable
 internal fun UnviewedBadge(count: Long) {
     if (count > 0) {
-        Badge(text = "$count", shape = DS.radiusPill)
+        Badge(text = "$count")
     }
 }
 
@@ -36,17 +34,15 @@ internal fun LanguageBadge(
 ) {
     if (isLocal) {
         Badge(
-            imageVector = Icons.Outlined.Folder,
+            imageVector = Icons.Rounded.Folder,
             color = MaterialTheme.colorScheme.tertiary,
             iconColor = MaterialTheme.colorScheme.onTertiary,
-            shape = DS.radiusPill,
         )
     } else if (sourceLanguage.isNotEmpty()) {
         Badge(
             text = sourceLanguage.uppercase(),
             color = MaterialTheme.colorScheme.tertiary,
             textColor = MaterialTheme.colorScheme.onTertiary,
-            shape = DS.radiusPill,
         )
     }
 }

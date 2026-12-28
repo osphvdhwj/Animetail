@@ -33,7 +33,7 @@ import androidx.compose.material.icons.filled.BorderStyle
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.Icon
@@ -70,7 +70,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
         isExpanded,
         title = {
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium)) {
-                Icon(Icons.Default.Tune, null)
+                Icon(Icons.Rounded.Tune, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_misc_title))
             }
         },

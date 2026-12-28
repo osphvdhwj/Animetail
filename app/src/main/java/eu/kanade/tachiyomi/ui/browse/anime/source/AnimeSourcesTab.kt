@@ -1,7 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.browse.anime.source
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +42,7 @@ fun Screen.animeSourcesTab(): TabContent {
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
-                icon = Icons.Outlined.FilterList,
+                icon = Icons.Rounded.FilterList,
                 onClick = { navigator.push(AnimeSourcesFilterScreen()) },
             ),
         ),

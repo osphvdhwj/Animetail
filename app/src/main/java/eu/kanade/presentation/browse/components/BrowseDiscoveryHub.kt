@@ -20,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.TravelExplore
@@ -173,7 +173,7 @@ fun BrowsePortalHeader(
             }
             if (onFilterClick != null) {
                 BrowsePortalTile(
-                    icon = Icons.Outlined.FilterList,
+                    icon = Icons.Rounded.FilterList,
                     label = "Filter",
                     onClick = onFilterClick,
                     modifier = Modifier.weight(1f),

@@ -55,7 +55,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.outlined.SwapHoriz
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -76,7 +76,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.AudioFile
@@ -86,7 +86,7 @@ import androidx.compose.material.icons.outlined.FolderSpecial
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Settings
 import eu.kanade.presentation.components.AlertDialog
@@ -2023,7 +2023,7 @@ object LocalVideoScreen : Screen() {
                             }
                             Box {
                                 IconButton(onClick = { selectionActionsExpanded = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "More selection actions")
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = "More selection actions")
                                 }
                                 DropdownMenu(
                                     offset = androidx.compose.ui.unit.DpOffset.Zero,
@@ -2148,7 +2148,7 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                         IconButton(onClick = { sortDialogVisible = true }) {
-                            Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_view_options))
+                            Icon(Icons.Rounded.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_view_options))
                         }
                         if (sortDialogVisible) {
                             LocalVideoSortDialog(
@@ -2210,7 +2210,7 @@ object LocalVideoScreen : Screen() {
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { moreMenuExpanded = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
                             }
                             DropdownMenu(
                                     offset = androidx.compose.ui.unit.DpOffset.Zero,
@@ -2332,7 +2332,7 @@ object LocalVideoScreen : Screen() {
                                 }
                                 DropdownMenuItem(
                                     text = { Text("Refresh library") },
-                                    leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                                     onClick = {
                                         moreMenuExpanded = false
                                         lastScanAt = System.currentTimeMillis()
@@ -2606,14 +2606,14 @@ object LocalVideoScreen : Screen() {
                                     },
                                 )
                                 IconButton(enabled = !treeOperationInProgress, onClick = { manageFolderPicker.launch(treeUri) }) { Icon(Icons.Outlined.FolderSpecial, contentDescription = "Change storage folder") }
-                                IconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh files") }
+                                IconButton(enabled = !treeOperationInProgress, onClick = { refreshKey++; selectedTreeDocumentIds = emptySet() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh files") }
                                 if (treeClipboardUris.isNotEmpty()) {
                                     TextButton(enabled = !treeOperationInProgress, onClick = { treePendingOperation = "paste" }) { Text("Paste ${treeClipboardUris.size}") }
                                     IconButton(enabled = !treeOperationInProgress, onClick = { treeClipboardUris = emptyList(); treeClipboardOperation = null; treeClipboardSourceParent = null; context.toast("Clipboard cleared") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear clipboard") }
                                 }
                                 IconButton(enabled = !treeOperationInProgress, onClick = { treeNameInput = ""; treeCreateFolderDialogVisible = true }) { Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Create folder") }
                                 if (selectedTreeDocumentIds.isNotEmpty()) {
-                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "File actions") }
+                                    IconButton(enabled = !treeOperationInProgress, onClick = { treeActionMenuExpanded = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "File actions") }
                                     DropdownMenu(
                                     offset = androidx.compose.ui.unit.DpOffset.Zero,
                                     expanded = treeActionMenuExpanded, onDismissRequest = { treeActionMenuExpanded = false }) {

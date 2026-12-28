@@ -25,7 +25,7 @@ import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.outlined.RotateLeft
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
@@ -140,7 +140,7 @@ fun TinderDiscoveryDeck(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                     ),
                 ) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Reload Deck")
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Reload Deck")
                 }
             }
         }

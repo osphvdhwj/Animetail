@@ -22,10 +22,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,7 +168,7 @@ fun AppBar(
                         val interactionSource = remember { MutableInteractionSource() }
                         IconButton(modifier = Modifier.bouncyPress(interactionSource = interactionSource), interactionSource = interactionSource, onClick = onCancelActionMode) {
                             Icon(
-                                imageVector = Icons.Outlined.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_cancel),
                             )
                         }
@@ -185,6 +186,9 @@ fun AppBar(
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
             ),
             scrollBehavior = scrollBehavior,
         )
@@ -300,12 +304,12 @@ fun AppBarActions(
             ) {
                 IconButton(onClick = { showMenu = !showMenu }) {
                     Icon(
-                        Icons.Outlined.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                     )
                 }
             }
-            DropdownMenu(
+            MaterialDropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
             ) {
@@ -343,13 +347,13 @@ fun AppBarActions(
                         onClick = { showMenu = !showMenu },
                     ) {
                         Icon(
-                            Icons.Outlined.MoreVert,
+                            Icons.Rounded.MoreVert,
                             contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                             modifier = Modifier.rotate(overflowRotation),
                         )
                     }
                 }
-                DropdownMenu(
+                MaterialDropdownMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false },
                 ) {
@@ -557,7 +561,7 @@ fun SearchToolbar(
                             },
                         ) {
                             Icon(
-                                Icons.Outlined.Search,
+                                Icons.Rounded.Search,
                                 contentDescription = stringResource(MR.strings.action_search),
                             )
                         }
@@ -585,7 +589,7 @@ fun SearchToolbar(
                             },
                         ) {
                             Icon(
-                                Icons.Outlined.Close,
+                                Icons.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_reset),
                             )
                         }
@@ -606,7 +610,7 @@ fun UpIcon(
     navigationIcon: ImageVector? = null,
 ) {
     val icon = navigationIcon
-        ?: Icons.AutoMirrored.Outlined.ArrowBack
+        ?: Icons.AutoMirrored.Rounded.ArrowBack
     Icon(
         imageVector = icon,
         contentDescription = stringResource(MR.strings.action_bar_up_description),

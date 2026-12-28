@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Library: restore the preview category/group tab row by using the upstream scrollable tab row and shared tab-label layout instead of the custom drag tab row. The selected tab now uses the preview indicator and colors.
+- Library: fix the Anime and Manga overflow (3-dot) menus by using the standard Material dropdown and menu items, and restore the top-bar action/content colors so the 3-dot button and toolbar icons are visible.
+- UI: use the preview rounded filter, sort, overflow, and refresh icons across Library, entries, Updates, Browse, Upcoming, History, Downloads, and local media screens. Align pill and Library badge shape, padding, and text sizing with upstream.
 - Navigation: move the floating pill bar into the Scaffold bottom bar so Scaffold padding includes its height and content does not scroll under it. The cast mini controller now stacks above the floating pill instead of overlapping it, and the pill keeps its transparent floating look.
 - Navigation: keep the double-tap timestamp at HomeScreen state instead of per-item remember, so double-tap reselect survives layout changes and badge recompositions.
 - Navigation: clear the tab icon content description when a count badge is shown so screen readers do not announce the tab title and badge twice.

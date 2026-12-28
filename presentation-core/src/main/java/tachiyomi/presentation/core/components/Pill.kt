@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
-import tachiyomi.presentation.core.design.DS
+import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.design.appearanceSurface
 
 @Composable
@@ -24,23 +24,22 @@ fun Pill(
     style: TextStyle = LocalTextStyle.current,
 ) {
     Surface(
-        modifier = modifier.appearanceSurface(
-            shape = DS.radiusPill,
-            containerColor = color,
-            accentTint = MaterialTheme.colorScheme.primary,
-            borderColor = DS.Surface.outline(),
-            borderWidth = DS.strokeNone,
-            shadowElevation = DS.elevationNone,
-        ),
-        shape = DS.radiusPill,
-        color = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = modifier
+            .padding(start = 4.dp)
+            .appearanceSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = color,
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                borderWidth = 0.dp,
+                shadowElevation = 0.dp,
+            ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Transparent,
         contentColor = contentColor,
     ) {
         Box(
-            modifier = Modifier.padding(
-                horizontal = DS.Spacing.pillHorizontal,
-                vertical = DS.Spacing.pillVertical,
-            ),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

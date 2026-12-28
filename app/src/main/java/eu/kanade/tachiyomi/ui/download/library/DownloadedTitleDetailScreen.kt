@@ -21,9 +21,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -251,7 +251,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                             }
                             Box {
                                 IconButton(onClick = { titleMenuExpanded = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "Title actions")
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = "Title actions")
                                 }
                                 DropdownMenu(expanded = titleMenuExpanded, onDismissRequest = { titleMenuExpanded = false }) {
                                     if (anime) {
@@ -407,7 +407,7 @@ private fun DownloadedTitleDetailList(
             item(key = "item-filters") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
-                        TextButton(onClick = { filterExpanded = true }) { Icon(Icons.Outlined.FilterList, contentDescription = null); Text(filter.name) }
+                        TextButton(onClick = { filterExpanded = true }) { Icon(Icons.Rounded.FilterList, contentDescription = null); Text(filter.name) }
                         DropdownMenu(expanded = filterExpanded, onDismissRequest = { filterExpanded = false }) {
                             DownloadedItemFilter.entries.forEach { option -> DropdownMenuItem(text = { Text(option.name) }, onClick = { filter = option; filterExpanded = false }) }
                         }
@@ -523,7 +523,7 @@ private fun DownloadedTitleItemRow(
         if (!selecting) {
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "More actions")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "More actions")
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     val close = { menuExpanded = false }

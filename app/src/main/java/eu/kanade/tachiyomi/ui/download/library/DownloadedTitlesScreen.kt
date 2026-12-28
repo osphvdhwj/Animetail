@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -117,7 +117,7 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                         TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
                     } else {
                         IconButton(onClick = { viewModel.refresh(anime) }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh downloads")
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh downloads")
                         }
                     }
                 },

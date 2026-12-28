@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.rounded.Sort
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.RadioMenuItem
 import androidx.compose.material3.Icon
@@ -27,7 +27,7 @@ internal fun LocalMediaBrowserSortMenu(
 ) {
     androidx.compose.foundation.layout.Box(modifier) {
         IconButton(onClick = onOpen) {
-            Icon(Icons.Outlined.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort))
+            Icon(Icons.Rounded.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             LocalVideoSortOrder.entries.forEach { order ->

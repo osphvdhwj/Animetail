@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.FlipToBack
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -144,7 +144,7 @@ private fun LibraryRegularToolbar(
                     },
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
-                        icon = Icons.Outlined.FilterList,
+                        icon = Icons.Rounded.FilterList,
                         iconTint = filterTint,
                         onClick = onClickFilter,
                     ),
@@ -179,12 +179,12 @@ private fun LibrarySelectionToolbar(
                 listOf(
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_all),
-                        icon = Icons.Outlined.SelectAll,
+                        icon = Icons.Rounded.SelectAll,
                         onClick = onClickSelectAll,
                     ),
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_inverse),
-                        icon = Icons.Outlined.FlipToBack,
+                        icon = Icons.Rounded.FlipToBack,
                         onClick = onClickInvertSelection,
                     ),
                 ),
@@ -214,12 +214,12 @@ fun LibraryMediaSwitcher(
         listOf(
             SegmentedPillOption(
                 label = "Anime",
-                icon = Icons.Outlined.Movie,
+                icon = Icons.Rounded.Movie,
                 count = if (isAnime) animeCount?.takeIf { it > 0 } else null,
             ),
             SegmentedPillOption(
                 label = "Manga",
-                icon = Icons.Outlined.AutoStories,
+                icon = Icons.Rounded.AutoStories,
                 count = if (!isAnime) mangaCount?.takeIf { it > 0 } else null,
             ),
         )

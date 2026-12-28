@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -41,7 +41,7 @@ fun BrowseSourcesControls(
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         )
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.browse_source_sort))
+            Icon(Icons.Rounded.Sort, contentDescription = stringResource(MR.strings.browse_source_sort))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(MR.strings.browse_source_sort_name)) }, onClick = {

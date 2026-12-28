@@ -2,7 +2,7 @@
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +33,7 @@ fun BrowseSourceFloatingActionButton(
                 },
             )
         },
-        icon = { Icon(Icons.Outlined.FilterList, contentDescription = "") },
+        icon = { Icon(Icons.Rounded.FilterList, contentDescription = "") },
         onClick = onFabClick,
     )
 }

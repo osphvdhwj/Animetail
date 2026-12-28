@@ -14,7 +14,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -125,7 +125,7 @@ private fun MoreMenu(
             onClick = onClick,
         ) {
             Icon(
-                imageVector = overflowIcon ?: Icons.Outlined.MoreVert,
+                imageVector = overflowIcon ?: Icons.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }

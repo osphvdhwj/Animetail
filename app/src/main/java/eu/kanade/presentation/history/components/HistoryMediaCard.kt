@@ -32,7 +32,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -338,7 +338,7 @@ internal fun HistoryQuickFilterBar(
         item(key = "history_overflow") {
             Box {
                 IconButton(onClick = { showHistoryMenu = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(MR.strings.history))
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(MR.strings.history))
                 }
                 DropdownMenu(
                     expanded = showHistoryMenu,

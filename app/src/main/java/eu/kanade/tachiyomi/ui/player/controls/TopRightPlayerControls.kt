@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -115,7 +115,7 @@ fun TopRightPlayerControls(
             )
         }
         ControlsButton(
-            icon = Icons.Default.MoreVert,
+            icon = Icons.Rounded.MoreVert,
             title = "More options",
             onClick = onMoreClick,
             onLongClick = onMoreLongClick,

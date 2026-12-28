@@ -4,7 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -97,7 +97,7 @@ fun feedTab(
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
-                    icon = Icons.Outlined.SortByAlpha,
+                    icon = Icons.Rounded.SortByAlpha,
                     onClick = { screenModel.showDialog(FeedScreenModel.Dialog.SortAlphabetically) },
                 ),
             )

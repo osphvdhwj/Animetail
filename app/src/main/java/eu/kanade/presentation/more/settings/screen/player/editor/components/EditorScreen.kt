@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.IntegrationInstructions
 import androidx.compose.material.icons.outlined.SettingsApplications
@@ -158,7 +158,7 @@ private fun FileListItem(
         trailingContent = {
             Box {
                 IconButton(onClick = { onExpand(true) }) {
-                    Icon(Icons.Filled.MoreHoriz, null)
+                    Icon(Icons.Rounded.MoreHoriz, null)
                 }
                 DropdownMenu(
                     expanded = expanded,

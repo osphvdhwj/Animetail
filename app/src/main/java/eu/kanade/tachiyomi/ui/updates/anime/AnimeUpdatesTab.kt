@@ -3,10 +3,10 @@
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -191,7 +191,7 @@ fun Screen.animeUpdatesTab(
             persistentListOf(
                 AppBar.Action(
                     title = stringResource(MR.strings.action_filter),
-                    icon = Icons.Outlined.FilterList,
+                    icon = Icons.Rounded.FilterList,
                     iconTint = if (state.hasActiveFilters) {
                         MaterialTheme.colorScheme.active
                     } else {
@@ -201,7 +201,7 @@ fun Screen.animeUpdatesTab(
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_update_library),
-                    icon = Icons.Outlined.Refresh,
+                    icon = Icons.Rounded.Refresh,
                     onClick = { viewModel.updateLibrary() },
                 ),
                 AppBar.OverflowAction(

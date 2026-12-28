@@ -9,7 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.*
@@ -312,7 +312,7 @@ private fun ProviderMiniApp(
             }
             Box {
                 IconButton(onClick = { overflowMenuOpen = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "More options")
                 }
                 DropdownMenu(expanded = overflowMenuOpen, onDismissRequest = { overflowMenuOpen = false }) {
                     listOf(

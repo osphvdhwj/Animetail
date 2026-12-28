@@ -205,17 +205,30 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ASSESSMENT NOTE: the original gap assessment was read-only; implementation is now proceeding in the documented eight chunks.
 
 ## 11. Tracker redesign
-- STATUS: READY_FOR_PORT
-- VERDICT: CHUNKABLE — master already has the tracker workspace shell, local tracking store/coordinator, provider sync state, and TrackingScreenModel. The reference's missing catalog model and callback integration are bounded additions, not a replacement tracker architecture.
-- REFERENCE FILES: `TrackerWorkspace.kt`, `TrackerDiscoverScreen.kt`, `TrackerProviderState.kt`, `ProviderMiniApps.kt`, `TrackingScreenModel.kt`, `data/discover/tracking/TrackerLibraryCoordinator.kt`.
-- MASTER BASE: master has `TrackerWorkspace`, `TrackingScreenModel`, `ProviderMiniApps.kt`, `LocalTrackingStore`, `TrackerLibraryCoordinator`, provider capabilities and sync queue/conflict operations. It lacks `TrackerDiscoverScreen.kt` and `TrackerProviderState.kt`; workspace and provider mini-app UI do not expose catalog search/add.
-- MINIMUM MODEL/GLUE: (1) add `TrackerCatalogItem` plus `TrackerCatalogSupport` and add-policy metadata in the tracking data layer; (2) add coordinator provider-capability mapping and `searchCatalog` / `addCatalogEntry` dispatch; (3) expose those operations from `TrackingScreenModel`; (4) pass the two suspend callbacks through `TrackerWorkspace` into `ProviderMiniAppRouter` and implement search/select/add UI in `ProviderMiniApps.kt`. The reference also adds the standalone discover screen and provider-state notice, which can be ported after callback plumbing.
-- SCHEMA_CHANGE_NEEDED: no new local database schema identified for catalog search/add; catalog results are transient, while added entries use the existing local tracking store and pending-sync model.
-- DEPENDENCY_NEEDED: no new external dependency identified.
-- ARCHITECTURE_CONFLICT: low-to-moderate. Reuse the existing coordinator and screen model; adapt reference tracker IDs/capabilities to the current master provider set and ensure unsupported providers remain safely disabled. Do not replace existing offline-first tracking or sync/conflict behavior.
-- ESTIMATE: 3–4 chunks — catalog model/policy + coordinator dispatch; screen-model wrappers; workspace/mini-app callback + search/add UI; standalone Discover/provider-state UI and focused tests.
-- CHUNK PLAN: first chunk should add the catalog item/support models and pure capability/add-policy mapping only; do not change provider behavior until the mapping is reviewed.
-- ASSESSMENT ONLY: no code changed; implementation waits for user review of APK result.
+- STATUS: IN_PROGRESS
+- ASSESSMENT BASE: reference `85860370f877d94df105f39841d30c4cce63a84a`; target `master-copy` HEAD `3fd77b528d59ed9548c5fc355e66daae2e6b095f`. `master` is separate and untouched.
+- VERDICT: CHUNKABLE. The target already has the four-page Tracker workspace shell (Home/Library/Discover/Profile), provider mini-apps, local-first aggregate store, sync queue/conflict handling, provider adapters, and AniList search/add primitives. The missing work is catalog policy/model metadata, generic provider search/add orchestration, and UI callback integration; this is not a tracker rewrite.
+- SCREEN AUDIT (reference): Home = aggregate counts, library preview, connected-provider/sync status and shortcuts; Library = local cross-provider entries with filters/edit/progress/sync; Discover = provider-specific catalog search/add in mini-apps plus the standalone AniList discovery feed (trending/popular anime+manga, airing rail and tracked rail); Profile = account/service settings and sync activity. The target already has Home/Library/Profile surfaces and provider mini-app page navigation; its Discover page lacks working catalog callbacks/search/add. Reference-only standalone `TrackerDiscoverScreen.kt` and `TrackerProviderState.kt` are absent on target.
+- CATALOG MODEL/POLICY: Reference declares `TrackerCatalogItem`, `TrackerCatalogSupport`, `TrackerCatalogAddBlockReason`, `TrackerCatalogUiPolicy`, and `trackerCatalogSupport(trackerId)` in `TrackerLibraryCoordinator.kt`. Target coordinator has none of these. Model carries remote ID, title, cover, summary, authors/artists, total units, publishing status/type, start date and provider URL. Policy gates media type, adapter capability, login and duplicate links.
+- SEARCH/ADD PATH: Correction to the earlier summary: reference provider search is implemented in `TrackingScreenModel.searchProviderCatalog` through existing `AnimeTracker.searchAnime` / `MangaTracker.searchManga`; coordinator owns `addCatalogEntry`, which validates capability/login, binds remotely first, then merges the confirmed result into the offline-first store. Target has neither generic path. Target already has AniList-specific `searchAniListRemote` and `addAniListEntry`, and its AniList API already exposes search and add operations; no new API client is required.
+- SCREEN MODEL: Target already has `TrackingScreenModel` (Voyager ScreenModel) for local library, provider sync and AniList-specific operations. Missing generic catalog search/add wrappers and state/error/loading exposure needed by the UI. Reference wrappers are `searchProviderCatalog` and `addProviderCatalogEntry`.
+- UI/CALLBACKS: Target `ProviderMiniApps.kt` has provider Discover page state but `MiniActions`/router do not accept catalog callbacks and no catalog search/add UI is wired. Reference adds suspend search/add callbacks through `TrackerWorkspace` → `ProviderMiniAppRouter` → provider mini-app actions, then renders query/results/select/add states. Add callback plumbing and UI without replacing existing provider-specific pages.
+- GAP TABLE:
+  | Gap | Type | Est. size |
+  |---|---|---:|
+  | Catalog result model, support mapping, add-block/UI policy | Model/policy | ~110 lines |
+  | Provider capability flags + coordinator add/remote-bind/merge operation | Logic | ~180–230 lines |
+  | Generic provider search/add ScreenModel wrappers and UI state | Model/glue | ~100–150 lines |
+  | Workspace/router callback propagation and provider Discover search/results/add UI | UI/glue | ~250–400 lines |
+  | Standalone AniList Discover feed + provider-state notice integration | UI | ~250–450 lines |
+  | Focused policy/provider-state and search/add tests | Tests | ~120–220 lines |
+- SCHEMA_CHANGE_NEEDED: no. Search results are transient; confirmed additions merge into the existing local tracking store and pending-sync model.
+- DEPENDENCY_NEEDED: no. Provider adapters already expose anime/manga search and bind/add primitives; AniList API search/add already exists.
+- ARCHITECTURE_CONFLICT: yes, low-to-moderate. Target uses Voyager `ScreenModel`/scope; adapt reference screen-model methods to `screenModelScope` and keep current navigation/workspace state. Do not port Nav3 navigation wrappers or replace offline-first store/sync/conflict architecture.
+- ESTIMATE: 4 chunks for a working minimal provider catalog search + add flow; 5 chunks for the fuller reference Discover/provider-state surface (plus focused tests folded into relevant chunks).
+- SCOPE RECOMMENDATION: minimal search+add first. It delivers a usable feature through existing provider adapters while avoiding the reference's broader AniList feed/recommendations and profile expansion. Treat standalone AniList Discover and provider-state notices as a later optional fifth chunk.
+- CHUNK PLAN: (1) catalog model/support mapping/add policy + capability flags; (2) coordinator remote add/bind/merge and safe provider dispatch; (3) ScreenModel generic search/add wrappers and state; (4) callback wiring through workspace/router + provider Discover search/select/add UI and focused tests; (5, optional full redesign) standalone `TrackerDiscoverScreen`, provider-state notice and integration tests.
+- ASSESSMENT ONLY: no feature code changed in this session. Chunk 1 is intentionally not started; next session begins with catalog model/support policy.
 
 ## Session queue summary
 - DONE: 8 (#1, #2, #3, #4, #5, #6, #7, #8)

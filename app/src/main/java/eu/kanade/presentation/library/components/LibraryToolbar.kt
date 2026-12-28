@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -41,10 +43,13 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
+    onClickReshuffle: (() -> Unit)? = null,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)? = null,
     onClickOpenRandomEntry: () -> Unit,
-    onClickSyncNow: () -> Unit,
+    onClickSyncNow: (() -> Unit)?,
+    onClickReindexDownloads: () -> Unit,
     categoryName: String? = null,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
@@ -66,10 +71,13 @@ fun LibraryToolbar(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
+        onClickReshuffle = onClickReshuffle,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
+        onClickCheckEveryEntry = onClickCheckEveryEntry,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
+        onClickReindexDownloads = onClickReindexDownloads,
         categoryName = categoryName,
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
@@ -85,10 +93,13 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
+    onClickReshuffle: (() -> Unit)?,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
-    onClickSyncNow: () -> Unit,
+    onClickSyncNow: (() -> Unit)?,
+    onClickReindexDownloads: () -> Unit,
     categoryName: String?,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
@@ -124,7 +135,14 @@ private fun LibraryRegularToolbar(
         actions = {
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
-                listOf(
+                listOfNotNull(
+                    onClickReshuffle?.let {
+                        AppBar.Action(
+                            title = stringResource(TLMR.strings.action_reshuffle_library),
+                            icon = Icons.Outlined.Shuffle,
+                            onClick = it,
+                        )
+                    },
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = Icons.Outlined.FilterList,
@@ -137,7 +155,9 @@ private fun LibraryRegularToolbar(
                 categoryName = categoryName,
                 onUpdateLibrary = onClickGlobalUpdate,
                 onUpdateCategory = onClickRefresh,
+                onCheckEveryEntry = onClickCheckEveryEntry,
                 onSyncLibrary = onClickSyncNow,
+                onReindexDownloads = onClickReindexDownloads,
                 onOpenRandomEntry = onClickOpenRandomEntry,
             )
         },

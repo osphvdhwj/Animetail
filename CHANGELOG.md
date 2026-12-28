@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Improved
+
+- Library: port the newer upstream Library screen actions and settings while keeping the fork's custom Library UI (media switcher pill, cover-derived Play/Read action colors, category tab drag reorder, and non-destructive Remove from Library with Undo). The overflow menu now explains each action, names the open tab for category updates, shows category updates only with several categories, shows Sync library only when a sync service is set up, adds Check everything now when manual updates would skip entries outside their predicted release, and adds Reindex downloads. Manual updates can now check every entry regardless of the predicted release time, and manual and category updates show different snackbars.
+- Library: sorting by Random now keeps a separate seed per category and shows a Reshuffle library action in the top bar; changing the random sort reshuffles only the active category when categorized display settings are on.
+- Library settings: add a Removing entries group with the Confirm before removing from library switch. When it is off, entries without downloads are removed right away; entries with downloads open a dialog that asks whether to delete the downloads. Reword the hidden-category and missing-chapter settings as show settings while keeping the stored preference keys and values unchanged.
+
 ### Fixed
 
 - Build: fix the Kotlin compile errors from the master-copy merge (Discover padding and catalogue imports, Downloads Library adapters and screen, and the download queue sort menu) so `master` builds again.

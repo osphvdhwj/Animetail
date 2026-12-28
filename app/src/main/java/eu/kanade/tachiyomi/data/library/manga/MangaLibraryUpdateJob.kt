@@ -280,7 +280,10 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             // SY <--
         }
 
-        val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
+        val restrictions = libraryPreferences.entryUpdateRestrictions(
+            manual = !tags.contains(WORK_NAME_AUTO),
+            checkEveryEntry = inputData.getBoolean(KEY_CHECK_EVERY_ENTRY, false),
+        )
         val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
         val timeZone = TimeZone.currentSystemDefault()
         val (_, fetchWindowUpperBound) = mangaFetchInterval.getWindow(
@@ -561,6 +564,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
          */
         const val KEY_GROUP = "group"
         const val KEY_GROUP_EXTRA = "group_extra"
+
+        private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -626,6 +631,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             group: Int = MangaLibraryGroup.BY_DEFAULT,
             groupExtra: String? = null,
             // SY <--
+            checkEveryEntry: Boolean = false,
         ): Boolean {
             val wm = context.workManager
             // Check if the MangaLibraryUpdateJob is already running
@@ -640,6 +646,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
                 // SY <--
+                KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
             )
 
             val syncPreferences: SyncPreferences = context.appGraph.syncPreferences

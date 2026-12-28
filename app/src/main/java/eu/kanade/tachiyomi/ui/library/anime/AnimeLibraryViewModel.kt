@@ -163,7 +163,11 @@ class AnimeLibraryViewModel(
                 // SY -->
                 combine<Int, AnimeLibrarySort, Pair<Int, AnimeLibrarySort>>(
                     state.map { it.groupType }.distinctUntilChanged(),
-                    libraryPreferences.animeSortingMode.changes(),
+                    combine(
+                        libraryPreferences.animeSortingMode.changes(),
+                        libraryPreferences.randomAnimeSortSeed.changes(),
+                        libraryPreferences.randomAnimeCategorySeeds.changes(),
+                    ) { sort, _, _ -> sort },
                     ::Pair,
                 ),
                 // SY <--
@@ -479,7 +483,7 @@ class AnimeLibraryViewModel(
 
         return mapValues { (key, value) ->
             if (key.sort.type == AnimeLibrarySort.Type.Random) {
-                return@mapValues value.shuffled(Random(libraryPreferences.randomAnimeSortSeed.get()))
+                return@mapValues value.shuffled(Random(libraryPreferences.animeRandomSeedFor(key.id)))
             }
 
             if (value.size <= 1) return@mapValues value
@@ -890,6 +894,11 @@ class AnimeLibraryViewModel(
         state.update { it.copy(dialog = Dialog.SettingsSheet) }
     }
 
+    fun reshuffle() {
+        val category = state.value.categories.getOrNull(activeCategoryIndex) ?: return
+        libraryPreferences.reshuffleAnimeCategory(category.id)
+    }
+
     fun clearSelection() {
         state.update { it.copy(selection = persistentListOf()) }
     }
@@ -1034,8 +1043,20 @@ class AnimeLibraryViewModel(
     }
 
     fun openDeleteAnimeDialog() {
-        val nimeList = state.value.selection.map { it.anime }
-        state.update { it.copy(dialog = Dialog.DeleteAnime(nimeList)) }
+        val animeList = state.value.selection.map { it.anime }
+        val dialog = when {
+            libraryPreferences.confirmLibraryRemoval.get() -> Dialog.DeleteAnime(animeList)
+            animeList.any {
+                !it.isLocal() && downloadManager.getDownloadCount(it) > 0
+            } -> Dialog.DeleteDownloads(animeList)
+            else -> null
+        }
+        if (dialog != null) {
+            state.update { it.copy(dialog = dialog) }
+        } else {
+            removeAnimes(animeList, deleteFromLibrary = true, deleteEpisodes = false)
+            clearSelection()
+        }
     }
 
     fun closeDialog() {
@@ -1049,6 +1070,7 @@ class AnimeLibraryViewModel(
             val initialSelection: ImmutableList<CheckboxState<Category>>,
         ) : Dialog
         data class DeleteAnime(val anime: List<Anime>) : Dialog
+        data class DeleteDownloads(val anime: List<Anime>) : Dialog
     }
 
     // SY -->
@@ -1230,6 +1252,9 @@ class AnimeLibraryViewModel(
         val selectionMode = selection.isNotEmpty()
 
         val categories = library.keys.toList()
+
+        fun isRandomSortActive(page: Int): Boolean =
+            categories.getOrNull(page)?.sort?.type == AnimeLibrarySort.Type.Random
 
         val showResetInfo: Boolean by lazy {
             selection.fastAny { (anime) ->

@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import mihon.app.di.appGraph
+import tachiyomi.core.common.preference.inverted
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.anime.model.AnimeGroupLibraryMode
 import tachiyomi.domain.library.manga.model.MangaGroupLibraryMode
@@ -61,6 +62,7 @@ object SettingsLibraryScreen : SearchableSettings {
             getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
+            getRemovalGroup(libraryPreferences),
             getHistoryBehaviorGroup(uiPreferences),
         )
     }
@@ -96,6 +98,7 @@ object SettingsLibraryScreen : SearchableSettings {
         val context = LocalContext.current
 
         val autoUpdateIntervalPref = libraryPreferences.autoUpdateInterval
+        val autoUpdateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
 
         return Preference.PreferenceGroup(
@@ -192,6 +195,12 @@ object SettingsLibraryScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_library_update_smart_update),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.manualUpdateIgnoresReleasePeriod,
+                    title = stringResource(TLMR.strings.pref_manual_update_ignores_release_period),
+                    subtitle = stringResource(TLMR.strings.pref_manual_update_ignores_release_period_summary),
+                    enabled = ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateRestrictions,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
                     title = stringResource(AYMR.strings.pref_library_update_show_tab_badge),
                 ),
@@ -264,8 +273,8 @@ object SettingsLibraryScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_mark_duplicate_read_chapter_read),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = libraryPreferences.hideMissingChapters,
-                    title = stringResource(MR.strings.pref_hide_missing_chapter_indicators),
+                    preference = libraryPreferences.hideMissingChapters.inverted(),
+                    title = stringResource(TLMR.strings.pref_show_missing_chapter_indicators),
                 ),
             ),
         )
@@ -319,6 +328,22 @@ object SettingsLibraryScreen : SearchableSettings {
                             stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen_new),
                     ),
                     title = stringResource(AYMR.strings.pref_mark_duplicate_seen_episode_seen),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getRemovalGroup(
+        libraryPreferences: LibraryPreferences,
+    ): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.pref_library_removal),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.confirmLibraryRemoval,
+                    title = stringResource(TLMR.strings.pref_confirm_library_removal),
+                    subtitle = stringResource(TLMR.strings.pref_confirm_library_removal_summary),
                 ),
             ),
         )

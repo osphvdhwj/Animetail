@@ -622,4 +622,24 @@
   <string name="local_video_field_resolution">Resolution</string>
   <string name="local_video_field_size">Size</string>
   <string name="local_video_field_duration">Duration</string>
+
+  <string name="action_reshuffle_library">Reshuffle library</string>
+  <string name="pref_manual_update_ignores_release_period">Check every entry when updating manually</string>
+  <string name="pref_manual_update_ignores_release_period_summary">Updates you start yourself don\'t skip entries outside their predicted release time. Scheduled updates still do.</string>
+  <string name="library_menu_update_library_summary">Look for new episodes or chapters in every category</string>
+  <string name="library_menu_update_category">Update “%1$s”</string>
+  <string name="library_menu_update_category_summary">Only the entries in this tab</string>
+  <string name="library_menu_check_every_entry">Check everything now</string>
+  <string name="library_menu_check_every_entry_summary">Updates the library without skipping entries not expected to release today</string>
+  <string name="library_menu_sync_summary">Sends and receives your library and progress through your sync service</string>
+  <string name="library_menu_reindex_downloads_summary">Checks again which episodes or chapters are on the device</string>
+  <string name="library_menu_random_summary">Opens a random entry from this tab</string>
+  <string name="pref_library_removal">Removing entries</string>
+  <string name="pref_confirm_library_removal">Confirm before removing from library</string>
+  <string name="pref_confirm_library_removal_summary">When off, entries are removed right away. The library and the entry\'s page still ask what to do with their downloads</string>
+  <string name="delete_removed_downloads_title">Delete the downloads too?</string>
+  <string name="delete_removed_downloads_message">Some of the entries you are removing have downloads.</string>
+  <string name="delete_removed_downloads_keep">Keep</string>
+  <string name="pref_show_hidden_categories">Show hidden categories in the categories and storage screens</string>
+  <string name="pref_show_missing_chapter_indicators">Show missing chapter indicators</string>
 </resources>

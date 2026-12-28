@@ -11,9 +11,11 @@ import eu.kanade.presentation.more.settings.PreferenceItem
 import eu.kanade.presentation.more.settings.screen.getCategoriesLabel
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import mihon.app.di.appGraph
+import tachiyomi.core.common.preference.inverted
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -84,8 +86,8 @@ fun CategorySettingsContent(
     )
     PreferenceItem(
         item = Preference.PreferenceItem.SwitchPreference(
-            preference = libraryPreferences.hideHiddenCategoriesSettings,
-            title = stringResource(AYMR.strings.pref_category_hide_hidden),
+            preference = libraryPreferences.hideHiddenCategoriesSettings.inverted(),
+            title = stringResource(TLMR.strings.pref_show_hidden_categories),
         ),
         highlightKey = null,
     )

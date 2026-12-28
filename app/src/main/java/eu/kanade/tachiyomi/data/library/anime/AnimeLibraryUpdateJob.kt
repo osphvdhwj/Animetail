@@ -287,7 +287,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
-        val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
+        val restrictions = libraryPreferences.entryUpdateRestrictions(
+            manual = !tags.contains(WORK_NAME_AUTO),
+            checkEveryEntry = inputData.getBoolean(KEY_CHECK_EVERY_ENTRY, false),
+        )
         val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
         val (_, fetchWindowUpperBound) = animeFetchInterval.getWindow(ZonedDateTime.now())
 
@@ -560,6 +563,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
          */
         const val KEY_GROUP = "group"
         const val KEY_GROUP_EXTRA = "group_extra"
+
+        private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -623,6 +628,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             group: Int = AnimeLibraryGroup.BY_DEFAULT,
             groupExtra: String? = null,
             // SY <--
+            checkEveryEntry: Boolean = false,
         ): Boolean {
             val wm = context.workManager
             // Check if the AnimeLibraryUpdateJob is already running
@@ -637,6 +643,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
                 // SY <--
+                KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
             )
 
             val syncPreferences: SyncPreferences = context.appGraph.syncPreferences

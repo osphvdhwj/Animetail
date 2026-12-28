@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.ui.download.library.model.DownloadedFiles
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedItem
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitleDetails
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -170,7 +171,7 @@ internal class DownloadedManga(
     }
 
     override suspend fun awaitIndex() = kotlinx.coroutines.coroutineScope {
-        val completed = kotlinx.coroutines.async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+        val completed = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             cache.changes.drop(2).first()
         }
         cache.invalidateCache()

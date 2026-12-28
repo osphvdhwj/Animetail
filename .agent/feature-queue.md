@@ -84,11 +84,24 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - PRIOR SESSION NOTE: Earlier rough size estimate treated the whole reference PlayerViewModel delta as one port (>500 lines); this session decomposes the verified gaps and does not port the full file.
 
 ## 6. Per-item Manga pause/resume
-- STATUS: PARTIAL_PRESENT
-- REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`
-- SYMBOL CHECK: Reference-only `DownloadWorkerSupervision` exposes `attach`, `detachIfIdle`, `detach`, and `startSupervised`; reference-only policy exposes `shouldResumeMangaDownloads` and `shouldRestartMangaSourceJobs`. Master has `MangaDownloader`, but it lacks these two supporting files.
-- NOTES: Manga download pipeline exists; supervised per-item pause/resume and restart policy are missing.
-- SESSION SKIP: Reference downloader uses a Kotlin source-worker scheduler and retry lifecycle, while master uses a RustCoreEngine-based scheduler. The helper files alone cannot safely complete the feature without reworking the incompatible scheduler architecture; retain as PENDING.
+- STATUS: IN_PROGRESS
+- REFERENCE FILES: `DownloadWorkerSupervision.kt`, `MangaDownloadSchedulingPolicy.kt`, `MangaDownloader.kt`, `MangaDownloadJob.kt`, `MangaDownloadStore.kt`, `model/MangaDownload.kt`, and Manga queue UI.
+- REFERENCE BEHAVIOR: `MangaDownload.isPaused` is a separate per-item state with `pausedFlow`; it is persisted in `MangaDownloadStore`. The scheduler excludes paused items, cancels an active item when its pause flag changes, and restarts it from QUEUE on resume. The queue UI exposes item-level Pause/Resume.
+- MASTER SYMBOL CHECK: Master has the Rust-backed `selectActiveDownloadIndices(sourceIds, statuses, ...)`, but Rust is only the active-index selector; Kotlin still owns queue orchestration and download jobs. The selector consumes status values and can be adapted by projecting paused items to a non-runnable status, without changing the Rust API. Master already has queue-item Pause/Resume menu actions, but currently overloads ERROR as the pause marker; `MangaDownload` has no independent paused state/flow, and the store persists status only.
+- ARCHITECTURE ASSESSMENT: PARTIAL / ADAPTABLE. The earlier scheduler-conflict assessment was too broad. Reference source-worker scheduling differs from master's Rust-assisted active-index selection, and master has a simpler WorkManager lifecycle, but neither requires replacing the downloader or RustCoreEngine. Adapt pause signaling and worker supervision around the existing Kotlin queue/job lifecycle. Preserve ERROR as a genuine failure state.
+- GAP TABLE:
+  | Gap | Type | Est. size |
+  |---|---|---:|
+  | Independent per-item paused state + observable flow | model | ~20-35 lines |
+  | Persist/restore paused flag with backward-compatible default | store | ~15-25 lines |
+  | Scheduler gate, active-job cancellation, and selection wake-up | downloader logic | ~55-90 lines |
+  | Safe start/resume and WorkManager worker supervision adaptation | lifecycle | ~60-100 lines |
+  | Manager/ViewModel/UI wiring; distinguish paused from failed in menu and status presentation | API/UI | ~35-65 lines |
+  | Focused scheduling, persistence and supervision tests | tests | ~70-120 lines |
+- SCHEMA_CHANGE_NEEDED: no. Existing SharedPreferences queue records can add an optional `isPaused=false` serialized field; old records remain readable.
+- DEPENDENCY_NEEDED: no. Existing Kotlin coroutines and WorkManager are sufficient.
+- CHUNK PLAN: Part A — model + persisted paused state; Part B — scheduler gating and active-job cancellation; Part C — manager/UI wiring and safe worker supervision; Part D — focused tests and lifecycle audit.
+- NEXT CHUNK: Part A — per-item paused state and backward-compatible queue persistence. Assessment only; no implementation has started.
 
 ## 7. Download queue sorting
 - STATUS: SKIPPED_FOR_NOW
@@ -127,8 +140,8 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 
 ## Session queue summary
 - DONE: 6 (#1, #2, #3, #4, #5, #8)
-- IN_PROGRESS: 0
-- DEFERRED: 1 (#6 Manga pause/resume)
+- IN_PROGRESS: 1 (#6 Manga pause/resume)
+- DEFERRED: 0
 - SKIPPED_FOR_NOW: 4 (#7, #9, #10, #11)
 - Session 2: #4, #5, #6 intentionally not retried; #7, #9, #10 and #11 skipped for architecture/size/dependency gaps.
 - Session 3: #4 pagination policy and paged data APIs completed; SQLDelight schema verified unchanged.
@@ -139,3 +152,4 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - #5 assessment session: verified existing local URI resume persistence; identified helper/state/lifecycle gaps.
 - #5 implementation session: Chunk 1 serialized episode progress saver integrated; no schema/dependency changes.
 - #5 completion session: Chunk 8 Part C restored remembered audio/subtitle choices before defaults; #5 marked DONE. #6 intentionally left untouched for user review.
+- #6 assessment session: re-read reference and master at 3aff92e1. Corrected the earlier over-broad Rust scheduler conflict: Rust only selects active queue indices; a per-item pause state can be adapted in Kotlin without a scheduler rewrite. Marked #6 IN_PROGRESS with a four-part gap plan; no code changed.

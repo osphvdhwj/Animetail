@@ -45,7 +45,7 @@ Rule: process PARTIAL features in queue order; complete the first PARTIAL gap (n
 - ALREADY PRESENT ON MASTER: baseline history screens/viewmodels, basic sort/search, selection actions, time filter bar, and basic per-date headers. These are not to be duplicated.
 - CHUNK ORDER: (1) add isolated `HistoryPaginationPolicy.kt` helper; (2) wire generation token + stale page response checks in both viewmodels; (3) persisted grouping/collapse state; (4) collapsed-group UI; (5) continue-watching row model/composable; (6) derive and insert rows in both screens; (7) remaining reference-only filters/cleanup polish.
 - CHUNK 1 STATUS: DONE — added `HistoryPaginationPolicy.kt` with `HistoryPageRequest(query, sortMode, generation)` and `isCurrentHistoryPageRequest` equality guard. Commit: `6ec66147d6531e01b092041d91814b1b65d0ca46`.
-- CHUNK 2 STATUS: DONE — added additive paged Anime/Manga repository + interactor APIs (`subscribePaged` / `awaitPage`) and SQLDelight page queries. Commit: pending.
+- CHUNK 2 STATUS: DONE — added additive paged Anime/Manga repository + interactor APIs (`subscribePaged` / `awaitPage`) and SQLDelight page queries. Commit: `ecd3414b71d1eb82d84af1c3ec667a788e180d0a`.
 - NEXT CHUNK: pagination generation and stale-response protection in AnimeHistoryViewModel and MangaHistoryViewModel; use the new paged APIs. Existing unpaged methods remain unchanged.
 - STATUS: PARTIAL_PRESENT
 - REFERENCE FILES: `HistoryContinueWatchingRow.kt`, `HistoryPaginationPolicy.kt`

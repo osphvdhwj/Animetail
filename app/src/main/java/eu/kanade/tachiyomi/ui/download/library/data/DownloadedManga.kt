@@ -59,7 +59,7 @@ internal class DownloadedManga(
 
     override fun details(id: Long): Flow<DownloadedTitleDetails?> {
         val visibleTitle = visibleDownload(
-            title = db.subscribeToOneOrNull { mangaQueries.getMangaById(id, ::mapManga) }.distinctUntilChanged(),
+            title = db.subscribeToOneOrNull { mangasQueries.getMangaById(id, ::mapManga) }.distinctUntilChanged(),
             changes = cache.changes,
             secretIds = hiddenIds,
             id = Manga::id,
@@ -110,14 +110,12 @@ internal class DownloadedManga(
     override suspend fun isOnDisk(titleId: Long, itemId: Long): Boolean {
         val title = getManga.await(titleId) ?: return false
         val item = chapters.getChapterById(itemId)?.takeIf { it.mangaId == titleId } ?: return false
-        val source = sources.getOrStub(title.source)
         return downloads.isChapterDownloaded(item.name, item.scanlator, item.url, title.title, title.source, skipCache = true)
     }
 
     override suspend fun downloadedSelection(titleIds: List<Long>): Map<Long, List<Long>> =
         titleIds.associateWith { id ->
             val title = getManga.await(id) ?: return@associateWith emptyList()
-            val source = sources.getOrStub(title.source)
             chapters.getChapterByMangaId(id).filter { chapter ->
                 downloads.isChapterDownloaded(
                     chapter.name,

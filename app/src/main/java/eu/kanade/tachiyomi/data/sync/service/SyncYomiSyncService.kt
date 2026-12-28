@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.PUT
 import eu.kanade.tachiyomi.network.await
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -55,28 +56,22 @@ class SyncYomiSyncService(
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doSync(syncData: SyncData): Backup? {
-        try {
+        return try {
             val (remoteData, etag) = pullSyncData()
-
-            val finalSyncData = if (remoteData != null) {
-                assert(etag.isNotEmpty()) { "ETag should never be empty if remote data is not null" }
-                logcat(LogPriority.DEBUG, "SyncService") {
-                    "Try update remote data with ETag($etag)"
-                }
-                mergeSyncData(syncData, remoteData)
-            } else {
-                // init or overwrite remote data
-                logcat(LogPriority.DEBUG) {
-                    "Try overwrite remote data with ETag($etag)"
-                }
-                syncData
+            val localDeviceId = syncPreferences.uniqueDeviceID()
+            val resolved = when {
+                remoteData == null -> syncData
+                remoteData.deviceId == localDeviceId -> syncData
+                else -> mergeSyncData(syncData, remoteData)
             }
-            pushSyncData(finalSyncData, etag)
-            return finalSyncData.backup
+            pushSyncData(resolved, etag)
+            resolved.backup
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR) { "Error syncing: ${e.message}" }
-            notifier.showSyncError(e.message)
-            return null
+            logcat(LogPriority.ERROR) { "SyncYomi sync failed: ${e.stackTraceToString()}" }
+            notifier.showSyncError(e.message ?: "Sync failed")
+            null
         }
     }
 

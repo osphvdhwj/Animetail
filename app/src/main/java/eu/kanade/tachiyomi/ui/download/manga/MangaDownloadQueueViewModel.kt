@@ -9,6 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.download.DownloadQueueSortHelper
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import tachiyomi.domain.download.service.DownloadPreferences
@@ -50,12 +51,7 @@ class MangaDownloadQueueViewModel(
         downloads
             .groupBy { it.source }
             .map { entry ->
-                val sortedDownloads = when (sort) {
-                    DownloadQueueSort.ADDED_TIME -> entry.value
-                    DownloadQueueSort.TITLE -> entry.value.sortedBy { it.manga.title.lowercase() }
-                    DownloadQueueSort.SIZE -> entry.value.sortedByDescending { it.pages?.size ?: 0 }
-                    DownloadQueueSort.PROGRESS -> entry.value.sortedByDescending { it.progress }
-                }
+                val sortedDownloads = DownloadQueueSortHelper.applySort(sort, entry.value)
                 MangaDownloadHeaderItem(entry.key.id, entry.key.name, sortedDownloads.size).apply {
                     addSubItems(0, sortedDownloads.map { MangaDownloadItem(it, this) })
                 }

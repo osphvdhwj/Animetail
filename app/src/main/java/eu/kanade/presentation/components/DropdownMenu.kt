@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowRight
@@ -41,12 +42,16 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 import tachiyomi.presentation.core.components.consumeUnconsumedPointerEvents
 import tachiyomi.presentation.core.components.InWindowOverlay
 import tachiyomi.presentation.core.components.LocalInWindowOverlayHost
+
+private val MenuWidth = 196.dp
+private val MenuMaxHeight = 360.dp
 
 @Composable
 fun DropdownMenu(
@@ -65,14 +70,15 @@ fun DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             modifier = modifier
-                .sizeIn(minWidth = 196.dp, maxWidth = 196.dp)
+                .sizeIn(minWidth = MenuWidth, maxWidth = MenuWidth)
                 .appearanceSurface(
                     shape = menuShape,
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     borderWidth = 0.dp,
                     shadowElevation = 3.dp,
+                    category = AppearanceSurfaceCategory.CONTROL,
                 )
-                .heightIn(max = 360.dp),
+                .heightIn(max = MenuMaxHeight),
             offset = offset,
             scrollState = scrollState,
             properties = properties,
@@ -125,7 +131,7 @@ fun DropdownMenu(
                 Box(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = modifier
-                            .sizeIn(minWidth = 196.dp, maxWidth = 196.dp)
+                            .sizeIn(minWidth = MenuWidth, maxWidth = MenuWidth)
                             .offset { IntOffset(menuX, menuY) }
                             .onSizeChanged { menuSize = it }
                             .appearanceSurface(
@@ -133,13 +139,16 @@ fun DropdownMenu(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 borderWidth = 0.dp,
                                 shadowElevation = 3.dp,
+                                category = AppearanceSurfaceCategory.CONTROL,
                             )
                             .consumeUnconsumedPointerEvents()
-                            .heightIn(max = 360.dp)
+                            .heightIn(max = MenuMaxHeight)
                             .verticalScroll(scrollState),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                            content()
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                content()
+                            }
                         }
                     }
                 }

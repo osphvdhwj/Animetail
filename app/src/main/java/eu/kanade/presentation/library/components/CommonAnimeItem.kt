@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.appearanceSurface
 import eu.kanade.presentation.entries.anime.components.AnimeCover
 import eu.kanade.presentation.library.components.LibraryCoverPalette
 import tachiyomi.i18n.MR
@@ -357,13 +356,7 @@ fun AnimeListItem(
 ) {
     Row(
         modifier = Modifier
-            .then(
-                if (isSelected) Modifier.selectedBackground(true)
-                else Modifier.appearanceSurface(
-                    shape = DS.radiusMedium,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            )
+            .selectedBackground(isSelected)
             .height(DS.Size.toolbar)
             .combinedClickable(
                 onClick = onClick,
@@ -420,7 +413,7 @@ private fun ContinueWatchingButton(
         FilledIconButton(
             onClick = onClick,
             interactionSource = interactionSource,
-            shape = DS.radiusMedium,
+            shape = MaterialTheme.shapes.small,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = containerColor.copy(alpha = 0.92f),
                 contentColor = contentColor,

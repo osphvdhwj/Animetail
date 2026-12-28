@@ -8,12 +8,11 @@ internal abstract class BaseColorScheme {
     abstract val darkScheme: ColorScheme
     abstract val lightScheme: ColorScheme
 
-    // Neutral dark hierarchy shared by settings, navigation, and content surfaces.
-    private val surfaceContainerLowest = Color(0xFF121212)
-    private val surfaceContainerLow = Color(0xFF181818)
-    private val surfaceContainer = Color(0xFF202020)
-    private val surfaceContainerHigh = Color(0xFF282828)
-    private val surfaceContainerHighest = Color(0xFF303030)
+    // AMOLED surfaces cannot be pure black because content scrolls behind navigation.
+    // These near-black containers keep the hierarchy visible on an AMOLED panel.
+    private val surfaceContainer = Color(0xFF0C0C0C)
+    private val surfaceContainerHigh = Color(0xFF131313)
+    private val surfaceContainerHighest = Color(0xFF1B1B1B)
 
     fun getColorScheme(
         isDark: Boolean,
@@ -22,28 +21,25 @@ internal abstract class BaseColorScheme {
     ): ColorScheme {
         if (!isDark) return lightScheme
 
-        val neutralDarkScheme = if (overrideDarkSurfaceContainers) {
-            darkScheme.copy(
-                background = Color(0xFF171717),
-                surface = Color(0xFF171717),
-                surfaceVariant = surfaceContainer,
-                surfaceContainerLowest = surfaceContainerLowest,
-                surfaceContainerLow = surfaceContainerLow,
-                surfaceContainer = surfaceContainer,
-                surfaceContainerHigh = surfaceContainerHigh,
-                surfaceContainerHighest = surfaceContainerHighest,
-            )
-        } else {
-            darkScheme
-        }
+        // Keep each theme's own dark colors so themed surfaces stay saturated.
+        if (!isAmoled) return darkScheme
 
-        if (!isAmoled) return neutralDarkScheme
-
-        return neutralDarkScheme.copy(
+        val amoledScheme = darkScheme.copy(
             background = Color.Black,
             onBackground = Color.White,
             surface = Color.Black,
             onSurface = Color.White,
+        )
+
+        if (!overrideDarkSurfaceContainers) return amoledScheme
+
+        return amoledScheme.copy(
+            surfaceVariant = surfaceContainer,
+            surfaceContainerLowest = surfaceContainer,
+            surfaceContainerLow = surfaceContainer,
+            surfaceContainer = surfaceContainer,
+            surfaceContainerHigh = surfaceContainerHigh,
+            surfaceContainerHighest = surfaceContainerHighest,
         )
     }
 }

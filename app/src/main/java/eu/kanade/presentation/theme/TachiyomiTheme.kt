@@ -162,7 +162,7 @@ private fun getThemeColorScheme(
     return colorScheme.getColorScheme(
         isDark = isDark,
         isAmoled = isAmoled,
-        overrideDarkSurfaceContainers = true,
+        overrideDarkSurfaceContainers = appTheme != AppTheme.MONET,
     )
 }
 

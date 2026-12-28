@@ -25,3 +25,9 @@ VALUES (:mangaId, :categoryId);
 deleteMangaCategoryByMangaId:
 DELETE FROM mangas_categories
 WHERE manga_id = :mangaId;
+
+getHiddenMangaIds:
+SELECT DISTINCT MC.manga_id
+FROM mangas_categories AS MC
+JOIN categories AS C ON C._id = MC.category_id
+WHERE C.hidden = 1;

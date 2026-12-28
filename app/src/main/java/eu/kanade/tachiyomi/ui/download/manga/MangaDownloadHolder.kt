@@ -34,8 +34,13 @@ class MangaDownloadHolder(private val view: View, val adapter: MangaDownloadAdap
      */
     fun bind(download: MangaDownload) {
         this.download = download
-        // Update the chapter name.
-        binding.chapterTitle.text = download.chapter.name
+        // Keep per-item pause state visible without changing the real download status.
+        binding.chapterTitle.text = if (download.isPaused) {
+            "${download.chapter.name} · Paused"
+        } else {
+            download.chapter.name
+        }
+        binding.chapterTitle.alpha = if (download.isPaused) 0.7f else 1f
 
         // Update the manga title
         binding.mangaFullTitle.text = download.manga.title
@@ -89,8 +94,13 @@ class MangaDownloadHolder(private val view: View, val adapter: MangaDownloadAdap
         view.popupMenu(
             menuRes = R.menu.download_single,
             initMenu = {
-                findItem(R.id.pause_download).isVisible = download.status != MangaDownload.State.ERROR && download.status != MangaDownload.State.DOWNLOADED
-                findItem(R.id.resume_download).isVisible = download.status == MangaDownload.State.ERROR
+                findItem(R.id.pause_download).isVisible =
+                    !download.isPaused &&
+                    download.status != MangaDownload.State.ERROR &&
+                    download.status != MangaDownload.State.DOWNLOADED
+                // Keep retry available for failures; paused items use the same Resume menu action.
+                findItem(R.id.resume_download).isVisible =
+                    download.isPaused || download.status == MangaDownload.State.ERROR
                 findItem(R.id.move_to_top).isVisible = bindingAdapterPosition > 1
                 findItem(R.id.move_to_bottom).isVisible =
                     bindingAdapterPosition != adapter.itemCount - 1

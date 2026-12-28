@@ -121,10 +121,19 @@ class MangaDownloadQueueViewModel(
                         }
                     }
 
-                    R.id.pause_download -> item.download.status = MangaDownload.State.ERROR
+                    R.id.pause_download -> {
+                        pauseDownload(item.download)
+                        adapter?.notifyItemChanged(position)
+                    }
                     R.id.resume_download -> {
-                        item.download.status = MangaDownload.State.QUEUE
-                        downloadManager.startDownloads()
+                        if (item.download.isPaused) {
+                            resumeDownload(item.download)
+                        } else {
+                            // Preserve the existing retry action for genuine failures.
+                            item.download.status = MangaDownload.State.QUEUE
+                            downloadManager.startDownloads()
+                        }
+                        adapter?.notifyItemChanged(position)
                     }
                     R.id.cancel_download -> {
                         cancel(listOf(item.download))
@@ -180,25 +189,24 @@ class MangaDownloadQueueViewModel(
     fun startSelected() {
         val selected = selectedItems.value
         if (selected.isEmpty()) return
-        
+
         selected.forEach { download ->
-            if (download.status != MangaDownload.State.DOWNLOADING) {
+            if (download.isPaused) {
+                resumeDownload(download)
+            } else if (download.status != MangaDownload.State.DOWNLOADING) {
                 download.status = MangaDownload.State.QUEUE
             }
         }
         downloadManager.startDownloads()
         clearSelection()
     }
-    
+
     fun pauseSelected() {
         val selected = selectedItems.value
         if (selected.isEmpty()) return
-        
-        selected.forEach { download ->
-            if (download.status == MangaDownload.State.DOWNLOADING || download.status == MangaDownload.State.QUEUE) {
-                download.status = MangaDownload.State.ERROR
-            }
-        }
+
+        selected.forEach(::pauseDownload)
+        adapter?.notifyDataSetChanged()
         clearSelection()
     }
 
@@ -224,6 +232,10 @@ class MangaDownloadQueueViewModel(
     fun pauseDownloads() {
         downloadManager.pauseDownloads()
     }
+
+    fun pauseDownload(download: MangaDownload) = downloadManager.pauseDownload(download)
+
+    fun resumeDownload(download: MangaDownload) = downloadManager.resumeDownload(download)
 
     fun clearQueue() {
         downloadManager.clearQueue()

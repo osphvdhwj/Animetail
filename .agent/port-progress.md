@@ -147,23 +147,116 @@ Initialized: 2026-12-28
 - 64cff0797c645d00910260c88a664b9b79cd5f2b | fix(backup): report incomplete file cleanup failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
 - b03b5de47a050f9d95dfeb88f432491eb78d6ec4 | fix(player): apply persisted HUD appearance preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
 
+- 011d2914e21da96bd13d6856f56fd1334994c45f | fix(downloads): propagate cancellation from manga directory creation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 346a6a096b9d26f522802138f16411ec1624a585 | fix(downloads): propagate cancellation from anime directory creation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c54027fd9d75502807399716514d0d167eb6a0a9 | fix(downloads): serialize source folder filesystem operations | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 769b87fe44876452610571a3d13fac252c1611ef | fix(downloads): correct source lock scopes and cancellation returns | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9f5625c87cd7a6ac6a5a30f8c4195d366889341e | fix(downloads): correct Manga lock lambda labels | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6d18c228221c02c77be65dce270100f0df1a531a | fix(downloads): keep empty-folder cleanup inside source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e5bd490f763b1a0d6ec292fc77fbd877d2f81df2 | fix(downloads): synchronize cache readers with index mutations | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e79e4259aa99856ee19f881edea992b3cbd9f028 | fix(downloads): keep Anime cache lookup lambda local | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e211a3cc0f7b11fdd01c5f0ee18b458bba4e8309 | fix(downloads): preserve pending delete retry semantics | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c52ce81676e97aab140ac09f3e09e55cedb24c5a | fix(downloads): refresh indexes after source folder rename | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 4d8041d7d93090180bb1df6c082a9bc37ab4fbf1 | fix(downloads): allow parallel readers for source folders | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 230c67cea9284826d8c05657ecee40690e3832c4 | fix(downloads): mark preflight Manga worker failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 60a23a2c1bebdb250e203132770a10b9646616a6 | fix(downloads): finish cache reindex before releasing source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- a26ef912e0fecd77bd215650f74ba759a0b1457e | fix(downloads): finish cache reindex before releasing source lock | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 4c8ba1cd6e3c169241f622f3bb037f45c57a80fd | fix(downloads): initialize cache index before synchronized access | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6798c8ff52053fcc286143f327e551f83bab9616 | fix(downloads): preserve cache on cancelled initialization | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 3c7f081799c223770b1936d0556d63d2751e487d | fix(downloads): propagate cache persistence cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e2601f3100d8b6cf1c9965979c1a89f659d5e1e9 | fix(player): prevent stale audio language updates | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 49d1bb6d2deaae1ffe57375732ce7d9aa239f636 | fix(tracking): propagate progress update cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c0bba7242643fff84480e3496c76fe544e010c3f | fix(backup): propagate restore entry cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b24bea8123d4274acf7fb47523c9093856598ebf | fix(downloads): serialize forced anime cache refresh | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6f5151f99f4dc45ff65945c903b3b3abde57c45e | fix(downloads): prune idle source folder locks | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- d7473767534caae68a4ea5b1303486a5c97db23a | fix(downloads): keep forced cache refresh retryable | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 1d1ed95688c9affb375ab09ff65de11ad6f6dfd9 | fix(player): guard asynchronous playback ownership | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- eb6cc2d9deb36ff58307eee6709cb75e2b1843f6 | feat(downloads): link queue to downloaded library | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 176d99a8898e4a807d55af8235c7ce1641decc13 | fix(tracking): propagate detail lookup cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9c561e295c8f97d88354339d91f55bc5f1c2e2e8 | fix(downloads): wire retry and notification preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b4ef958f8b784b47b54d308eb0524f4ee59b7efe | feat(downloads): add persistent queue settings and sorting | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 46a820bde3b9dc1e23eff72e2a0828b7ad4e7a9f | fix(downloads): resume manga queue and apply live page limits | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 1f3b089de87f5cbf3147cb89128cc5d1c10bee64 | fix(downloads): await canceled manga source workers | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 843bab48d2b302eaae9ce5f0194bd35720fcfff4 | fix(backup): preserve worker cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 2adc43bcd98dc5c1a5db0fce49604c5eeb86604d | fix(backup): prune auto backups after validation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0a83bc5b9f14ce81aacbbd85d844876a6bff74c6 | fix(downloads): cancel active range reads on close | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 93121ae4cdf997cd21c4c28e6232798e93160749 | fix(backup): guarantee progress cleanup in finally | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 14df7ee58adb53e79b9a77cdd3c22b6a5109ed4f | fix(backup): preserve cancellation through cloud sync | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0e2234ebdebdab0330f62dda0058fe089963528a | fix(backup): retain validated backup on rotation failure | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0151c9ebeffcf25632e96f1ff71ec898e4848a0b | fix(backup): preserve cancellation during rotation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 64cff0797c645d00910260c88a664b9b79cd5f2b | fix(backup): report incomplete file cleanup failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- bdbb6533faf3ef3173382e7275aae6bbbe09dda9 | fix(downloads): harden parallel range stream boundaries | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6310ee7186029f26caf77901a3a15f8730cdeec1 | fix(downloads): preserve range reader interruption | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9fd89add6054788c3184042b91e2e54a1fdae4d5 | fix(downloads): close resumed relay streams safely | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 16cb468c8b5ffed62c9b17e9f66449f9d393bb57 | fix(navigation): adapt floating pill to narrow phone layouts | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- a8c8f7afc7687c7a24607a99320c05db2082cfb4 | fix(navigation): align pill weights with adaptive density | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- fe6dd05361b9aec36707078ec49ef53e9d6505d7 | fix(navigation): scroll dense pill items to preserve touch targets | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e987a0133bdb65ffc9fc00e833af395995a08252 | fix(navigation): resync scroll on selected tab changes | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b02c89a668c6a75938c74323702c375e6d79337c | fix(ui): restore focus when in-window overlays close | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9ee778539bdeade2617f3e25385fe88841b42b10 | fix(ui): align focus restoration modifier order | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 89fc293b4b3f9377a9d501f0e402278c960a1fa2 | fix(appearance): classify segmented switcher as control surface | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- f78505dd6b037f9b718022c4c0ec5ce67a976850 | fix(migration): preserve existing navigation preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 8d80642cdb1a4bab25f013762fe60b73238597e9 | fix(migration): correct conditional navigation migration | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- c1a8853813a714f83e0e9281fb4515b681b68341 | fix(migration): preserve explicit navigation preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 05482680d3cb91e0ea456b93a8ccdb042d3d46f2 | fix(navigation): resolve tab events against visible routes | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 73186c4c4a6d9fe0bdb6f7f5710916343f81eda9 | fix(appearance): classify remaining control and navigation surfaces | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 5f7b98cd59522fcc2df82d3ae211970140e7b75a | fix(appearance): classify reader and home controls correctly | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 009d9f6191c2407bd4e668e5b947ff7a9ceab389 | fix(appearance): remove duplicate imports from surface fixes | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 44e333d7b5c603a0132f7c67f5e671df6bd59c36 | fix(migration): commit navigation preference migration atomically | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- d2c7b15ab9e35ff70cc3fc14fe5298e9fc79b178 | fix(navigation): preserve shortcut payloads and correct deep links | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 00d60cb0c6193a1993427e6964c7c453cf0d41b0 | fix(navigation): preserve hidden Browse extension destinations | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 60a39912efc411b02fff2320b908a64974afb47f | fix(notifications): dismiss negative hash-based IDs | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- af2768d351607d3bbd49a0866be9da55ae0873c9 | fix(notifications): clean up grouped child notifications | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 79200332d95ef30d002f5ea2ea8eda8750d2e13a | fix(notifications): make grouped dismissal nullable-safe | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- daffa0435ff92856e0679ba91e7958bbfc039008 | fix(search): remove ambiguous deep-link intent filters | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- eae393e97030c23b843652a6b110e75058d04297 | fix(search): bind searchable metadata to the single resolver | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 1e0f465d8f4a84fa210bcb19324fbdf1149e4a66 | fix(notifications): isolate entry-specific PendingIntents | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 9cd7b96badcb9423c3fb4afb44b7ff54c0a25fda | fix(notifications): tag airing alerts by full Anime ID | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 78c7fbbd74b9ae38aac993e285af8f6fb69a54fd | fix(notifications): key backup share intents by URI | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e51579c7bf4332803439d9627831a2229abc6d3c | fix(migrations): commit sorting preferences atomically | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- f1440a0bdcede5251db09f2c6bca03385061778c | fix(migrations): log malformed subtitle preference skips | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 6326592b3dba17e76f2cb755564c71e4c814782e | fix(migrations): retain failed extension repositories | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- f8909ad2e07a11ce1c6b909d993bc107ce2a5373 | fix(migrations): normalize external repository URLs idempotently | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- eaa8b150e1b0972fcf2efc1dc3369e3143e6bfdf | fix(migrations): repair legacy sorting preference values | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 34613d1264c5af718f0633893e78b57651ad588d | fix(migrations): correct Anime sort alias repair | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 33e10156e9efc5396b02c3306e9aa3a49f88a168 | fix(migrations): surface sorting repair commit failures | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 34d4c54631c395de930ff7e2501297cfe974e92d | fix(navigation): reset to home before standalone extensions | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- d92c67575050e39ed9495b7b382914ddbcf2ac60 | fix(notifications): clear legacy untagged airing alerts | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 83741c1242a631689cb1be9313f292c9d0b6efe4 | fix(notifications): make grouped dismissal snapshot-safe | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 777b7607fe57053554804c789be9069e9322b7a7 | fix(notifications): tighten grouped dismissal selection | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0b455e1c251f0fa1e3070282fbf999826b707b77 | fix(notifications): recheck grouped summary before cancellation | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 18e359015980fa94d9a055f5d69c7ff43aa84633 | fix(migrations): make preference conversions replay-safe | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- e9ccec8b05044f36652978cc638061a6fd3b5354 | fix(migrations): preserve enum preferences on replay | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 49222291aab4dbc102cae04d049b4a7c60aaec98 | fix(migrations): make player preference move idempotent | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0fc47a58088443c2a2084cfed51fe30af882c648 | fix(notifications): serialize grouped posts and dismissals | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 7411e1533da967216258e4797cab56ee104a659c | fix(notifications): keep summaries when child rendering fails | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 043bbd6411110c774507346eb215adc0da5113c1 | fix(notifications): close grouped notifier functions | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 83e097a9fe71c45581ffce0b32f57166fb5e8c5b | fix(notifications): protect summaries during pending group posts | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 5f9f2ea2b865249f05693ce54e3753de78e38b48 | fix(notifications): restore grouped notifier method boundaries | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- a6a15e206a1c509752eb389abd1afd1daf30e8af | fix(notifications): close grouped notifier methods | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- f563b8cbbab74a5558bb20346975ed826d096b59 | fix(airing): retain notification keys when posting is denied | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 5b2afe7579767d99893a15eadd2aec85abfd149d | fix(airing): respect disabled notification channels | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 05bc17d070ccb34cb56594e34148ef7351e04a2c | fix(migrations): migrate stored sort preferences independently | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | fix(migrations): normalize malformed stored sort directions | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b03b5de47a050f9d95dfeb88f432491eb78d6ec4 | fix(player): apply persisted HUD appearance preferences | SKIPPED_NON_PORTABLE | reason: category divergence — needs manual merge
+- b3d40c6a8ffa96329528f1d848a448a7857b53f0 | feat(history): enable favorite and remove swipe actions by default | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 55e2f1c3bfd8fa18191972cd1f742c792dbebef8 | fix(history): restore complete per-series deletion snapshots | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 365aab4d37bf9e5d604334ce5f29ca9974ab6c2a | feat(history): add continue watching row | SKIPPED_CONFLICT | target differs from source parent and source commit
+- ecfd1f3c629bd0a6bcfc594532a1bab86dc61b28 | fix(history): order continue rows by recent activity | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 4e487acda6b26dfcad0444f51ad0b4a280ecef65 | feat(history): persist collapsed date groups | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 0a6894ae18f250b56854667412f79c9391c2690a | fix(history): keep collapsed group flow in typed combine | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 35d1fe98d3e7d1718bdfe5624e9874bf02eb1c11 | fix(history): scope collapsed dates to grouping mode | SKIPPED_CONFLICT | target differs from source parent and source commit
+- f7a7cbbca70bcd6fed6257bd1131178b52acf35e | fix(history): handle SAF export failures | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 062789bc20d57d30ac88fda6937ab1e0ce8d070b | fix(history): preserve restore metadata for deleted entries | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 1b950d0f88c382db6f3b47b3523dd601a23dbd10 | fix(history): avoid double-counting read time on undo | SKIPPED_CONFLICT | target differs from source parent and source commit
+- ad428762a23ad572218dcd7c2d283f215571d455 | fix(history): make JSON export serializers JVM-safe | SKIPPED_CONFLICT | target differs from source parent and source commit
+- b9f893ae44066c832bae476eecd41c2fda0be6e4 | fix(history): show weekly usage duration when available | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 1faed1e78415411fb3fbc2cd7a5001e0b76c68a5 | fix(history): preserve timestamps on bulk soft delete | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 9595353936e3ceba9d886a81db9dd6c1de13096d | fix(cast): reject loopback URLs for remote receivers | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 721dddd1a6320984a7eb708b01d43ea7d7f34977 | fix(cast): close local streams on response failure | SKIPPED_CONFLICT | target differs from source parent and source commit
+- 29b66897d96d065245afd76d5c4ce7914819ce94 | fix(extensions): serialize refresh and propagate cancellation | SKIPPED_CONFLICT | target differs from source parent and source commit
+
 ## REMAINING
-- b3d40c6a8ffa96329528f1d848a448a7857b53f0 | 2026-12-26T07:40:57Z | feat(history): enable favorite and remove swipe actions by default
-- 55e2f1c3bfd8fa18191972cd1f742c792dbebef8 | 2026-12-26T07:42:03Z | fix(history): restore complete per-series deletion snapshots
-- 365aab4d37bf9e5d604334ce5f29ca9974ab6c2a | 2026-12-26T07:43:04Z | feat(history): add continue watching row
-- ecfd1f3c629bd0a6bcfc594532a1bab86dc61b28 | 2026-12-26T07:43:20Z | fix(history): order continue rows by recent activity
-- 4e487acda6b26dfcad0444f51ad0b4a280ecef65 | 2026-12-26T07:44:40Z | feat(history): persist collapsed date groups
-- 0a6894ae18f250b56854667412f79c9391c2690a | 2026-12-26T07:45:06Z | fix(history): keep collapsed group flow in typed combine
-- 35d1fe98d3e7d1718bdfe5624e9874bf02eb1c11 | 2026-12-26T07:45:28Z | fix(history): scope collapsed dates to grouping mode
-- f7a7cbbca70bcd6fed6257bd1131178b52acf35e | 2026-12-26T07:46:42Z | fix(history): handle SAF export failures
-- 062789bc20d57d30ac88fda6937ab1e0ce8d070b | 2026-12-26T07:59:26Z | fix(history): preserve restore metadata for deleted entries
-- 1b950d0f88c382db6f3b47b3523dd601a23dbd10 | 2026-12-26T08:01:59Z | fix(history): avoid double-counting read time on undo
-- ad428762a23ad572218dcd7c2d283f215571d455 | 2026-12-26T08:03:38Z | fix(history): make JSON export serializers JVM-safe
-- b9f893ae44066c832bae476eecd41c2fda0be6e4 | 2026-12-26T08:55:36Z | fix(history): show weekly usage duration when available
-- 1faed1e78415411fb3fbc2cd7a5001e0b76c68a5 | 2026-12-26T08:56:49Z | fix(history): preserve timestamps on bulk soft delete
-- 9595353936e3ceba9d886a81db9dd6c1de13096d | 2026-12-26T09:05:55Z | fix(cast): reject loopback URLs for remote receivers
-- 721dddd1a6320984a7eb708b01d43ea7d7f34977 | 2026-12-26T09:06:21Z | fix(cast): close local streams on response failure
-- 29b66897d96d065245afd76d5c4ce7914819ce94 | 2026-12-26T09:12:52Z | fix(extensions): serialize refresh and propagate cancellation
 - 283fd471ef98f4e6ac58511838c3679065dcd768 | 2026-12-26T09:13:34Z | fix(sources): scope stub registration to extension updates
 - d45d4845de4b1c2c22ad6e8999a40109c94760b7 | 2026-12-26T09:19:19Z | fix(files): finish approved document operation batches
 - 7862c70348faa9f7b0fe1882990374403658a638 | 2026-12-26T09:19:36Z | fix(files): return complete document operation results
@@ -195,55 +288,5 @@ Initialized: 2026-12-28
 - 6820b20c0026c71305a228060cf10bc5674aebf9 | 2026-12-26T12:16:35Z | fix(files): journal stopped copy workers as interrupted
 - 51968cfcd1729f2505aa0a2e90932283348a03cc | 2026-12-26T12:35:16Z | fix(cast): reject truncated byte-range streams
 - 97fe943217e895e0d1c86b08fc4e947789a0725b | 2026-12-26T12:48:04Z | fix(navigation): wire bottom bar visibility preferences
-- 16cb468c8b5ffed62c9b17e9f66449f9d393bb57 | 2026-12-26T12:59:14Z | fix(navigation): adapt floating pill to narrow phone layouts
-- a8c8f7afc7687c7a24607a99320c05db2082cfb4 | 2026-12-26T12:59:49Z | fix(navigation): align pill weights with adaptive density
-- fe6dd05361b9aec36707078ec49ef53e9d6505d7 | 2026-12-26T13:02:33Z | fix(navigation): scroll dense pill items to preserve touch targets
-- e987a0133bdb65ffc9fc00e833af395995a08252 | 2026-12-26T13:03:26Z | fix(navigation): resync scroll on selected tab changes
 - 78a032453f63e3f3bc34214c894e3fb1bc0e454d | 2026-12-26T13:09:28Z | fix(appearance): apply controls blur policy to dropdowns
-- b02c89a668c6a75938c74323702c375e6d79337c | 2026-12-26T13:57:48Z | fix(ui): restore focus when in-window overlays close
-- 9ee778539bdeade2617f3e25385fe88841b42b10 | 2026-12-26T13:58:39Z | fix(ui): align focus restoration modifier order
-- 89fc293b4b3f9377a9d501f0e402278c960a1fa2 | 2026-12-26T14:04:42Z | fix(appearance): classify segmented switcher as control surface
-- f78505dd6b037f9b718022c4c0ec5ce67a976850 | 2026-12-26T14:08:55Z | fix(migration): preserve existing navigation preferences
-- 8d80642cdb1a4bab25f013762fe60b73238597e9 | 2026-12-26T14:09:07Z | fix(migration): correct conditional navigation migration
-- c1a8853813a714f83e0e9281fb4515b681b68341 | 2026-12-26T14:10:26Z | fix(migration): preserve explicit navigation preferences
-- 05482680d3cb91e0ea456b93a8ccdb042d3d46f2 | 2026-12-26T14:11:13Z | fix(navigation): resolve tab events against visible routes
 - 2e3275ca34c1db42a889fe30844331cd0bf9252b | 2026-12-26T14:14:49Z | fix(i18n): deduplicate base strings and clarify cast labels
-- 73186c4c4a6d9fe0bdb6f7f5710916343f81eda9 | 2026-12-26T14:22:52Z | fix(appearance): classify remaining control and navigation surfaces
-- 5f7b98cd59522fcc2df82d3ae211970140e7b75a | 2026-12-26T14:23:40Z | fix(appearance): classify reader and home controls correctly
-- 009d9f6191c2407bd4e668e5b947ff7a9ceab389 | 2026-12-26T14:24:34Z | fix(appearance): remove duplicate imports from surface fixes
-- 44e333d7b5c603a0132f7c67f5e671df6bd59c36 | 2026-12-26T14:29:42Z | fix(migration): commit navigation preference migration atomically
-- d2c7b15ab9e35ff70cc3fc14fe5298e9fc79b178 | 2026-12-26T14:39:10Z | fix(navigation): preserve shortcut payloads and correct deep links
-- 00d60cb0c6193a1993427e6964c7c453cf0d41b0 | 2026-12-26T15:45:32Z | fix(navigation): preserve hidden Browse extension destinations
-- 60a39912efc411b02fff2320b908a64974afb47f | 2026-12-26T15:48:06Z | fix(notifications): dismiss negative hash-based IDs
-- af2768d351607d3bbd49a0866be9da55ae0873c9 | 2026-12-26T15:50:39Z | fix(notifications): clean up grouped child notifications
-- 79200332d95ef30d002f5ea2ea8eda8750d2e13a | 2026-12-26T15:52:13Z | fix(notifications): make grouped dismissal nullable-safe
-- daffa0435ff92856e0679ba91e7958bbfc039008 | 2026-12-26T15:54:29Z | fix(search): remove ambiguous deep-link intent filters
-- eae393e97030c23b843652a6b110e75058d04297 | 2026-12-26T15:55:28Z | fix(search): bind searchable metadata to the single resolver
-- 1e0f465d8f4a84fa210bcb19324fbdf1149e4a66 | 2026-12-26T16:00:25Z | fix(notifications): isolate entry-specific PendingIntents
-- 9cd7b96badcb9423c3fb4afb44b7ff54c0a25fda | 2026-12-26T16:01:01Z | fix(notifications): tag airing alerts by full Anime ID
-- 78c7fbbd74b9ae38aac993e285af8f6fb69a54fd | 2026-12-26T16:01:48Z | fix(notifications): key backup share intents by URI
-- e51579c7bf4332803439d9627831a2229abc6d3c | 2026-12-26T16:04:33Z | fix(migrations): commit sorting preferences atomically
-- f1440a0bdcede5251db09f2c6bca03385061778c | 2026-12-26T16:06:18Z | fix(migrations): log malformed subtitle preference skips
-- 6326592b3dba17e76f2cb755564c71e4c814782e | 2026-12-26T16:14:39Z | fix(migrations): retain failed extension repositories
-- f8909ad2e07a11ce1c6b909d993bc107ce2a5373 | 2026-12-26T16:16:22Z | fix(migrations): normalize external repository URLs idempotently
-- eaa8b150e1b0972fcf2efc1dc3369e3143e6bfdf | 2026-12-26T16:17:59Z | fix(migrations): repair legacy sorting preference values
-- 34613d1264c5af718f0633893e78b57651ad588d | 2026-12-26T16:18:25Z | fix(migrations): correct Anime sort alias repair
-- 33e10156e9efc5396b02c3306e9aa3a49f88a168 | 2026-12-26T16:18:59Z | fix(migrations): surface sorting repair commit failures
-- 34d4c54631c395de930ff7e2501297cfe974e92d | 2026-12-26T16:23:23Z | fix(navigation): reset to home before standalone extensions
-- d92c67575050e39ed9495b7b382914ddbcf2ac60 | 2026-12-26T16:28:11Z | fix(notifications): clear legacy untagged airing alerts
-- 83741c1242a631689cb1be9313f292c9d0b6efe4 | 2026-12-26T16:30:52Z | fix(notifications): make grouped dismissal snapshot-safe
-- 777b7607fe57053554804c789be9069e9322b7a7 | 2026-12-26T16:31:10Z | fix(notifications): tighten grouped dismissal selection
-- 0b455e1c251f0fa1e3070282fbf999826b707b77 | 2026-12-26T16:32:07Z | fix(notifications): recheck grouped summary before cancellation
-- 18e359015980fa94d9a055f5d69c7ff43aa84633 | 2026-12-26T16:40:01Z | fix(migrations): make preference conversions replay-safe
-- e9ccec8b05044f36652978cc638061a6fd3b5354 | 2026-12-26T16:43:13Z | fix(migrations): preserve enum preferences on replay
-- 49222291aab4dbc102cae04d049b4a7c60aaec98 | 2026-12-26T16:45:18Z | fix(migrations): make player preference move idempotent
-- 0fc47a58088443c2a2084cfed51fe30af882c648 | 2026-12-26T16:48:01Z | fix(notifications): serialize grouped posts and dismissals
-- 7411e1533da967216258e4797cab56ee104a659c | 2026-12-26T16:49:04Z | fix(notifications): keep summaries when child rendering fails
-- 043bbd6411110c774507346eb215adc0da5113c1 | 2026-12-26T16:49:33Z | fix(notifications): close grouped notifier functions
-- 83e097a9fe71c45581ffce0b32f57166fb5e8c5b | 2026-12-26T16:51:14Z | fix(notifications): protect summaries during pending group posts
-- 5f9f2ea2b865249f05693ce54e3753de78e38b48 | 2026-12-26T16:51:41Z | fix(notifications): restore grouped notifier method boundaries
-- a6a15e206a1c509752eb389abd1afd1daf30e8af | 2026-12-26T16:52:00Z | fix(notifications): close grouped notifier methods
-- f563b8cbbab74a5558bb20346975ed826d096b59 | 2026-12-26T16:57:43Z | fix(airing): retain notification keys when posting is denied
-- 5b2afe7579767d99893a15eadd2aec85abfd149d | 2026-12-26T16:58:09Z | fix(airing): respect disabled notification channels
-- 05bc17d070ccb34cb56594e34148ef7351e04a2c | 2026-12-26T17:02:06Z | fix(migrations): migrate stored sort preferences independently
-- 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | 2026-12-26T17:03:36Z | fix(migrations): normalize malformed stored sort directions

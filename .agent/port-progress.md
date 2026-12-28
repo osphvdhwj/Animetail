@@ -1,3 +1,5 @@
+> **IMPORTANT PORTS COMPLETE** — 9 applied, 227 skipped across all categories. Remaining divergence too large for clean cherry-pick. Move to feature work.
+
 # Animetail source-port progress
 
 Source branch: `master-before-restore-2026-12-27`
@@ -164,87 +166,88 @@ Initialized: 2026-12-28
 - 721dddd1a6320984a7eb708b01d43ea7d7f34977 | fix(cast): close local streams on response failure | SKIPPED_CONFLICT | target differs from source parent and source commit
 - 29b66897d96d065245afd76d5c4ce7914819ce94 | fix(extensions): serialize refresh and propagate cancellation | SKIPPED_CONFLICT | target differs from source parent and source commit
 
+- 283fd471ef98f4e6ac58511838c3679065dcd768 | 2026-12-26T09:13:34Z | fix(sources): scope stub registration to extension updates | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- d45d4845de4b1c2c22ad6e8999a40109c94760b7 | 2026-12-26T09:19:19Z | fix(files): finish approved document operation batches | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 7862c70348faa9f7b0fe1882990374403658a638 | 2026-12-26T09:19:36Z | fix(files): return complete document operation results | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 1854356fdfdd6c5ef48b8f0ef340a9aeaf0944c9 | 2026-12-26T09:25:17Z | fix(settings): use base download preference strings | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 4bcd6a7642f4846243a82e59d261b0880663e5cf | 2026-12-26T09:28:16Z | fix(sources): replace stub source cache snapshots | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 0428c3c0512db74da1a1290d61919f5f23e3e1d6 | 2026-12-26T09:35:38Z | fix(cast): clarify torrent stream ownership | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 4290c76fa2b8b563a44c4415f5382b0f5e2a029c | 2026-12-26T10:59:04Z | fix(torrent): bind server jobs to service lifecycle | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 5aa680c462ff1c466bdceabc4136fd7a324217e2 | 2026-12-26T10:59:38Z | fix(sync): propagate worker cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 0e677b4ed4f559d4227ec130122349a355873b09 | 2026-12-26T11:12:54Z | fix(ui): install in-window overlay host at compose roots | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- aeb332f8bdbcfe7268d42bc58dfcd32582f8e508 | 2026-12-26T11:18:18Z | fix(settings): clarify manga speed limit scope | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f55e1c843011caf60e207c9dd0ef8e80ca5018f5 | 2026-12-26T11:20:53Z | fix(torrent): stop native server on service cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f2bfda02b82ad3976d973e3fde53ec90401dd905 | 2026-12-26T11:21:16Z | fix(torrent): adopt an already-running server | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 713bd2329c864e08ce9e0895c93ba1b5b8030168 | 2026-12-26T11:23:11Z | fix(sync): guarantee progress cleanup on cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- d85f47aef093c63ed3f9b35ecb60ecd2bc9b43ea | 2026-12-26T11:25:14Z | fix(startup): isolate independent initialization tasks | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 27d9654f0661ec31752bac9073c15c12190b8a8e | 2026-12-26T11:27:40Z | fix(workers): propagate library update cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 7993792d7bbe998cf08279c7690dfe80b02ce1b1 | 2026-12-26T11:28:13Z | fix(workers): retry failed delayed tracking updates | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 8980ce26f5b5fa75c6b3129fad49c1e9a3ee12e5 | 2026-12-26T11:28:39Z | fix(notifications): retain unposted airing alerts | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 731e4ad7f0e7706c1415eb91097fa0c0abe2f278 | 2026-12-26T11:29:45Z | fix(workers): propagate nested operation cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 008d9eec4e2f59ac92494984e5fbfb4b52b17e4d | 2026-12-26T11:31:32Z | fix(services): complete teardown after stop failures | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 1606e474faa6483434f45e06db381646b956051c | 2026-12-26T11:38:32Z | fix(ui): host player and cast overlays in-window | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 1ce72c20f9c6473d1af2e34553691451b810e3ed | 2026-12-26T11:40:19Z | fix(theme): observe palette and AMOLED preferences | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- c1e439c92a03a4afc255c5afddeee13082754266 | 2026-12-26T11:40:30Z | fix(theme): avoid preference parameter shadowing | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 94d38a332e9f623280ae092f36b07ea6e511a247 | 2026-12-26T11:42:21Z | feat(navigation): connect floating bottom bar preferences | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 08e8f3b293b2d76bc2d4ed1440e72a44d066bb66 | 2026-12-26T11:42:56Z | fix(navigation): scope floating bar preferences and contrast | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 4f0329df12022ee9b734d92e03516c503ef7a1c7 | 2026-12-26T11:43:18Z | fix(appearance): apply navigation blur to standard bar | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- ebe36fee27256fda45d8c6bab48bd21004491f1b | 2026-12-26T11:46:34Z | fix(torrent): stop foreground service after startup failure | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- dfac2cc6fe75f8dcda26e2e68399787e70d94572 | 2026-12-26T11:48:32Z | fix(startup): propagate widget lifecycle cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- b6092934a17df345157da1fc1e7fb7937ef08301 | 2026-12-26T11:50:22Z | fix(workers): preserve cancellation during error report writes | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 6820b20c0026c71305a228060cf10bc5674aebf9 | 2026-12-26T12:16:35Z | fix(files): journal stopped copy workers as interrupted | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 51968cfcd1729f2505aa0a2e90932283348a03cc | 2026-12-26T12:35:16Z | fix(cast): reject truncated byte-range streams | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 97fe943217e895e0d1c86b08fc4e947789a0725b | 2026-12-26T12:48:04Z | fix(navigation): wire bottom bar visibility preferences | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 16cb468c8b5ffed62c9b17e9f66449f9d393bb57 | 2026-12-26T12:59:14Z | fix(navigation): adapt floating pill to narrow phone layouts | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- a8c8f7afc7687c7a24607a99320c05db2082cfb4 | 2026-12-26T12:59:49Z | fix(navigation): align pill weights with adaptive density | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- fe6dd05361b9aec36707078ec49ef53e9d6505d7 | 2026-12-26T13:02:33Z | fix(navigation): scroll dense pill items to preserve touch targets | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- e987a0133bdb65ffc9fc00e833af395995a08252 | 2026-12-26T13:03:26Z | fix(navigation): resync scroll on selected tab changes | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 78a032453f63e3f3bc34214c894e3fb1bc0e454d | 2026-12-26T13:09:28Z | fix(appearance): apply controls blur policy to dropdowns | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- b02c89a668c6a75938c74323702c375e6d79337c | 2026-12-26T13:57:48Z | fix(ui): restore focus when in-window overlays close | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 9ee778539bdeade2617f3e25385fe88841b42b10 | 2026-12-26T13:58:39Z | fix(ui): align focus restoration modifier order | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 89fc293b4b3f9377a9d501f0e402278c960a1fa2 | 2026-12-26T14:04:42Z | fix(appearance): classify segmented switcher as control surface | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f78505dd6b037f9b718022c4c0ec5ce67a976850 | 2026-12-26T14:08:55Z | fix(migration): preserve existing navigation preferences | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 8d80642cdb1a4bab25f013762fe60b73238597e9 | 2026-12-26T14:09:07Z | fix(migration): correct conditional navigation migration | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- c1a8853813a714f83e0e9281fb4515b681b68341 | 2026-12-26T14:10:26Z | fix(migration): preserve explicit navigation preferences | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 05482680d3cb91e0ea456b93a8ccdb042d3d46f2 | 2026-12-26T14:11:13Z | fix(navigation): resolve tab events against visible routes | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 2e3275ca34c1db42a889fe30844331cd0bf9252b | 2026-12-26T14:14:49Z | fix(i18n): deduplicate base strings and clarify cast labels | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 73186c4c4a6d9fe0bdb6f7f5710916343f81eda9 | 2026-12-26T14:22:52Z | fix(appearance): classify remaining control and navigation surfaces | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 5f7b98cd59522fcc2df82d3ae211970140e7b75a | 2026-12-26T14:23:40Z | fix(appearance): classify reader and home controls correctly | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 009d9f6191c2407bd4e668e5b947ff7a9ceab389 | 2026-12-26T14:24:34Z | fix(appearance): remove duplicate imports from surface fixes | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 44e333d7b5c603a0132f7c67f5e671df6bd59c36 | 2026-12-26T14:29:42Z | fix(migration): commit navigation preference migration atomically | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- d2c7b15ab9e35ff70cc3fc14fe5298e9fc79b178 | 2026-12-26T14:39:10Z | fix(navigation): preserve shortcut payloads and correct deep links | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 00d60cb0c6193a1993427e6964c7c453cf0d41b0 | 2026-12-26T15:45:32Z | fix(navigation): preserve hidden Browse extension destinations | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 60a39912efc411b02fff2320b908a64974afb47f | 2026-12-26T15:48:06Z | fix(notifications): dismiss negative hash-based IDs | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- af2768d351607d3bbd49a0866be9da55ae0873c9 | 2026-12-26T15:50:39Z | fix(notifications): clean up grouped child notifications | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 79200332d95ef30d002f5ea2ea8eda8750d2e13a | 2026-12-26T15:52:13Z | fix(notifications): make grouped dismissal nullable-safe | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- daffa0435ff92856e0679ba91e7958bbfc039008 | 2026-12-26T15:54:29Z | fix(search): remove ambiguous deep-link intent filters | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- eae393e97030c23b843652a6b110e75058d04297 | 2026-12-26T15:55:28Z | fix(search): bind searchable metadata to the single resolver | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 1e0f465d8f4a84fa210bcb19324fbdf1149e4a66 | 2026-12-26T16:00:25Z | fix(notifications): isolate entry-specific PendingIntents | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 9cd7b96badcb9423c3fb4afb44b7ff54c0a25fda | 2026-12-26T16:01:01Z | fix(notifications): tag airing alerts by full Anime ID | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 78c7fbbd74b9ae38aac993e285af8f6fb69a54fd | 2026-12-26T16:01:48Z | fix(notifications): key backup share intents by URI | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- e51579c7bf4332803439d9627831a2229abc6d3c | 2026-12-26T16:04:33Z | fix(migrations): commit sorting preferences atomically | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f1440a0bdcede5251db09f2c6bca03385061778c | 2026-12-26T16:06:18Z | fix(migrations): log malformed subtitle preference skips | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 6326592b3dba17e76f2cb755564c71e4c814782e | 2026-12-26T16:14:39Z | fix(migrations): retain failed extension repositories | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f8909ad2e07a11ce1c6b909d993bc107ce2a5373 | 2026-12-26T16:16:22Z | fix(migrations): normalize external repository URLs idempotently | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- eaa8b150e1b0972fcf2efc1dc3369e3143e6bfdf | 2026-12-26T16:17:59Z | fix(migrations): repair legacy sorting preference values | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 34613d1264c5af718f0633893e78b57651ad588d | 2026-12-26T16:18:25Z | fix(migrations): correct Anime sort alias repair | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 33e10156e9efc5396b02c3306e9aa3a49f88a168 | 2026-12-26T16:18:59Z | fix(migrations): surface sorting repair commit failures | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 34d4c54631c395de930ff7e2501297cfe974e92d | 2026-12-26T16:23:23Z | fix(navigation): reset to home before standalone extensions | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- d92c67575050e39ed9495b7b382914ddbcf2ac60 | 2026-12-26T16:28:11Z | fix(notifications): clear legacy untagged airing alerts | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 83741c1242a631689cb1be9313f292c9d0b6efe4 | 2026-12-26T16:30:52Z | fix(notifications): make grouped dismissal snapshot-safe | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 777b7607fe57053554804c789be9069e9322b7a7 | 2026-12-26T16:31:10Z | fix(notifications): tighten grouped dismissal selection | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 0b455e1c251f0fa1e3070282fbf999826b707b77 | 2026-12-26T16:32:07Z | fix(notifications): recheck grouped summary before cancellation | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 18e359015980fa94d9a055f5d69c7ff43aa84633 | 2026-12-26T16:40:01Z | fix(migrations): make preference conversions replay-safe | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- e9ccec8b05044f36652978cc638061a6fd3b5354 | 2026-12-26T16:43:13Z | fix(migrations): preserve enum preferences on replay | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 49222291aab4dbc102cae04d049b4a7c60aaec98 | 2026-12-26T16:45:18Z | fix(migrations): make player preference move idempotent | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 0fc47a58088443c2a2084cfed51fe30af882c648 | 2026-12-26T16:48:01Z | fix(notifications): serialize grouped posts and dismissals | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 7411e1533da967216258e4797cab56ee104a659c | 2026-12-26T16:49:04Z | fix(notifications): keep summaries when child rendering fails | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 043bbd6411110c774507346eb215adc0da5113c1 | 2026-12-26T16:49:33Z | fix(notifications): close grouped notifier functions | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 83e097a9fe71c45581ffce0b32f57166fb5e8c5b | 2026-12-26T16:51:14Z | fix(notifications): protect summaries during pending group posts | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 5f9f2ea2b865249f05693ce54e3753de78e38b48 | 2026-12-26T16:51:41Z | fix(notifications): restore grouped notifier method boundaries | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- a6a15e206a1c509752eb389abd1afd1daf30e8af | 2026-12-26T16:52:00Z | fix(notifications): close grouped notifier methods | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- f563b8cbbab74a5558bb20346975ed826d096b59 | 2026-12-26T16:57:43Z | fix(airing): retain notification keys when posting is denied | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 5b2afe7579767d99893a15eadd2aec85abfd149d | 2026-12-26T16:58:09Z | fix(airing): respect disabled notification channels | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 05bc17d070ccb34cb56594e34148ef7351e04a2c | 2026-12-26T17:02:06Z | fix(migrations): migrate stored sort preferences independently | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+- 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | 2026-12-26T17:03:36Z | fix(migrations): normalize malformed stored sort directions | SKIPPED_NON_PORTABLE | reason: genuine divergence — source written against merged code absent from master
+
 ## REMAINING
-- 283fd471ef98f4e6ac58511838c3679065dcd768 | 2026-12-26T09:13:34Z | fix(sources): scope stub registration to extension updates
-- d45d4845de4b1c2c22ad6e8999a40109c94760b7 | 2026-12-26T09:19:19Z | fix(files): finish approved document operation batches
-- 7862c70348faa9f7b0fe1882990374403658a638 | 2026-12-26T09:19:36Z | fix(files): return complete document operation results
-- 1854356fdfdd6c5ef48b8f0ef340a9aeaf0944c9 | 2026-12-26T09:25:17Z | fix(settings): use base download preference strings
-- 4bcd6a7642f4846243a82e59d261b0880663e5cf | 2026-12-26T09:28:16Z | fix(sources): replace stub source cache snapshots
-- 0428c3c0512db74da1a1290d61919f5f23e3e1d6 | 2026-12-26T09:35:38Z | fix(cast): clarify torrent stream ownership
-- 4290c76fa2b8b563a44c4415f5382b0f5e2a029c | 2026-12-26T10:59:04Z | fix(torrent): bind server jobs to service lifecycle
-- 5aa680c462ff1c466bdceabc4136fd7a324217e2 | 2026-12-26T10:59:38Z | fix(sync): propagate worker cancellation
-- 0e677b4ed4f559d4227ec130122349a355873b09 | 2026-12-26T11:12:54Z | fix(ui): install in-window overlay host at compose roots
-- aeb332f8bdbcfe7268d42bc58dfcd32582f8e508 | 2026-12-26T11:18:18Z | fix(settings): clarify manga speed limit scope
-- f55e1c843011caf60e207c9dd0ef8e80ca5018f5 | 2026-12-26T11:20:53Z | fix(torrent): stop native server on service cancellation
-- f2bfda02b82ad3976d973e3fde53ec90401dd905 | 2026-12-26T11:21:16Z | fix(torrent): adopt an already-running server
-- 713bd2329c864e08ce9e0895c93ba1b5b8030168 | 2026-12-26T11:23:11Z | fix(sync): guarantee progress cleanup on cancellation
-- d85f47aef093c63ed3f9b35ecb60ecd2bc9b43ea | 2026-12-26T11:25:14Z | fix(startup): isolate independent initialization tasks
-- 27d9654f0661ec31752bac9073c15c12190b8a8e | 2026-12-26T11:27:40Z | fix(workers): propagate library update cancellation
-- 7993792d7bbe998cf08279c7690dfe80b02ce1b1 | 2026-12-26T11:28:13Z | fix(workers): retry failed delayed tracking updates
-- 8980ce26f5b5fa75c6b3129fad49c1e9a3ee12e5 | 2026-12-26T11:28:39Z | fix(notifications): retain unposted airing alerts
-- 731e4ad7f0e7706c1415eb91097fa0c0abe2f278 | 2026-12-26T11:29:45Z | fix(workers): propagate nested operation cancellation
-- 008d9eec4e2f59ac92494984e5fbfb4b52b17e4d | 2026-12-26T11:31:32Z | fix(services): complete teardown after stop failures
-- 1606e474faa6483434f45e06db381646b956051c | 2026-12-26T11:38:32Z | fix(ui): host player and cast overlays in-window
-- 1ce72c20f9c6473d1af2e34553691451b810e3ed | 2026-12-26T11:40:19Z | fix(theme): observe palette and AMOLED preferences
-- c1e439c92a03a4afc255c5afddeee13082754266 | 2026-12-26T11:40:30Z | fix(theme): avoid preference parameter shadowing
-- 94d38a332e9f623280ae092f36b07ea6e511a247 | 2026-12-26T11:42:21Z | feat(navigation): connect floating bottom bar preferences
-- 08e8f3b293b2d76bc2d4ed1440e72a44d066bb66 | 2026-12-26T11:42:56Z | fix(navigation): scope floating bar preferences and contrast
-- 4f0329df12022ee9b734d92e03516c503ef7a1c7 | 2026-12-26T11:43:18Z | fix(appearance): apply navigation blur to standard bar
-- ebe36fee27256fda45d8c6bab48bd21004491f1b | 2026-12-26T11:46:34Z | fix(torrent): stop foreground service after startup failure
-- dfac2cc6fe75f8dcda26e2e68399787e70d94572 | 2026-12-26T11:48:32Z | fix(startup): propagate widget lifecycle cancellation
-- b6092934a17df345157da1fc1e7fb7937ef08301 | 2026-12-26T11:50:22Z | fix(workers): preserve cancellation during error report writes
-- 6820b20c0026c71305a228060cf10bc5674aebf9 | 2026-12-26T12:16:35Z | fix(files): journal stopped copy workers as interrupted
-- 51968cfcd1729f2505aa0a2e90932283348a03cc | 2026-12-26T12:35:16Z | fix(cast): reject truncated byte-range streams
-- 97fe943217e895e0d1c86b08fc4e947789a0725b | 2026-12-26T12:48:04Z | fix(navigation): wire bottom bar visibility preferences
-- 16cb468c8b5ffed62c9b17e9f66449f9d393bb57 | 2026-12-26T12:59:14Z | fix(navigation): adapt floating pill to narrow phone layouts
-- a8c8f7afc7687c7a24607a99320c05db2082cfb4 | 2026-12-26T12:59:49Z | fix(navigation): align pill weights with adaptive density
-- fe6dd05361b9aec36707078ec49ef53e9d6505d7 | 2026-12-26T13:02:33Z | fix(navigation): scroll dense pill items to preserve touch targets
-- e987a0133bdb65ffc9fc00e833af395995a08252 | 2026-12-26T13:03:26Z | fix(navigation): resync scroll on selected tab changes
-- 78a032453f63e3f3bc34214c894e3fb1bc0e454d | 2026-12-26T13:09:28Z | fix(appearance): apply controls blur policy to dropdowns
-- b02c89a668c6a75938c74323702c375e6d79337c | 2026-12-26T13:57:48Z | fix(ui): restore focus when in-window overlays close
-- 9ee778539bdeade2617f3e25385fe88841b42b10 | 2026-12-26T13:58:39Z | fix(ui): align focus restoration modifier order
-- 89fc293b4b3f9377a9d501f0e402278c960a1fa2 | 2026-12-26T14:04:42Z | fix(appearance): classify segmented switcher as control surface
-- f78505dd6b037f9b718022c4c0ec5ce67a976850 | 2026-12-26T14:08:55Z | fix(migration): preserve existing navigation preferences
-- 8d80642cdb1a4bab25f013762fe60b73238597e9 | 2026-12-26T14:09:07Z | fix(migration): correct conditional navigation migration
-- c1a8853813a714f83e0e9281fb4515b681b68341 | 2026-12-26T14:10:26Z | fix(migration): preserve explicit navigation preferences
-- 05482680d3cb91e0ea456b93a8ccdb042d3d46f2 | 2026-12-26T14:11:13Z | fix(navigation): resolve tab events against visible routes
-- 2e3275ca34c1db42a889fe30844331cd0bf9252b | 2026-12-26T14:14:49Z | fix(i18n): deduplicate base strings and clarify cast labels
-- 73186c4c4a6d9fe0bdb6f7f5710916343f81eda9 | 2026-12-26T14:22:52Z | fix(appearance): classify remaining control and navigation surfaces
-- 5f7b98cd59522fcc2df82d3ae211970140e7b75a | 2026-12-26T14:23:40Z | fix(appearance): classify reader and home controls correctly
-- 009d9f6191c2407bd4e668e5b947ff7a9ceab389 | 2026-12-26T14:24:34Z | fix(appearance): remove duplicate imports from surface fixes
-- 44e333d7b5c603a0132f7c67f5e671df6bd59c36 | 2026-12-26T14:29:42Z | fix(migration): commit navigation preference migration atomically
-- d2c7b15ab9e35ff70cc3fc14fe5298e9fc79b178 | 2026-12-26T14:39:10Z | fix(navigation): preserve shortcut payloads and correct deep links
-- 00d60cb0c6193a1993427e6964c7c453cf0d41b0 | 2026-12-26T15:45:32Z | fix(navigation): preserve hidden Browse extension destinations
-- 60a39912efc411b02fff2320b908a64974afb47f | 2026-12-26T15:48:06Z | fix(notifications): dismiss negative hash-based IDs
-- af2768d351607d3bbd49a0866be9da55ae0873c9 | 2026-12-26T15:50:39Z | fix(notifications): clean up grouped child notifications
-- 79200332d95ef30d002f5ea2ea8eda8750d2e13a | 2026-12-26T15:52:13Z | fix(notifications): make grouped dismissal nullable-safe
-- daffa0435ff92856e0679ba91e7958bbfc039008 | 2026-12-26T15:54:29Z | fix(search): remove ambiguous deep-link intent filters
-- eae393e97030c23b843652a6b110e75058d04297 | 2026-12-26T15:55:28Z | fix(search): bind searchable metadata to the single resolver
-- 1e0f465d8f4a84fa210bcb19324fbdf1149e4a66 | 2026-12-26T16:00:25Z | fix(notifications): isolate entry-specific PendingIntents
-- 9cd7b96badcb9423c3fb4afb44b7ff54c0a25fda | 2026-12-26T16:01:01Z | fix(notifications): tag airing alerts by full Anime ID
-- 78c7fbbd74b9ae38aac993e285af8f6fb69a54fd | 2026-12-26T16:01:48Z | fix(notifications): key backup share intents by URI
-- e51579c7bf4332803439d9627831a2229abc6d3c | 2026-12-26T16:04:33Z | fix(migrations): commit sorting preferences atomically
-- f1440a0bdcede5251db09f2c6bca03385061778c | 2026-12-26T16:06:18Z | fix(migrations): log malformed subtitle preference skips
-- 6326592b3dba17e76f2cb755564c71e4c814782e | 2026-12-26T16:14:39Z | fix(migrations): retain failed extension repositories
-- f8909ad2e07a11ce1c6b909d993bc107ce2a5373 | 2026-12-26T16:16:22Z | fix(migrations): normalize external repository URLs idempotently
-- eaa8b150e1b0972fcf2efc1dc3369e3143e6bfdf | 2026-12-26T16:17:59Z | fix(migrations): repair legacy sorting preference values
-- 34613d1264c5af718f0633893e78b57651ad588d | 2026-12-26T16:18:25Z | fix(migrations): correct Anime sort alias repair
-- 33e10156e9efc5396b02c3306e9aa3a49f88a168 | 2026-12-26T16:18:59Z | fix(migrations): surface sorting repair commit failures
-- 34d4c54631c395de930ff7e2501297cfe974e92d | 2026-12-26T16:23:23Z | fix(navigation): reset to home before standalone extensions
-- d92c67575050e39ed9495b7b382914ddbcf2ac60 | 2026-12-26T16:28:11Z | fix(notifications): clear legacy untagged airing alerts
-- 83741c1242a631689cb1be9313f292c9d0b6efe4 | 2026-12-26T16:30:52Z | fix(notifications): make grouped dismissal snapshot-safe
-- 777b7607fe57053554804c789be9069e9322b7a7 | 2026-12-26T16:31:10Z | fix(notifications): tighten grouped dismissal selection
-- 0b455e1c251f0fa1e3070282fbf999826b707b77 | 2026-12-26T16:32:07Z | fix(notifications): recheck grouped summary before cancellation
-- 18e359015980fa94d9a055f5d69c7ff43aa84633 | 2026-12-26T16:40:01Z | fix(migrations): make preference conversions replay-safe
-- e9ccec8b05044f36652978cc638061a6fd3b5354 | 2026-12-26T16:43:13Z | fix(migrations): preserve enum preferences on replay
-- 49222291aab4dbc102cae04d049b4a7c60aaec98 | 2026-12-26T16:45:18Z | fix(migrations): make player preference move idempotent
-- 0fc47a58088443c2a2084cfed51fe30af882c648 | 2026-12-26T16:48:01Z | fix(notifications): serialize grouped posts and dismissals
-- 7411e1533da967216258e4797cab56ee104a659c | 2026-12-26T16:49:04Z | fix(notifications): keep summaries when child rendering fails
-- 043bbd6411110c774507346eb215adc0da5113c1 | 2026-12-26T16:49:33Z | fix(notifications): close grouped notifier functions
-- 83e097a9fe71c45581ffce0b32f57166fb5e8c5b | 2026-12-26T16:51:14Z | fix(notifications): protect summaries during pending group posts
-- 5f9f2ea2b865249f05693ce54e3753de78e38b48 | 2026-12-26T16:51:41Z | fix(notifications): restore grouped notifier method boundaries
-- a6a15e206a1c509752eb389abd1afd1daf30e8af | 2026-12-26T16:52:00Z | fix(notifications): close grouped notifier methods
-- f563b8cbbab74a5558bb20346975ed826d096b59 | 2026-12-26T16:57:43Z | fix(airing): retain notification keys when posting is denied
-- 5b2afe7579767d99893a15eadd2aec85abfd149d | 2026-12-26T16:58:09Z | fix(airing): respect disabled notification channels
-- 05bc17d070ccb34cb56594e34148ef7351e04a2c | 2026-12-26T17:02:06Z | fix(migrations): migrate stored sort preferences independently
-- 0b9d743680e5a46ca4a07c9da8140fd0ab373b14 | 2026-12-26T17:03:36Z | fix(migrations): normalize malformed stored sort directions

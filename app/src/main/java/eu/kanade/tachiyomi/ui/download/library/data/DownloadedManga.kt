@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import tachiyomi.data.entries.manga.MangaMapper.mapManga
 import tachiyomi.data.handlers.manga.MangaDatabaseHandler
 import tachiyomi.domain.entries.manga.interactor.GetManga
@@ -43,7 +42,7 @@ internal class DownloadedManga(
     override val indexing: StateFlow<Boolean> = cache.isInitializing
 
     override fun titles(): Flow<List<IndexedTitle>> = visibleDownloads(
-        titles = db.subscribeToList { mangaQueries.getAllManga(::mapManga) },
+        titles = db.subscribeToList { mangasQueries.getAllManga(::mapManga) },
         changes = cache.changes,
         secretIds = hiddenIds,
         id = Manga::id,
@@ -61,8 +60,8 @@ internal class DownloadedManga(
     override fun details(id: Long): Flow<DownloadedTitleDetails?> {
         val visibleTitle = visibleDownload(
             title = db.subscribeToOneOrNull { mangaQueries.getMangaById(id, ::mapManga) }.distinctUntilChanged(),
-            changes = cache.changes.onStart { cache.awaitIndex() },
-            hiddenIds = hiddenIds,
+            changes = cache.changes,
+            secretIds = hiddenIds,
             id = Manga::id,
             parentId = { null },
         )

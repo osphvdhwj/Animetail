@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import tachiyomi.data.entries.anime.AnimeMapper.mapAnime
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.entries.anime.interactor.GetAnime
@@ -64,8 +63,8 @@ internal class DownloadedAnime(
     override fun details(id: Long): Flow<DownloadedTitleDetails?> {
         val visibleTitle = visibleDownload(
             title = db.subscribeToOneOrNull { animesQueries.getAnimeById(id, ::mapAnime) }.distinctUntilChanged(),
-            changes = cache.changes.onStart { cache.awaitIndex() },
-            hiddenIds = hiddenIds,
+            changes = cache.changes,
+            secretIds = hiddenIds,
             id = Anime::id,
             parentId = Anime::parentId,
         )

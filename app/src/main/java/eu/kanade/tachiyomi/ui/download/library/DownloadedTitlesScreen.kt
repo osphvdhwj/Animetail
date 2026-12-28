@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.download.library
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -31,10 +32,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +59,7 @@ import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.domain.DownloadSort
 import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSortTitles
 import eu.kanade.tachiyomi.ui.download.library.domain.occupiedBytes
+import eu.kanade.tachiyomi.ui.download.library.domain.storageUsage
 import eu.kanade.tachiyomi.ui.download.library.domain.sourcesOf
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadCatalog
 import eu.kanade.tachiyomi.ui.download.library.model.DownloadedTitle
@@ -212,6 +216,7 @@ private fun DownloadedTitleCatalog(
         )
     }
     val occupied = remember(catalog.titles) { occupiedBytes(catalog.titles) }
+    var showStorageDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -258,7 +263,10 @@ private fun DownloadedTitleCatalog(
                 anime = anime,
             )
         }
-        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Card(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                .clickable { showStorageDetails = true },
+        ) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -306,6 +314,42 @@ private fun DownloadedTitleCatalog(
                 items(titles, key = { it.id }) { title ->
                     DownloadedTitleCard(title = title, anime = anime)
                 }
+            }
+        }
+    }
+    if (showStorageDetails) {
+        ModalBottomSheet(
+            onDismissRequest = { showStorageDetails = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            val usage = remember(catalog.volume, occupied) { storageUsage(catalog.volume, occupied) }
+            val bySource = remember(catalog.titles) {
+                catalog.titles.groupBy { it.sourceName }
+                    .mapValues { (_, titles) -> occupiedBytes(titles) }
+                    .toList()
+                    .sortedByDescending { it.second ?: 0L }
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Storage details", style = MaterialTheme.typography.titleLarge)
+                Text(catalog.volume?.path ?: "Downloads storage location unavailable", style = MaterialTheme.typography.bodySmall)
+                Text("Downloads: " + formatDownloadBytes(usage?.downloads ?: occupied))
+                Text("Other used: " + (usage?.let { formatDownloadBytes(it.otherUsed) } ?: "Unknown"))
+                Text("Free space: " + (usage?.let { formatDownloadBytes(it.free) } ?: catalog.volume?.availableBytes?.let(::formatDownloadBytes) ?: "Unknown"))
+                Text("By source", style = MaterialTheme.typography.titleMedium)
+                if (bySource.isEmpty()) {
+                    Text("No downloaded titles", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    bySource.forEach { (source, bytes) ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(source, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(formatDownloadBytes(bytes))
+                        }
+                    }
+                }
+                TextButton(onClick = { showStorageDetails = false }) { Text("Close") }
             }
         }
     }

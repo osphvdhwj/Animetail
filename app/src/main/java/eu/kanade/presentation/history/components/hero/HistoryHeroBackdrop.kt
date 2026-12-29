@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.hero
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +20,7 @@ import eu.kanade.presentation.history.components.HistoryArtwork
 import eu.kanade.presentation.history.components.isArtworkBlurSupported
 
 private const val CROSSFADE_MILLIS = 450
-private val ArtBlur = 20.dp
+private val ArtBlur = DS.Spacing.xl
 
 // Without blur the art competes more with the text on it, so it is dimmed further.
 private val ArtDim = Color.Black.copy(alpha = if (isArtworkBlurSupported) 0.3f else 0.42f)

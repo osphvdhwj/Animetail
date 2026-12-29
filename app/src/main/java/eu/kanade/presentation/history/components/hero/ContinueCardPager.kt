@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.hero
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,9 +58,9 @@ fun ContinueCardPager(
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.nestedScroll(CarouselOverscrollLock),
-            contentPadding = PaddingValues(horizontal = sidePadding, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = sidePadding, vertical = DS.Spacing.md),
             pageSize = PageSize.Fixed(cardWidth),
-            pageSpacing = 12.dp,
+            pageSpacing = DS.Spacing.md,
             beyondViewportPageCount = 1,
             // The page count lives above the list and can grow before this item recomposes with the new entries.
             key = { page -> entries.getOrNull(page)?.historyId ?: page },
@@ -87,7 +89,7 @@ fun ContinueCardPager(
                         text = entry.sourceName,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
+                            .padding(DS.Spacing.sm)
                             .widthIn(max = cardWidth * 0.6f)
                             .clearAndSetSemantics {},
                     )
@@ -95,7 +97,7 @@ fun ContinueCardPager(
                 if (isCentered) {
                     ArtworkPill(
                         text = "${page + 1} / ${entries.size}",
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clearAndSetSemantics {},
+                        modifier = Modifier.align(Alignment.TopEnd).padding(DS.Spacing.sm).clearAndSetSemantics {},
                     )
                 }
             }

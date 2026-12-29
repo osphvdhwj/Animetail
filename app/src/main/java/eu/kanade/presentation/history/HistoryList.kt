@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -58,7 +60,7 @@ private val MaxContentWidth = 720.dp
 private val MinWidthForRail = 360.dp
 
 // The card carousel's vertical padding, top and bottom.
-private val HeroCardMargins = 24.dp
+private val HeroCardMargins = DS.Spacing.xxl
 
 @Composable
 fun HistoryList(
@@ -105,7 +107,7 @@ fun HistoryList(
         val listPadding = PaddingValues(
             start = sideSpace + contentPadding.calculateStartPadding(layoutDirection),
             end = sideSpace + contentPadding.calculateEndPadding(layoutDirection),
-            top = if (heroEntries != null) tabsHeight else 8.dp,
+            top = if (heroEntries != null) tabsHeight else DS.Spacing.sm,
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         )
         val insets = TimelineInsets(showRail = maxWidth >= MinWidthForRail)
@@ -167,7 +169,7 @@ fun HistoryList(
                                 .animateItem()
                                 .timelineRail(insets, railColor)
                                 .padding(insets.horizontal)
-                                .padding(top = 1.dp, bottom = if (rowIndex == day.rows.lastIndex) 12.dp else 1.dp),
+                                .padding(top = 1.dp, bottom = if (rowIndex == day.rows.lastIndex) DS.Spacing.md else 1.dp),
                             row = row,
                             media = media,
                             shape = segmentShape(segmentPosition(rowIndex, day.rows.size)),

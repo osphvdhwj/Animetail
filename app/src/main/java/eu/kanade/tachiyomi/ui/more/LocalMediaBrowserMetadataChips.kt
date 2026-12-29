@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -21,8 +23,8 @@ internal fun LocalMediaBrowserMetadataChips(
     if (visibleItems.isEmpty()) return
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         visibleItems.forEach { label ->
             Surface(

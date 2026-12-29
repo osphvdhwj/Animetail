@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -100,7 +102,7 @@ internal fun LocalMediaBrowserDetails(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(DS.Spacing.md))
         items.take(20).forEach { item ->
             Text(item.name, style = MaterialTheme.typography.titleSmall)
             Text(
@@ -121,7 +123,7 @@ internal fun LocalMediaBrowserDetails(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(DS.Spacing.sm))
         }
         if (items.size > 20) {
             Text("Showing first 20 of ${items.size} selected items", style = MaterialTheme.typography.bodySmall)

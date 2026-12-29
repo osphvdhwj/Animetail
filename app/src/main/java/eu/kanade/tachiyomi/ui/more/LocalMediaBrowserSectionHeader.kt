@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +22,7 @@ fun LocalMediaBrowserSectionHeader(
     supportingText: String,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.xl, vertical = DS.Spacing.md),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

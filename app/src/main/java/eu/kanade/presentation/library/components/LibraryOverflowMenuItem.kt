@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 
 /** A library menu action with a line saying what it does. */
 @Composable
@@ -22,7 +23,7 @@ internal fun LibraryOverflowMenuItem(
 ) {
     DropdownMenuItem(
         text = {
-            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            Column(modifier = Modifier.padding(vertical = DS.Spacing.compact)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = summary,

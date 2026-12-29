@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.hero
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -12,7 +14,7 @@ import eu.kanade.domain.history.HistoryEntry
 import eu.kanade.domain.history.HistoryMedia
 
 /** Space the hero adds under the pager's own bottom padding (where the card shadow falls) before the tabs. */
-val HeroTabsGap = 8.dp
+val HeroTabsGap = DS.Spacing.sm
 
 /**
  * Big cover cards of the "continue" section, with [tabsSpace] left below them for the tabs that ride the bottom of

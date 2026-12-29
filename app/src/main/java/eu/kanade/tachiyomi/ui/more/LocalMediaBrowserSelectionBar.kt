@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -57,18 +59,18 @@ internal fun LocalMediaBrowserSelectionBar(
         shape = RoundedCornerShape(28.dp),
         tonalElevation = 3.dp,
         shadowElevation = 6.dp,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.sm),
     ) {
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = selectedCount.toString(),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = DS.Spacing.sm),
             )
             if (onPlay != null) Action(Icons.Outlined.PlayArrow, stringResource(MR.strings.action_play), onPlay)
             Action(Icons.Outlined.SelectAll, "All", onSelectAll, enabled = !allSelected && totalCount > 0)

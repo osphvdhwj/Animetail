@@ -1,12 +1,13 @@
 package eu.kanade.presentation.history.components.card
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +31,7 @@ import eu.kanade.presentation.history.components.HistorySwipeToRemove
 import eu.kanade.presentation.history.components.rememberViewedTime
 import java.time.format.DateTimeFormatter
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape = DS.radiusHero
 
 /** Everything opened from one title on one day: artwork, cover and summary on top, the episodes as a segmented list. */
 @Composable
@@ -54,7 +55,7 @@ fun HistoryTitleCard(
             .clip(CardShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .animateContentSize()
-            .padding(bottom = if (episodes.isToggleable) 2.dp else 10.dp),
+            .padding(bottom = if (episodes.isToggleable) DS.Spacing.xxs else 10.dp),
     ) {
         HistoryTitleHeader(
             entry = row.latest,
@@ -68,7 +69,7 @@ fun HistoryTitleCard(
         )
         Column(
             modifier = Modifier.padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
         ) {
             episodes.shown.forEachIndexed { index, entry ->
                 val shape = segmentShape(segmentPosition(index, episodes.shown.size))

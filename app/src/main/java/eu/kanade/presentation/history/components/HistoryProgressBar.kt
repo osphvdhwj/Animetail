@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
@@ -22,7 +24,7 @@ fun HistoryProgressBar(
             .height(3.dp),
         color = MaterialTheme.colorScheme.primary,
         trackColor = trackColor,
-        gapSize = 0.dp,
+        gapSize = DS.Spacing.none,
         drawStopIndicator = {},
     )
 }

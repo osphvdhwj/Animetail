@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -115,24 +117,24 @@ internal fun LocalVideoSortDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
             ) {
                 OptionSection(stringResource(TLMR.strings.local_video_sort_folders)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         sortOptions.forEach { (field, label) ->
                             FilterChip(selected = folderSort.field == field, onClick = { onFolderSortChange(field) }, label = { Text(label) })
                         }
                     }
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_sort_videos)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         sortOptions.forEach { (field, label) ->
                             FilterChip(selected = videoSort.field == field, onClick = { onVideoSortChange(field) }, label = { Text(label) })
                         }
                     }
                 }
                 OptionSection("Sort direction") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         FilterChip(
                             selected = ascending,
                             onClick = { onDirectionChange(true) },
@@ -146,7 +148,7 @@ internal fun LocalVideoSortDialog(
                     }
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_view_mode)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         FilterChip(
                             selected = viewMode == LocalVideoViewMode.ALBUM,
                             onClick = { onViewModeChange(LocalVideoViewMode.ALBUM) },
@@ -160,7 +162,7 @@ internal fun LocalVideoSortDialog(
                     }
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_layout)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         FilterChip(
                             selected = !gridView,
                             onClick = { onLayoutChange(false) },
@@ -173,7 +175,7 @@ internal fun LocalVideoSortDialog(
                         )
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(TLMR.strings.local_video_folder_grid_columns), style = MaterialTheme.typography.titleSmall)
                         Text(folderGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,7 +187,7 @@ internal fun LocalVideoSortDialog(
                         steps = 8,
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(TLMR.strings.local_video_video_grid_columns), style = MaterialTheme.typography.titleSmall)
                         Text(videoGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -198,7 +200,7 @@ internal fun LocalVideoSortDialog(
                     )
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_folder_fields)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                         folderFieldOptions.forEach { (key, label) ->
                             FilterChip(
                                 selected = key in folderFields,
@@ -209,7 +211,7 @@ internal fun LocalVideoSortDialog(
                     }
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_video_fields)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                         videoFieldOptions.forEach { (key, label) ->
                             FilterChip(
                                 selected = key in videoFields,

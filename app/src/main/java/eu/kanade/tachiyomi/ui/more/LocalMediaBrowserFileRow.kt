@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,14 +39,14 @@ internal fun LocalMediaBrowserFileRow(
                 else MaterialTheme.colorScheme.surface,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         Box(
             modifier = Modifier
                 .size(width = 76.dp, height = 56.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(DS.radiusSmall)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             thumbnail(Modifier.matchParentSize())
@@ -53,7 +54,7 @@ internal fun LocalMediaBrowserFileRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             androidx.compose.material3.Text(
                 text = title,

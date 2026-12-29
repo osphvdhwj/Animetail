@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -385,7 +387,7 @@ internal fun LocalNetworkConnectionsSection() {
             text = stringResource(TLMR.strings.local_video_network_connections),
             style = MaterialTheme.typography.titleMedium,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(DS.Spacing.sm))
 
         if (selected == null) {
             if (connections.isEmpty()) {
@@ -393,7 +395,7 @@ internal fun LocalNetworkConnectionsSection() {
                     text = stringResource(TLMR.strings.local_video_network_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.padding(vertical = DS.Spacing.md),
                 )
             } else {
                 connections.forEach { connection ->
@@ -403,7 +405,7 @@ internal fun LocalNetworkConnectionsSection() {
                     ) {
                         Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(22.dp))
                         Column(
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            modifier = Modifier.weight(1f).padding(horizontal = DS.Spacing.md),
                         ) {
                             Text(connection.name, style = MaterialTheme.typography.bodyLarge)
                             Text(
@@ -427,7 +429,7 @@ internal fun LocalNetworkConnectionsSection() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(DS.Spacing.sm))
             Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(TLMR.strings.local_video_network_add))
             }
@@ -464,7 +466,7 @@ internal fun LocalNetworkConnectionsSection() {
                 }
             }
             when {
-                loading -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                loading -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(DS.Spacing.lg)) {
                     CircularProgressIndicator()
                     Text(stringResource(TLMR.strings.local_video_network_loading), style = MaterialTheme.typography.bodySmall)
                 }
@@ -478,7 +480,7 @@ internal fun LocalNetworkConnectionsSection() {
             entries.chunked(if (gridMode) 2 else 1).forEach { rowEntries ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                 ) {
                     rowEntries.forEach { entry ->
                         Row(
@@ -490,7 +492,7 @@ internal fun LocalNetworkConnectionsSection() {
                                 contentDescription = null,
                                 modifier = Modifier.size(22.dp),
                             )
-                            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                            Column(Modifier.weight(1f).padding(horizontal = DS.Spacing.sm)) {
                                 Text(entry.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                                 entry.size?.let {
                                     Text(
@@ -527,7 +529,7 @@ internal fun LocalNetworkConnectionsSection() {
             }
             OutlinedButton(
                 onClick = { selected = null; error = null },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.sm),
             ) { Text("Back to connections") }
         }
     }
@@ -593,7 +595,7 @@ private fun NetworkConnectionDialog(
             ) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(TLMR.strings.local_video_network_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(TLMR.strings.local_video_network_protocol), style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs)) {
                     NetworkProtocol.entries.forEach { item ->
                         FilterChip(
                             selected = protocol == item,

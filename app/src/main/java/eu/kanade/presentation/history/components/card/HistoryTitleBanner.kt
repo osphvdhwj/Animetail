@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.card
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +33,7 @@ fun HistoryTitleBanner(
         )
     }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        HistoryArtwork(art = art, coverBlur = 8.dp)
+        HistoryArtwork(art = art, coverBlur = DS.Spacing.sm)
         Box(Modifier.fillMaxSize().background(shade))
     }
 }

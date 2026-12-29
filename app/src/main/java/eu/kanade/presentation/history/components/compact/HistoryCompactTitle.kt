@@ -1,5 +1,6 @@
 package eu.kanade.presentation.history.components.compact
 
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column

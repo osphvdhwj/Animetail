@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.card
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -125,7 +127,7 @@ fun HistoryEpisodeRow(
                 state.progressFraction()?.let {
                     HistoryProgressBar(
                         fraction = it,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = DS.Spacing.xs),
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                 }

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.browse.manga.source.browse
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +48,7 @@ fun SourceFilterMangaDialog(
                 Row(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.background)
-                        .padding(8.dp),
+                        .padding(DS.Spacing.sm),
                 ) {
                     TextButton(onClick = onReset) {
                         Text(

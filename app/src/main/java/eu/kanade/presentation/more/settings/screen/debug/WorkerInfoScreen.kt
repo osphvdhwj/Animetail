@@ -93,7 +93,7 @@ class WorkerInfoScreen : Screen() {
             },
         ) { contentPadding ->
             LazyColumn(
-                contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
+                contentPadding = contentPadding + PaddingValues(horizontal = DS.Spacing.lg),
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
                 item { SectionTitle(title = "Enqueued") }

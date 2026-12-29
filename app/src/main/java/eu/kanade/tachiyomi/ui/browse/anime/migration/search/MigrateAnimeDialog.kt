@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.browse.anime.migration.search
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -121,7 +123,7 @@ internal fun MigrateAnimeDialog(
                         }
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(

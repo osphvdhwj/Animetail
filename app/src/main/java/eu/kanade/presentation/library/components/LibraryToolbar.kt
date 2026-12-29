@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.library.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -107,7 +109,7 @@ private fun LibraryRegularToolbar(
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
-        modifier = if (isUngrouped) Modifier.padding(horizontal = 16.dp) else Modifier,
+        modifier = if (isUngrouped) Modifier.padding(horizontal = DS.Spacing.lg) else Modifier,
         titleContent = {
             if (mediaSwitcher != null) {
                 mediaSwitcher()

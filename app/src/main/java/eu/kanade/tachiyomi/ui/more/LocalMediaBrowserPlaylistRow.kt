@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,9 +41,9 @@ internal fun LocalMediaBrowserPlaylistRow(
     menuContent: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         Surface(
             modifier = Modifier.size(48.dp).clickable(onClick = onOpen),
@@ -56,7 +58,7 @@ internal fun LocalMediaBrowserPlaylistRow(
             )
         }
         Column(
-            modifier = Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = 8.dp),
+            modifier = Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = DS.Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1)

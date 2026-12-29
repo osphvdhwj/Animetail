@@ -1,5 +1,7 @@
 package eu.kanade.presentation.library.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -40,7 +42,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.components.ItemCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
@@ -49,21 +50,21 @@ import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.EntryCover as EntryCoverModel
 
 object CommonEntryItemDefaults {
-    val GridHorizontalSpacer = 4.dp
-    val GridVerticalSpacer = 4.dp
+    val GridHorizontalSpacer = DS.Spacing.xs
+    val GridVerticalSpacer = DS.Spacing.xs
 
     @Suppress("ConstPropertyName")
     const val BrowseFavoriteCoverAlpha = 0.34f
 }
 
-private val ContinueViewingButtonSizeSmall = 28.dp
-private val ContinueViewingButtonSizeLarge = 32.dp
+private val ContinueViewingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
+private val ContinueViewingButtonSizeLarge = DS.Size.libraryContinueButtonLarge
 
-private val ContinueViewingButtonIconSizeSmall = 16.dp
-private val ContinueViewingButtonIconSizeLarge = 20.dp
+private val ContinueViewingButtonIconSizeSmall = DS.Size.iconSmall
+private val ContinueViewingButtonIconSizeLarge = DS.Size.iconMedium
 
-private val ContinueViewingButtonGridPadding = 6.dp
-private val ContinueViewingButtonListSpacing = 8.dp
+private val ContinueViewingButtonGridPadding = DS.Spacing.compact
+private val ContinueViewingButtonListSpacing = DS.Spacing.sm
 
 private const val GRID_SELECTED_COVER_ALPHA = 0.76f
 
@@ -156,7 +157,7 @@ private fun BoxScope.CoverTextOverlay(
         GridItemTitle(
             modifier = Modifier
                 .weight(1f)
-                .padding(8.dp),
+                .padding(DS.Spacing.sm),
             title = title,
             style = MaterialTheme.typography.titleSmall.copy(
                 color = Color.White,
@@ -234,7 +235,7 @@ fun EntryComfortableGridItem(
                 },
             )
             GridItemTitle(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(DS.Spacing.xs),
                 title = title,
                 style = MaterialTheme.typography.titleSmall,
                 minLines = 2,
@@ -265,7 +266,7 @@ private fun EntryGridCover(
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.xs)
                     .align(Alignment.TopStart),
                 content = badgesStart,
             )
@@ -274,7 +275,7 @@ private fun EntryGridCover(
         if (badgesEnd != null) {
             BadgeGroup(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(DS.Spacing.xs)
                     .align(Alignment.TopEnd),
                 content = badgesEnd,
             )
@@ -293,8 +294,8 @@ private fun GridItemTitle(
     Text(
         modifier = modifier,
         text = title,
-        fontSize = 12.sp,
-        lineHeight = 18.sp,
+        fontSize = DS.TypeScale.compact,
+        lineHeight = DS.TypeScale.titleSmall,
         minLines = minLines,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -321,7 +322,7 @@ private fun GridItemSelectable(
                 onLongClick = onLongClick,
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
+            .padding(DS.Spacing.xs),
     ) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
@@ -365,7 +366,7 @@ fun EntryListItem(
             .selectedBackground(isSelected)
             .height(
                 when (entries) {
-                    0 -> 76.dp
+                    0 -> DS.Size.entryListRowHeight
 
                     else -> {
                         val density = LocalDensity.current
@@ -377,7 +378,7 @@ fun EntryListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 3.dp),
+            .padding(horizontal = DS.Spacing.lg, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Book(
@@ -390,7 +391,7 @@ fun EntryListItem(
         Text(
             text = title,
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DS.Spacing.lg)
                 .weight(1f),
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,

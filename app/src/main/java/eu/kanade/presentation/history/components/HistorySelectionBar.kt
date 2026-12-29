@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -60,7 +62,7 @@ fun HistorySelectionBar(
         exit = shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
         Surface(shape = BarShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp + bottomInset)) {
+            Column(modifier = Modifier.padding(start = DS.Spacing.sm, end = DS.Spacing.sm, top = DS.Spacing.xs, bottom = 8.dp + bottomInset)) {
                 SelectionCount(selection)
                 Row(modifier = Modifier.fillMaxWidth()) {
                     SelectionActions(selection, media, actions, Modifier.weight(1f))
@@ -138,16 +140,16 @@ private fun SelectionAction(
     val color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(DS.radiusCard)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = DS.Spacing.xs, vertical = DS.Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = color)
         Text(
             text = label,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = DS.Spacing.xs),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

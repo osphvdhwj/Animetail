@@ -57,8 +57,8 @@ fun StorageScreenContent(
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = DS.Spacing.lg,
+                    end = DS.Spacing.lg,
                     top = contentPadding.calculateTopPadding() + 8.dp,
                     bottom = contentPadding.calculateBottomPadding() + 24.dp,
                 ),
@@ -148,7 +148,7 @@ fun StorageScreenContent(
 
                 item(key = "storage_list_heading") {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.xxs),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -175,7 +175,7 @@ fun StorageScreenContent(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 32.dp),
+                                    .padding(horizontal = DS.Spacing.xl, vertical = DS.Spacing.xxxl),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(

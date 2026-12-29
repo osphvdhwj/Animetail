@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.timeline
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -10,8 +12,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-private val RailX = 20.dp
-private val RailWidth = 2.dp
+private val RailX = DS.Spacing.xl
+private val RailWidth = DS.Spacing.xxs
 private val DotRadius = 5.dp
 
 /**
@@ -20,9 +22,9 @@ private val DotRadius = 5.dp
  */
 @Immutable
 data class TimelineInsets(val showRail: Boolean) {
-    val start: Dp get() = if (showRail) 40.dp else 16.dp
+    val start: Dp get() = if (showRail) 40.dp else DS.Spacing.lg
 
-    val horizontal: PaddingValues get() = PaddingValues(start = start, end = 16.dp)
+    val horizontal: PaddingValues get() = PaddingValues(start = start, end = DS.Spacing.lg)
 }
 
 /**

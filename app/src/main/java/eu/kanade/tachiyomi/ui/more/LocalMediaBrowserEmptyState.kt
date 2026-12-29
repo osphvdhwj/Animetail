@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +45,7 @@ fun LocalMediaBrowserEmptyState(
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(DS.Spacing.xl))
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (!description.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
@@ -55,7 +57,7 @@ fun LocalMediaBrowserEmptyState(
             )
         }
         if (!actionLabel.isNullOrBlank() && onAction != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(DS.Spacing.md))
             FilledTonalButton(onClick = onAction) { Text(actionLabel) }
         }
     }

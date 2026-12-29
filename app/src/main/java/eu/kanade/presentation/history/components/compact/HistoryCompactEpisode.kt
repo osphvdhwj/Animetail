@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.compact
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,9 +40,9 @@ internal fun HistoryCompactEpisode(
             .fillMaxWidth()
             .selectableRow(selection, listOf(entry.historyId)) { actions.onClickResume(entry) }
             .heightIn(min = 52.dp)
-            .padding(start = 8.dp, top = 6.dp, end = 12.dp, bottom = 6.dp),
+            .padding(start = DS.Spacing.sm, top = 6.dp, end = DS.Spacing.md, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         Box(modifier = Modifier.width(CoverWidth), contentAlignment = Alignment.Center) {
             HistoryProgressRing(state = entry.progressState(media))

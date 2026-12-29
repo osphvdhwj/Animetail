@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.card
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +34,7 @@ fun HistoryEpisodesToggle(
         onClick = onToggle,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, top = 2.dp, end = 12.dp),
+            .padding(start = DS.Spacing.md, top = DS.Spacing.xxs, end = DS.Spacing.md),
     ) {
         Text(
             if (expanded) {
@@ -41,7 +43,7 @@ fun HistoryEpisodesToggle(
                 stringResource(MR.strings.history_show_more, hiddenCount)
             },
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(DS.Spacing.xs))
         Icon(
             imageVector = Icons.Rounded.ExpandMore,
             contentDescription = null,

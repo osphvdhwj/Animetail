@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.card
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -31,14 +33,14 @@ fun HistoryEpisodeTrailing(
         state == HistoryProgressState.Finished -> Icon(
             imageVector = Icons.Rounded.Check,
             contentDescription = null,
-            modifier = modifier.size(24.dp),
+            modifier = modifier.size(DS.Size.iconLarge),
             tint = MaterialTheme.colorScheme.tertiary,
         )
 
         else -> Icon(
             imageVector = Icons.Rounded.PlayArrow,
             contentDescription = null,
-            modifier = modifier.size(24.dp),
+            modifier = modifier.size(DS.Size.iconLarge),
             tint = MaterialTheme.colorScheme.primary,
         )
     }

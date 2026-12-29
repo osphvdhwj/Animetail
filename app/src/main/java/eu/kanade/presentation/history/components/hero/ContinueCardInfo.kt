@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.hero
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +36,7 @@ fun ContinueCardInfo(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(DS.Spacing.lg),
     ) {
         Text(
             text = title,
@@ -46,7 +48,7 @@ fun ContinueCardInfo(
         )
         Text(
             text = position,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = DS.Spacing.xs),
             color = Color.White.copy(alpha = 0.8f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -59,10 +61,10 @@ fun ContinueCardInfo(
                 trackColor = Color.White.copy(alpha = 0.3f),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(DS.Spacing.md))
         Button(onClick = onResume) {
-            Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(text = resumeLabel, modifier = Modifier.padding(start = 8.dp))
+            Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(DS.Size.iconMedium))
+            Text(text = resumeLabel, modifier = Modifier.padding(start = DS.Spacing.sm))
         }
     }
 }

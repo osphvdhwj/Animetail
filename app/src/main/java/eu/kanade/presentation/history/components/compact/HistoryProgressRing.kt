@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.compact
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -28,13 +30,13 @@ internal fun HistoryProgressRing(state: HistoryProgressState, modifier: Modifier
                 color = colors.primary,
                 trackColor = colors.surfaceContainerHighest,
                 strokeWidth = 1.5.dp,
-                gapSize = 0.dp,
+                gapSize = DS.Spacing.none,
             )
         }
         Icon(
             imageVector = if (isFinished) Icons.Rounded.Check else Icons.Rounded.PlayArrow,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(DS.Size.iconSmall),
             tint = if (isFinished) colors.tertiary else colors.primary,
         )
     }

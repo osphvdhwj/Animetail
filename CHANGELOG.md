@@ -10,6 +10,10 @@
 
 ### Changed
 
+- Theme: refresh the default color scheme to a clean minimal palette (near-white / near-black surfaces with a single slate-blue accent) for both light and dark modes.
+- UI: migrate Library (Anime and Manga), History, Browse, More, and their sub-pages to shared DS spacing tokens instead of raw dp literals, keeping the top Anime/Manga pill and navigation unchanged.
+- UI: audit the mechanical DS spacing replacements and correct cases where a spacing token was used as a size or in arithmetic (icon sizes, corner radii, progress-bar thickness, scaled widths) to DS.Size, DS.radius, or raw dp values.
+- UI: finish the audit in Library (Anime) components — button sizes, icon sizes, and corner radii now use DS.Size / DS.radius / raw dp instead of DS.Spacing tokens; Library (Anime) empty-state bottom clearance uses DS.navIslandBottomClearance.
 - Downloads: merge the Downloads queue and Downloads Library into one Downloads page with a Queue/Library switch. The existing Anime/Manga pill stays.
 - Categories: update the category cards and add button to the new preview shapes while keeping the existing Anime/Manga pill, header actions, and bulk selection.
 
@@ -121,6 +125,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+### Changed
+- Split `RustCoreEngine` into domain-focused engines (`RustLibraryEngine`, `RustTrackerEngine`, `RustPlayerEngine`, `RustSyncEngine`, `RustMediaEngine`); `RustCoreEngine` remains a delegating facade so existing callers are unchanged. Native JNI declarations stay in `RustCoreEngine` as the single native boundary. `*Kotlin` parity helpers are now internal to their engine. Added `RustLibraryEngineTest` to establish the public-interface test pattern.
 
 ### Improved
 

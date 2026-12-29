@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.horizontalScroll
@@ -23,7 +25,7 @@ internal fun LocalMediaBrowserBreadcrumbs(
     val lastIndex = breadcrumbs.lastIndex
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
     ) {
         LocalMediaBrowserBreadcrumbPolicy.visibleIndices(breadcrumbs.size).forEach { index ->
             if (index == null) {

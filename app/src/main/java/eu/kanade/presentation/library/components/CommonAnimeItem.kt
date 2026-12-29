@@ -39,7 +39,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.entries.anime.components.AnimeCover
 import tachiyomi.i18n.MR
@@ -57,10 +56,10 @@ object CommonAnimeItemDefaults {
 }
 
 private val ContinueWatchingButtonSizeSmall = DS.Size.libraryContinueButtonSmall
-private val ContinueWatchingButtonSizeLarge = DS.Spacing.xxxl
+private val ContinueWatchingButtonSizeLarge = DS.Size.libraryContinueButtonLarge
 
-private val ContinueWatchingButtonIconSizeSmall = DS.Spacing.lg
-private val ContinueWatchingButtonIconSizeLarge = DS.Spacing.xl
+private val ContinueWatchingButtonIconSizeSmall = DS.Size.iconSmall
+private val ContinueWatchingButtonIconSizeLarge = DS.Size.iconMedium
 
 private val ContinueWatchingButtonGridPadding = DS.Spacing.compact
 private val ContinueWatchingButtonListSpacing = DS.Spacing.sm
@@ -136,7 +135,7 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = DS.Spacing.sm, bottomEnd = DS.Spacing.sm))
+            .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,

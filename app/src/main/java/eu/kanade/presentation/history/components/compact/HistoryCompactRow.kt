@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.compact
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
@@ -52,8 +53,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 
 internal val CoverWidth = 50.dp
-internal val CompactTextSpacing = 4.dp
-private val CoverShape = RoundedCornerShape(8.dp)
+internal val CompactTextSpacing = DS.Spacing.xs
+private val CoverShape = DS.radiusSmall
 
 /** Cover, title and where the latest episode was left. The cover opens the title and the rest resumes. */
 @Composable
@@ -73,9 +74,9 @@ internal fun HistoryCompactRow(
         modifier = Modifier
             .fillMaxWidth()
             .selectableRow(selection, row.entryIds) { actions.onClickResume(entry) }
-            .padding(start = 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            .padding(start = DS.Spacing.sm, top = DS.Spacing.sm, end = DS.Spacing.md, bottom = DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         CompactCover(
             entry = entry,
@@ -90,7 +91,7 @@ internal fun HistoryCompactRow(
             ),
         )
         Column(
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            modifier = Modifier.weight(1f).padding(start = DS.Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(CompactTextSpacing),
         ) {
             Text(
@@ -102,7 +103,7 @@ internal fun HistoryCompactRow(
             )
             // A movie without a number is named after its title, which is already above
             val itemTitle = media.itemTitle(entry).takeIf { it != entry.title }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 itemTitle?.let {
                     Text(
                         text = it,
@@ -173,7 +174,7 @@ private fun OlderEpisodesButton(count: Int, expanded: Boolean, onClick: () -> Un
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
-            .padding(start = 10.dp, top = 2.dp, end = 6.dp, bottom = 2.dp),
+            .padding(start = 10.dp, top = DS.Spacing.xxs, end = 6.dp, bottom = DS.Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -184,7 +185,7 @@ private fun OlderEpisodesButton(count: Int, expanded: Boolean, onClick: () -> Un
         Icon(
             imageVector = Icons.Rounded.ExpandMore,
             contentDescription = null,
-            modifier = Modifier.size(16.dp).rotate(chevronRotation),
+            modifier = Modifier.size(DS.Size.iconSmall).rotate(chevronRotation),
             tint = MaterialTheme.colorScheme.primary,
         )
     }

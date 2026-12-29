@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.timeline
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +29,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 
 // Centered on the first line of the title: 12 dp top padding plus half of titleMedium's 24 sp line.
-private val DotCenterY = 24.dp
+private val DotCenterY = DS.Spacing.xxl
 private val CompactDotCenterY = 18.dp
 
 // Phones in landscape: the sticky header gives up its second line to leave room for the cards.
@@ -59,13 +61,13 @@ fun HistoryDayHeader(
             )
             .padding(
                 start = insets.start,
-                end = 16.dp,
-                top = if (isCompact) 6.dp else 12.dp,
+                end = DS.Spacing.lg,
+                top = if (isCompact) 6.dp else DS.Spacing.md,
                 bottom = if (isCompact) 6.dp else 10.dp,
             )
             .semantics(mergeDescendants = true) { heading() },
         verticalAlignment = if (isCompact) Alignment.CenterVertically else Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
     ) {
         if (isCompact) {
             Text(

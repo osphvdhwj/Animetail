@@ -1024,7 +1024,7 @@ object LocalVideoScreen : Screen() {
                             items(blacklistedVideoUris.sorted(), key = { it }) { uri ->
                                 val displayTitle = videos.orEmpty().firstOrNull { it.uri.toString() == uri }?.title ?: uri
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = DS.Spacing.xs),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
@@ -1128,7 +1128,7 @@ object LocalVideoScreen : Screen() {
                             item { Text("No recorded operations yet.") }
                         }
                         items(operations, key = { it.id }) { operation ->
-                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = DS.Spacing.sm)) {
                                 Text(
                                     LocalFileOperationPolicy.title(operation.type) + " • " +
                                         operation.state.replace('_', ' '),
@@ -1145,12 +1145,12 @@ object LocalVideoScreen : Screen() {
                                     )
                                     if (liveProgress.totalBytes == null) {
                                         LinearProgressIndicator(
-                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                            modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.xs),
                                         )
                                     } else {
                                         LinearProgressIndicator(
                                             progress = { liveProgress.fraction },
-                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                            modifier = Modifier.fillMaxWidth().padding(top = DS.Spacing.xs),
                                         )
                                     }
                                 }
@@ -1182,7 +1182,7 @@ object LocalVideoScreen : Screen() {
                                 val retryableOperation = LocalFileOperationPolicy.canRetry(operation.state)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                                 ) {
                                     if (activeOperation) {
                                         TextButton(onClick = {
@@ -1688,7 +1688,7 @@ object LocalVideoScreen : Screen() {
                 onDismissRequest = { playLinkDialogVisible = false },
                 title = { Text("Play Link") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                         OutlinedTextField(
                             value = playLinkInput,
                             onValueChange = { playLinkInput = it },
@@ -1883,12 +1883,12 @@ object LocalVideoScreen : Screen() {
                         LocalVideoPage.FOLDERS, LocalVideoPage.RECENT, LocalVideoPage.PLAYLISTS -> {
                             Column(
                                 horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                             ) {
                                 AnimatedVisibility(visible = fabMenuExpanded) {
                                     Column(
                                         horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                                     ) {
                                         SmallExtendedFloatingActionButton(
                                             text = { Text("Open File") },
@@ -2409,7 +2409,7 @@ object LocalVideoScreen : Screen() {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.xxl))
                         Text(
                             text = stringResource(TLMR.strings.local_video_permission_required),
                             style = MaterialTheme.typography.titleLarge,
@@ -2417,7 +2417,7 @@ object LocalVideoScreen : Screen() {
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.xxl))
                         Button(onClick = { requestPermissions(false) }) {
                             Text(stringResource(TLMR.strings.local_video_grant_permission))
                         }
@@ -2453,7 +2453,7 @@ object LocalVideoScreen : Screen() {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.xxl))
                         Text(
                             text = stringResource(TLMR.strings.local_video_empty),
                             style = MaterialTheme.typography.titleLarge,
@@ -2461,7 +2461,7 @@ object LocalVideoScreen : Screen() {
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(DS.Spacing.xxl))
                         Button(onClick = { filePicker.launch(arrayOf("video/*", "audio/*", "application/octet-stream")) }) {
                             Text(stringResource(TLMR.strings.local_video_pick_file))
                         }
@@ -3276,9 +3276,9 @@ object LocalVideoScreen : Screen() {
                     },
                     onLongClick = onSelect,
                 )
-                .padding(12.dp),
+                .padding(DS.Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
         ) {
             Box(
                 modifier = Modifier.width(128.dp).aspectRatio(16f / 9f)
@@ -3300,7 +3300,7 @@ object LocalVideoScreen : Screen() {
                         modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 6.dp, vertical = DS.Spacing.xxs),
                     )
                 }
                 if (resumeProgress != null) {
@@ -3338,17 +3338,17 @@ object LocalVideoScreen : Screen() {
                 val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata, maxItems = 4)
                 if (visibleMetadata.isNotEmpty()) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         visibleMetadata.forEach { label ->
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                modifier = Modifier.clip(DS.radiusSmall)
                                     .background(DS.Surface.raised())
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                             )
                         }
                     }
@@ -3419,7 +3419,7 @@ object LocalVideoScreen : Screen() {
                         modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 6.dp, vertical = DS.Spacing.xxs),
                     )
                 }
                 if (resumeProgress != null) {
@@ -3463,17 +3463,17 @@ object LocalVideoScreen : Screen() {
                 val visibleMetadata = LocalMediaBrowserCardMetadataPolicy.normalize(metadata, maxItems = 4)
                 if (visibleMetadata.isNotEmpty()) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
                     ) {
                         visibleMetadata.forEach { label ->
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                modifier = Modifier.clip(DS.radiusSmall)
                                     .background(DS.Surface.raised())
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
                             )
                         }
                     }

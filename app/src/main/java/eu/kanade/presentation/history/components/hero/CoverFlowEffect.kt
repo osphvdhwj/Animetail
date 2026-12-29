@@ -1,7 +1,8 @@
 package eu.kanade.presentation.history.components.hero
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -10,8 +11,8 @@ import kotlin.math.absoluteValue
 
 private const val SIDE_SCALE = 0.88f
 private const val SIDE_ALPHA = 0.6f
-private val CenteredElevation = 12.dp
-private val CardShape = RoundedCornerShape(24.dp)
+private val CenteredElevation = DS.Spacing.md
+private val CardShape = DS.radiusBento
 
 /** Shrinks, fades and drops the shadow of a page as it leaves the center, following the drag. */
 fun Modifier.coverFlowEffect(pagerState: PagerState, page: Int): Modifier = graphicsLayer {

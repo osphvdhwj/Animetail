@@ -1,5 +1,6 @@
 package eu.kanade.presentation.history.components
 
+
 import android.os.Build
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable

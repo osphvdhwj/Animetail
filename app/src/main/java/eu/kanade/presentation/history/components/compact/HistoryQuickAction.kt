@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history.components.compact
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -30,7 +32,7 @@ private fun HistoryQuickAction(icon: ImageVector, label: String, onClick: () -> 
         Icon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(DS.Size.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse.components
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,7 +33,7 @@ fun BrowseSourcesControls(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Row(modifier = modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm)) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.browse
 
+import eu.kanade.presentation.design.DS
+
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
@@ -210,7 +212,7 @@ data object BrowseTab : Tab {
             titleSurface = false,
             titleContent = {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LibraryMediaSwitcher(

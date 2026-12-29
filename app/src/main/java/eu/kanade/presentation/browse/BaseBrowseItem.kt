@@ -1,5 +1,7 @@
 ﻿package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.design.DS
+
 import eu.kanade.presentation.design.bouncyCombinedClickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +32,7 @@ fun BaseBrowseItem(
                     onClick = onClickItem,
                     onLongClick = onLongClickItem,
                 )
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = DS.Spacing.lg, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon()

@@ -1,5 +1,7 @@
 ﻿package eu.kanade.tachiyomi.ui.browse.anime.source.browse
 
+import eu.kanade.presentation.design.DS
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,8 +84,8 @@ fun AutoCompleteItem(
             },
         )
         FlowRow(
-            modifier = Modifier.padding(end = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(end = DS.Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             state.forEach {
                 InputChip(

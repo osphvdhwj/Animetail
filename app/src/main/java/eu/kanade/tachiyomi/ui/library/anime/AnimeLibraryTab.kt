@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.library.anime
 import uy.kohesive.injekt.api.get
 import eu.kanade.core.preference.asState
+import eu.kanade.presentation.design.DS
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
@@ -307,7 +308,7 @@ data object AnimeLibraryTab : Tab {
                 state.isLoading -> LoadingScreen(
                     Modifier
                         .padding(contentPadding)
-                        .padding(bottom = 96.dp),
+                        .padding(bottom = DS.navIslandBottomClearance),
                 )
 
                 state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
@@ -316,7 +317,7 @@ data object AnimeLibraryTab : Tab {
                         stringRes = MR.strings.information_empty_library,
                         modifier = Modifier
                             .padding(contentPadding)
-                            .padding(bottom = 96.dp),
+                            .padding(bottom = DS.navIslandBottomClearance),
                         actions = persistentListOf(
                             EmptyScreenAction(
                                 stringRes = MR.strings.getting_started_guide,

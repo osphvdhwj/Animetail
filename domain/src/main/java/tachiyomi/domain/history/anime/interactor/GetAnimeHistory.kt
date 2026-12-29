@@ -3,6 +3,7 @@ package tachiyomi.domain.history.anime.interactor
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.anime.model.AnimeHistory
+import tachiyomi.domain.history.anime.model.AnimeHistoryEntry
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 
@@ -15,13 +16,11 @@ class GetAnimeHistory(
         return repository.getHistoryByAnimeId(animeId)
     }
 
-    fun subscribePaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<AnimeHistoryWithRelations>> =
-        repository.getAnimeHistoryPaged(query, sortMode, limit, offset)
-
-    suspend fun awaitPage(query: String, sortMode: Long, limit: Long, offset: Long): List<AnimeHistoryWithRelations> =
-        repository.getAnimeHistoryPage(query, sortMode, limit, offset)
-
     fun subscribe(query: String): Flow<List<AnimeHistoryWithRelations>> {
         return repository.getAnimeHistory(query)
+    }
+
+    fun subscribeEntries(query: String): Flow<List<AnimeHistoryEntry>> {
+        return repository.getAnimeHistoryEntries(query)
     }
 }

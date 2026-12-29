@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
@@ -178,7 +179,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Your library", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             if (entries.isEmpty()) "Start with a title or import a connected account."
@@ -187,7 +188,9 @@ internal fun TrackerOverviewScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = onOpenLibrary) { Text("Open library") }
+                    TextButton(onClick = onOpenLibrary) {
+                        Text("Open library", maxLines = 1, softWrap = false)
+                    }
                 }
                 if (entries.isEmpty()) {
                     Text(
@@ -212,7 +215,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Services", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             "$connected connected · ${capabilities.size} available",
@@ -262,7 +265,7 @@ internal fun TrackerOverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.xxs)) {
                         Text("Sync center", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             when {
@@ -1115,13 +1118,13 @@ internal fun TrackerSyncScreen(
                                 onClick = { onKeepLocalConflict(conflict.id) },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Keep local edit")
+                                Text("Keep local edit", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                             Button(
                                 onClick = { onAcceptRemoteConflict(conflict.id) },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Use service values")
+                                Text("Use service values", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

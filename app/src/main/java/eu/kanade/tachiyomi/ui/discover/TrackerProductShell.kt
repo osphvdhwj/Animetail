@@ -54,7 +54,7 @@ internal fun TrackerProductShell(screenModel: TrackingScreenModel, navigator: Na
     }
 
     val provider = capabilities.firstOrNull { it.trackerId == providerId }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TrackerProductHeader(
             providerName = provider?.name,
             page = page,

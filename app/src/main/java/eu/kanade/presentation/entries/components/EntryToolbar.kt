@@ -86,6 +86,7 @@ fun EntryToolbar(
         backgroundColor = MaterialTheme.colorScheme
             .surfaceColorAtElevation(DS.elevationNavigation)
             .copy(alpha = if (isActionMode) 1f else backgroundAlphaProvider()),
+        titleSurface = isActionMode || titleAlphaProvider() > 0.01f,
         navigateUp = {
             if (isActionMode) {
                 onCancelActionMode()

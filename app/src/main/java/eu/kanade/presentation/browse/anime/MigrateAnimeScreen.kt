@@ -2,7 +2,10 @@
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
@@ -17,6 +20,7 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.AppBarActions
@@ -113,8 +117,17 @@ private fun MigrateAnimeContent(
     onLongClickItem: (Anime) -> Unit,
 ) {
     val selectionMode = state.selectedAnimeIds.isNotEmpty()
+    val layoutDirection = LocalLayoutDirection.current
     FastScrollLazyColumn(
-        contentPadding = contentPadding,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection),
+            bottom = DS.Spacing.sm,
+        ),
     ) {
         items(state.titles) { anime ->
             MigrateAnimeItem(

@@ -68,7 +68,7 @@ fun AnimeHistoryItem(
         unitBadge = if (history.episodeNumber > -1) "Ep ${formatEpisodeNumber(history.episodeNumber)}" else null,
         episodeOrChapterName = episodeName,
         timestampText = seenAt,
-        activityCountText = "${history.watchedCount} episodes watched",
+        activityCountText = if (history.watchedCount == 1) "1 episode watched" else "${history.watchedCount} episodes watched",
         coverBadgeText = coverBadgeText,
         coverBadgeCompleted = isSeen,
         progressFraction = progressFraction,

@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,9 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -31,11 +33,16 @@ fun BrowseSourcesControls(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.weight(1f),
+            shape = DS.radiusPill,
             singleLine = true,
             placeholder = { Text(stringResource(MR.strings.browse_source_search)) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },

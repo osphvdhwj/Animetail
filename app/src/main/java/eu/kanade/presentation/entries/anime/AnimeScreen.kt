@@ -559,6 +559,7 @@ private fun AnimeScreenSmallImpl(
             },
         ) { contentPadding ->
             val topPadding = contentPadding.calculateTopPadding()
+            val bottomClearance = contentPadding.calculateBottomPadding()
 
             PullRefresh(
                 refreshing = state.isRefreshingData,
@@ -568,13 +569,15 @@ private fun AnimeScreenSmallImpl(
             ) {
                 val layoutDirection = LocalLayoutDirection.current
                 FastScrollLazyVerticalGrid(
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(bottom = bottomClearance),
                     state = itemListState,
                     columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
                     contentPadding = PaddingValues(
                         start = GRID_PADDING + contentPadding.calculateStartPadding(layoutDirection),
                         end = GRID_PADDING + contentPadding.calculateEndPadding(layoutDirection),
-                        bottom = contentPadding.calculateBottomPadding(),
+                        bottom = DS.Spacing.sm,
                     ),
                 ) {
                     item(
@@ -1099,14 +1102,16 @@ fun AnimeScreenLargeImpl(
                     },
                     endContent = {
                         FastScrollLazyVerticalGrid(
-                            modifier = Modifier.fillMaxHeight(),
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(bottom = contentPadding.calculateBottomPadding()),
                             state = itemListState,
                             columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
                             contentPadding = PaddingValues(
                                 start = GRID_PADDING,
                                 end = GRID_PADDING,
                                 top = contentPadding.calculateTopPadding(),
-                                bottom = contentPadding.calculateBottomPadding(),
+                                bottom = DS.Spacing.sm,
                             ),
                         ) {
                             // KMK -->

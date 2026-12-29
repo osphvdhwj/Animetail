@@ -1,7 +1,6 @@
 ﻿package eu.kanade.presentation.entries.anime.components
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -63,18 +62,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -110,8 +106,6 @@ import uy.kohesive.injekt.api.get
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
-
-private val whitespaceLineRegex = Regex("[\\r\\n]{2,}", setOf(RegexOption.MULTILINE))
 
 @Composable
 fun AnimeInfoBox(
@@ -301,14 +295,8 @@ fun ExpandableAnimeDescription(
             description.takeIf { !it.isNullOrBlank() } ?: stringResource(
                 MR.strings.description_placeholder,
             )
-        val trimmedDescription = remember(desc) {
-            desc
-                .replace(whitespaceLineRegex, "\n")
-                .trimEnd()
-        }
         AnimeSummary(
-            expandedDescription = desc,
-            shrunkDescription = trimmedDescription,
+            description = desc,
             expanded = expanded,
             notes = notes,
             onEditNotesClicked = onEditNotes,
@@ -676,8 +664,7 @@ private fun ColumnScope.AnimeContentInfo(
 
 @Composable
 private fun AnimeSummary(
-    expandedDescription: String,
-    shrunkDescription: String,
+    description: String,
     notes: String,
     expanded: Boolean,
     onEditNotesClicked: () -> Unit,
@@ -687,110 +674,45 @@ private fun AnimeSummary(
     relatedDisplayMode: LibraryDisplayMode,
     modifier: Modifier = Modifier,
 ) {
-    val animProgress by animateFloatAsState(if (expanded) 1f else 0f)
-    Layout(
-        modifier = modifier.clipToBounds(),
-        contents = listOf(
-            {
-                Text(
-                    // Shows at least 3 lines if no notes
-                    // when there are notes show 6
-                    text = if (notes.isBlank()) "\n\n" else "\n\n\n\n\n",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            {
-                Column {
-                    AnimeNotesSection(
-                        content = notes,
-                        expanded = true,
-                        onEditNotes = onEditNotesClicked,
-                    )
-                    Text(
-                        text = expandedDescription,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            },
-            {
-                Column {
-                    AnimeNotesSection(
-                        content = notes,
-                        expanded = expanded,
-                        onEditNotes = onEditNotesClicked,
-                    )
-                    SelectionContainer {
-                        Text(
-                            text = if (expanded) expandedDescription else shrunkDescription,
-                            maxLines = Int.MAX_VALUE,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.secondaryItemAlpha(),
-                        )
-                    }
-                }
-            },
-            {
-                Column {
-                    if (relations.isNotEmpty()) {
-                        RelatedAnimeRows(
-                            relations = relations,
-                            onRelatedClick = onRelatedClick,
-                            onRelatedLongClick = onRelatedLongClick,
-                            displayMode = relatedDisplayMode,
-                        )
-                    }
-                }
-            },
-            {
-                val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
-                Box(
-                    modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_caret_down)
-                    Icon(
-                        painter = rememberAnimatedVectorPainter(image, !expanded),
-                        contentDescription = stringResource(
-                            if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand,
-                        ),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.background(Brush.radialGradient(colors = colors.asReversed())),
-                    )
-                }
-            },
-        ),
-    ) { (shrunk, expanded, actual, related, scrim), constraints ->
-        val shrunkHeight = shrunk.single()
-            .measure(constraints)
-            .height
-        val expandedHeight = expanded.single()
-            .measure(constraints)
-            .height
-        val heightDelta = expandedHeight - shrunkHeight
-        val scrimHeight = 24.dp.roundToPx()
-
-        val actualPlaceable = actual.single()
-            .measure(constraints)
-        val relatedPlaceable = related.single()
-            .measure(constraints)
-        val scrimPlaceable = scrim.single()
-            .measure(Constraints.fixed(width = constraints.maxWidth, height = scrimHeight))
-
-        val descriptionHeight = shrunkHeight + ((heightDelta + scrimHeight) * animProgress).roundToInt()
-        val relatedHeight = (relatedPlaceable.height * animProgress).roundToInt()
-        val bottomPadding = if (relatedPlaceable.height > 0) {
-            (16.dp.roundToPx() * animProgress).roundToInt()
-        } else {
-            0
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+    ) {
+        AnimeNotesSection(
+            content = notes,
+            expanded = expanded,
+            onEditNotes = onEditNotesClicked,
+        )
+        SelectionContainer {
+            Text(
+                text = description,
+                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.secondaryItemAlpha(),
+            )
         }
-
-        layout(constraints.maxWidth, descriptionHeight + relatedHeight + bottomPadding) {
-            actualPlaceable.place(0, 0)
-            relatedPlaceable.place(0, descriptionHeight)
-
-            val scrimY = descriptionHeight + relatedHeight + bottomPadding - scrimHeight
-            scrimPlaceable.place(0, scrimY)
+        if (relations.isNotEmpty()) {
+            RelatedAnimeRows(
+                relations = relations,
+                onRelatedClick = onRelatedClick,
+                onRelatedLongClick = onRelatedLongClick,
+                displayMode = relatedDisplayMode,
+            )
+        }
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_caret_down)
+            Icon(
+                painter = rememberAnimatedVectorPainter(image, !expanded),
+                contentDescription = stringResource(
+                    if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand,
+                ),
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+            )
         }
     }
 }

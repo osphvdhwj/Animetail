@@ -258,7 +258,11 @@ private fun MangaHistoryScreenContent(
 
     val historyListState = rememberLazyListState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = contentPadding.calculateTopPadding()),
+    ) {
         if (selectionMode) {
             tachiyomi.presentation.core.components.material.Surface(
                 color = MaterialTheme.colorScheme.surface,
@@ -352,7 +356,10 @@ private fun MangaHistoryScreenContent(
         FastScrollLazyColumn(
             modifier = Modifier.weight(1f),
             state = historyListState,
-            contentPadding = contentPadding,
+            contentPadding = PaddingValues(
+                top = DS.Spacing.xs,
+                bottom = contentPadding.calculateBottomPadding() + DS.Spacing.md,
+            ),
         ) {
         if (shouldShowHistoryContinueRow(selectionMode, continueWatchingItems)) {
             item(key = "history_continue_watching", contentType = "continue_watching") {

@@ -360,6 +360,7 @@ private fun AniListLibraryWorkspace(
             Text("No AniList entries", Modifier.padding(vertical = DS.Spacing.xxl))
         } else {
             LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 contentPadding = PaddingValues(bottom = DS.Spacing.xl + LocalNavigationBarOverlayClearance.current),
             ) {
@@ -674,8 +675,8 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     InWindowAlertDialog(onDismissRequest=dismiss,title={Text(entry.title,maxLines=2,overflow=TextOverflow.Ellipsis)},text={
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) { AsyncImage(entry.coverUrl,null,Modifier.size(48.dp,66.dp)); Spacer(Modifier.width(DS.Spacing.sm)); Column { Text(if(anime) "AniList · Anime" else "AniList · Manga",style=MaterialTheme.typography.labelMedium); Box { TextButton(onClick={menu=true}) { Text(status) }; DropdownMenu(menu,{menu=false}) { listOf("CURRENT","REPEATING","COMPLETED","PAUSED","DROPPED","PLANNING").forEach { DropdownMenuItem(text={Text(it)},onClick={status=it;menu=false}) } } } } }
-            Row(verticalAlignment=Alignment.CenterVertically) { Text("Progress",Modifier.weight(1f)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)-1).coerceAtLeast(0).toString()}) { Text("−") }; OutlinedTextField(progress,{progress=it.filter(Char::isDigit)},Modifier.width(76.dp),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)+1).toString()}) { Text("+") } }
-            Row(verticalAlignment=Alignment.CenterVertically) { Text("Score",Modifier.weight(1f)); TextButton(onClick={score=(score-scoreStep(scoreFormat)).coerceAtLeast(0f)}) { Text("−") }; Text(scoreLabel(score,scoreFormat),Modifier.width(52.dp)); TextButton(onClick={score=(score+scoreStep(scoreFormat)).coerceAtMost(scoreMax(scoreFormat))}) { Text("+") } }
+            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(2.dp)) { Text("Progress",Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis); TextButton(onClick={progress=((progress.toIntOrNull()?:0)-1).coerceAtLeast(0).toString()}) { Text("−",maxLines=1,softWrap=false) }; OutlinedTextField(progress,{progress=it.filter(Char::isDigit)},Modifier.width(68.dp),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number)); TextButton(onClick={progress=((progress.toIntOrNull()?:0)+1).toString()}) { Text("+",maxLines=1,softWrap=false) } }
+            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(2.dp)) { Text("Score",Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis); TextButton(onClick={score=(score-scoreStep(scoreFormat)).coerceAtLeast(0f)}) { Text("−",maxLines=1,softWrap=false) }; Text(scoreLabel(score,scoreFormat),Modifier.width(48.dp),maxLines=1,softWrap=false); TextButton(onClick={score=(score+scoreStep(scoreFormat)).coerceAtMost(scoreMax(scoreFormat))}) { Text("+",maxLines=1,softWrap=false) } }
             OutlinedTextField(start,{start=it},label={Text("Start date YYYY-MM-DD")},singleLine=true)
             OutlinedTextField(end,{end=it},label={Text("Finish date YYYY-MM-DD")},singleLine=true)
             Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(private,{private=it}); Text("Set private") }
@@ -687,6 +688,27 @@ private fun AniListEditDialog(entry: LocalTrackerEntry, scoreFormat: String, dis
     if(confirmDelete) InWindowAlertDialog(onDismissRequest={confirmDelete=false},title={Text("Remove from AniList?")},confirmButton={TextButton(onClick=delete){Text("Remove")}},dismissButton={TextButton(onClick={confirmDelete=false}){Text("Cancel")}})
 }
 private fun isAniListCurrent(status: String): Boolean = status.equals("CURRENT", true) || status.equals("WATCHING", true) || status.equals("READING", true)
+
+@Composable
+private fun AniListSummaryStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun AniListStats(entries: List<Pair<LocalTrackerEntry, ProviderTrackingState>>, scoreFormat: String) {
@@ -715,13 +737,20 @@ private fun AniListStats(entries: List<Pair<LocalTrackerEntry, ProviderTrackingS
     val maxBucket = histogram.maxOrNull()?.coerceAtLeast(1) ?: 1
     Column(Modifier.fillMaxWidth().padding(bottom=10.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text("Statistics", style=MaterialTheme.typography.titleSmall, fontWeight=FontWeight.SemiBold)
-        Text("Mean score " + meanLabel + "    Entries " + entries.size + "    Episodes watched " + anime.sumOf { it.second.progress.toInt() } + "    Chapters read " + manga.sumOf { it.second.progress.toInt() }, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(DS.Spacing.sm)) {
+            AniListSummaryStat("Mean score", meanLabel, Modifier.weight(1f))
+            AniListSummaryStat("Entries", entries.size.toString(), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(DS.Spacing.sm)) {
+            AniListSummaryStat("Episodes watched", anime.sumOf { it.second.progress.toInt() }.toString(), Modifier.weight(1f))
+            AniListSummaryStat("Chapters read", manga.sumOf { it.second.progress.toInt() }.toString(), Modifier.weight(1f))
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             statusCounts.chunked(3).forEach { group -> Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                group.forEach { (label, count) -> Text("$label  $count", style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, maxLines=1) }
+                group.forEach { (label, count) -> Text("$label  $count", style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, maxLines=1, overflow=TextOverflow.Ellipsis) }
             } }
         }
-        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement=Arrangement.spacedBy(3.dp), verticalAlignment=Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().heightIn(min=52.dp), horizontalArrangement=Arrangement.spacedBy(3.dp), verticalAlignment=Alignment.Bottom) {
             histogram.forEachIndexed { index, count -> Column(Modifier.weight(1f), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Bottom) {
                 Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment=Alignment.BottomCenter) { Box(Modifier.fillMaxWidth(0.62f).fillMaxHeight(count.toFloat() / maxBucket).background(MaterialTheme.colorScheme.primary.copy(alpha=0.72f))) }
                 Text((index + 1).toString(), style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant)

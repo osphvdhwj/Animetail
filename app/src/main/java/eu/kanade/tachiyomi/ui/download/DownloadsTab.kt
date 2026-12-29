@@ -83,6 +83,7 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.util.Tab
@@ -467,7 +468,9 @@ data object DownloadsTab : Tab {
                     )
                 } else {
                     HorizontalPager(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = contentPadding.calculateBottomPadding()),
                         state = state,
                         verticalAlignment = Alignment.Top,
                         pageNestedScrollConnection = nestedScrollConnection,
@@ -476,14 +479,14 @@ data object DownloadsTab : Tab {
                             0 -> animeDownloadTab(
                                 nestedScrollConnection,
                             ).content(
-                                PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                                PaddingValues(bottom = DS.Spacing.sm),
                                 snackbarHostState,
                             )
 
                             1 -> mangaDownloadTab(
                                 nestedScrollConnection,
                             ).content(
-                                PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                                PaddingValues(bottom = DS.Spacing.sm),
                                 snackbarHostState,
                             )
                         }

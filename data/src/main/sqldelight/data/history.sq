@@ -73,26 +73,3 @@ WHERE chapter_id = :chapterId;
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
-
-getHistoryByMangaIds:
-SELECT
-C.manga_id,
-H._id,
-H.chapter_id,
-H.last_read,
-H.time_read
-FROM history H
-JOIN chapters C
-ON H.chapter_id = C._id
-WHERE C.manga_id IN :mangaIds
-ORDER BY C.manga_id, H._id;
-
-getReadCountsSince:
-SELECT chapters.manga_id, COUNT(*) AS read_count
-FROM history
-JOIN chapters
-ON chapters._id = history.chapter_id
-WHERE history.last_read >= :since
-AND chapters.read = 1
-GROUP BY chapters.manga_id
-ORDER BY read_count DESC;

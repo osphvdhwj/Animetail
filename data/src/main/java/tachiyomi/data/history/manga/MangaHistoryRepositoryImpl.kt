@@ -7,17 +7,16 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.history.manga.model.MangaHistory
-import tachiyomi.domain.history.manga.model.MangaHistoryEntry
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
-import java.util.Date
 
 @Inject
 @SingleIn(AppScope::class)
@@ -28,19 +27,94 @@ class MangaHistoryRepositoryImpl(
 
     override fun getMangaHistory(query: String): Flow<List<MangaHistoryWithRelations>> {
         return database.historyViewQueries
-            .history(query, MangaHistoryMapper::mapMangaHistoryWithRelations)
+            .history(
+                query,
+                {
+                    historyId,
+                    mangaId,
+                    chapterId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    chapterNumber,
+                    chapterName,
+                    isRead,
+                    lastPageRead,
+                    readAt,
+                    readDuration,
+                    readCount,
+                ->
+                    MangaHistoryMapper.mapMangaHistoryWithRelations(
+                        historyId!!,
+                        mangaId!!,
+                        chapterId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        chapterNumber!!,
+                        chapterName!!,
+                        isRead!!,
+                        lastPageRead!!,
+                        readAt,
+                        readDuration!!,
+                        readCount!!,
+                    )
+            })
             .subscribeToList()
     }
 
-    override fun getMangaHistoryEntries(query: String): Flow<List<MangaHistoryEntry>> {
-        return database.historyViewQueries
-            .getHistoryEntries(query, MangaHistoryMapper::mapMangaHistoryEntry)
-            .subscribeToList()
-    }
+    override fun getMangaHistoryPaged(query: String, sortMode: Long, limit: Long, offset: Long): Flow<List<MangaHistoryWithRelations>> =
+        database.historyViewQueries.historyPaged(query, sortMode, limit, offset, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!, coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!, readAt, readDuration!!, readCount!!)
+            }).subscribeToList()
+
+    override suspend fun getMangaHistoryPage(query: String, sortMode: Long, limit: Long, offset: Long): List<MangaHistoryWithRelations> =
+        database.historyViewQueries.historyPaged(query, sortMode, limit, offset, { historyId, mangaId, chapterId, title, thumbnailUrl, sourceId, isFavorite, coverLastModified, chapterNumber, chapterName, isRead, lastPageRead, readAt, readDuration, readCount ->
+                MangaHistoryMapper.mapMangaHistoryWithRelations(historyId!!, mangaId!!, chapterId!!, title!!, thumbnailUrl, sourceId!!, isFavorite!!, coverLastModified!!, chapterNumber!!, chapterName!!, isRead!!, lastPageRead!!, readAt, readDuration!!, readCount!!)
+            }).awaitAsList()
 
     override suspend fun getLastMangaHistory(): MangaHistoryWithRelations? {
         return database.historyViewQueries
-            .getLatestHistory(MangaHistoryMapper::mapMangaHistoryWithRelations)
+            .getLatestHistory(
+                {
+                    historyId,
+                    mangaId,
+                    chapterId,
+                    title,
+                    thumbnailUrl,
+                    sourceId,
+                    isFavorite,
+                    coverLastModified,
+                    chapterNumber,
+                    chapterName,
+                    isRead,
+                    lastPageRead,
+                    readAt,
+                    readDuration,
+                    readCount,
+                ->
+                    MangaHistoryMapper.mapMangaHistoryWithRelations(
+                        historyId!!,
+                        mangaId!!,
+                        chapterId!!,
+                        title!!,
+                        thumbnailUrl,
+                        sourceId!!,
+                        isFavorite!!,
+                        coverLastModified!!,
+                        chapterNumber!!,
+                        chapterName!!,
+                        isRead!!,
+                        lastPageRead!!,
+                        readAt,
+                        readDuration!!,
+                        readCount!!,
+                    )
+            })
             .awaitAsOneOrNull()
     }
 
@@ -56,27 +130,17 @@ class MangaHistoryRepositoryImpl(
             .awaitAsList()
     }
 
-    override suspend fun getHistoryByMangaIds(mangaIds: List<Long>): Map<Long, List<MangaHistory>> {
-        return database.historyQueries
-            .getHistoryByMangaIds(mangaIds) { mangaId, id, chapterId, readAt, readDuration ->
-                mangaId to MangaHistoryMapper.mapMangaHistory(id, chapterId, readAt, readDuration)
-            }
-            .awaitAsList()
-            .groupBy({ it.first }, { it.second })
-    }
-
-    override suspend fun getReadCountsSince(since: Date): Map<Long, Long> {
-        return database.historyQueries
-            .getReadCountsSince(since) { mangaId, readCount -> mangaId to readCount }
-            .awaitAsList()
-            .toMap()
-    }
-
-    override suspend fun resetMangaHistory(historyIds: Collection<Long>) {
+    override suspend fun resetMangaHistory(historyId: Long) {
         try {
-            database.transaction {
-                historyIds.forEach { database.historyQueries.resetHistoryById(it) }
-            }
+            database.historyQueries.resetHistoryById(historyId)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, throwable = e)
+        }
+    }
+
+    override suspend fun resetHistoryByMangaId(mangaId: Long) {
+        try {
+            database.historyQueries.resetHistoryByMangaId(mangaId)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
         }
@@ -86,22 +150,20 @@ class MangaHistoryRepositoryImpl(
         return try {
             database.historyQueries.removeAllHistory()
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)
             false
         }
     }
 
-    override suspend fun deleteResetHistory() {
-        database.historyQueries.removeResettedHistory()
-    }
-
     override suspend fun upsertMangaHistory(historyUpdate: MangaHistoryUpdate) {
         try {
             database.historyQueries.upsert(
-                chapterId = historyUpdate.chapterId,
-                readAt = historyUpdate.readAt,
-                time_read = historyUpdate.sessionReadDuration,
+                historyUpdate.chapterId,
+                historyUpdate.readAt,
+                historyUpdate.sessionReadDuration,
             )
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)

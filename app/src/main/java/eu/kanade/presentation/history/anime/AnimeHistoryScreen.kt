@@ -1,0 +1,485 @@
+package eu.kanade.presentation.history.anime
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import eu.kanade.domain.ui.model.HistorySwipeAction
+import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.history.anime.components.AnimeHistoryItem
+import eu.kanade.presentation.history.components.HistoryDateHeader
+import eu.kanade.presentation.history.components.HistoryContinueWatchingItem
+import eu.kanade.presentation.history.components.HistoryContinueWatchingRow
+import eu.kanade.presentation.history.components.shouldShowHistoryContinueRow
+import eu.kanade.presentation.history.components.HistoryQuickFilterBar
+import eu.kanade.presentation.history.components.HistoryTimeFilter
+import eu.kanade.presentation.history.components.filterHistoryByTimeRange
+import eu.kanade.presentation.history.components.historyDateLabel
+import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.tachiyomi.ui.history.anime.AnimeHistoryViewModel
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.LocalDate
+import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
+
+@Composable
+fun AnimeHistoryScreen(
+    state: AnimeHistoryViewModel.State,
+    @Suppress("UNUSED_PARAMETER")
+    snackbarHostState: SnackbarHostState,
+    onClickCover: (animeId: Long) -> Unit,
+    onClickResume: (animeId: Long, episodeId: Long) -> Unit,
+    onClickFavorite: (animeId: Long) -> Unit,
+    onDialogChange: (AnimeHistoryViewModel.Dialog?) -> Unit,
+    onMarkSeen: (AnimeHistoryWithRelations, Boolean) -> Unit,
+    onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)? = null,
+    onToggleFavorite: ((animeId: Long) -> Unit)? = null,
+    onToggleSelectedFavorites: () -> Unit = {},
+    onToggleSelect: ((historyId: Long) -> Unit)? = null,
+    onToggleAllSelection: () -> Unit = {},
+    onMarkSelected: () -> Unit = {},
+    onRemoveSelected: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onCycleSortMode: () -> Unit = {},
+    onSetSortMode: (Int) -> Unit = {},
+    onToggleSelectDate: (LocalDate) -> Unit = {},
+    onRetry: () -> Unit = {},
+    onClearAll: () -> Unit = {},
+    searchQuery: String? = null,
+    sourceNameForId: (Long) -> String = { it.toString() },
+    onToggleHideCompleted: () -> Unit = {},
+    onSetRelativeDates: (Boolean) -> Unit = {},
+    onSetCollapsedGroups: (Set<String>) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    val list = state.list
+    when {
+        state.hasError -> {
+            EmptyScreen(
+                stringRes = MR.strings.internal_error,
+                modifier = Modifier.padding(contentPadding),
+                actions = persistentListOf(
+                    EmptyScreenAction(
+                        stringRes = MR.strings.action_retry,
+                        icon = Icons.Rounded.Refresh,
+                        onClick = onRetry,
+                    ),
+                ),
+            )
+        }
+
+        list == null -> LoadingScreen(Modifier.padding(contentPadding))
+
+        list.isEmpty() -> {
+            val msg = if (!searchQuery.isNullOrEmpty()) {
+                MR.strings.no_results_found
+            } else {
+                AYMR.strings.information_no_recent_anime
+            }
+            EmptyScreen(
+                stringRes = msg,
+                modifier = Modifier.padding(contentPadding),
+            )
+        }
+
+        else -> {
+            AnimeHistoryScreenContent(
+                history = list,
+                sourceNameForId = sourceNameForId,
+                hideCompleted = state.hideCompleted,
+                onToggleHideCompleted = onToggleHideCompleted,
+                relativeDates = state.relativeDates,
+                onSetRelativeDates = onSetRelativeDates,
+                groupingMode = state.groupingMode,
+                collapsedGroups = state.collapsedGroups,
+                onSetCollapsedGroups = onSetCollapsedGroups,
+                sortMode = state.sortMode,
+                selectedIds = state.selectedIds,
+                selectionMode = state.selectionMode,
+                swipeRightAction = state.swipeRightAction,
+                swipeLeftAction = state.swipeLeftAction,
+                onCycleSortMode = onCycleSortMode,
+                onSetSortMode = onSetSortMode,
+                onToggleSelectDate = onToggleSelectDate,
+                onClearAll = onClearAll,
+                onQuickRemove = onQuickRemove,
+                onToggleFavorite = onToggleFavorite?.let { handler -> { history -> handler(history.animeId) } },
+                onToggleSelectedFavorites = onToggleSelectedFavorites,
+                onToggleSelect = onToggleSelect?.let { handler -> { history -> handler(history.id) } },
+                onToggleAllSelection = onToggleAllSelection,
+                onMarkSelected = onMarkSelected,
+                onRemoveSelected = onRemoveSelected,
+                onClearSelection = onClearSelection,
+                contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs),
+                onClickCover = { history -> onClickCover(history.animeId) },
+                onClickResume = { history -> onClickResume(history.animeId, history.episodeId) },
+                onClickDelete = { item -> onDialogChange(AnimeHistoryViewModel.Dialog.Delete(item)) },
+                onClickFavorite = { history -> onClickFavorite(history.animeId) },
+                onMarkSeen = onMarkSeen,
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun AnimeHistoryScreenContent(
+    history: List<AnimeHistoryUiModel>,
+    sourceNameForId: (Long) -> String,
+    hideCompleted: Boolean,
+    onToggleHideCompleted: () -> Unit,
+    relativeDates: Boolean,
+    onSetRelativeDates: (Boolean) -> Unit,
+    groupingMode: Int,
+    collapsedGroups: Set<String>,
+    onSetCollapsedGroups: (Set<String>) -> Unit,
+    sortMode: Int,
+    selectedIds: Set<Long>,
+    selectionMode: Boolean,
+    swipeRightAction: HistorySwipeAction,
+    swipeLeftAction: HistorySwipeAction,
+    onCycleSortMode: () -> Unit,
+    onSetSortMode: (Int) -> Unit,
+    onToggleSelectDate: (LocalDate) -> Unit,
+    onClearAll: () -> Unit,
+    contentPadding: PaddingValues,
+    onClickCover: (AnimeHistoryWithRelations) -> Unit,
+    onClickResume: (AnimeHistoryWithRelations) -> Unit,
+    onClickDelete: (AnimeHistoryWithRelations) -> Unit,
+    onClickFavorite: (AnimeHistoryWithRelations) -> Unit,
+    onMarkSeen: (AnimeHistoryWithRelations, Boolean) -> Unit,
+    onQuickRemove: ((AnimeHistoryWithRelations) -> Unit)?,
+    onToggleFavorite: ((AnimeHistoryWithRelations) -> Unit)?,
+    onToggleSelectedFavorites: () -> Unit,
+    onToggleSelect: ((AnimeHistoryWithRelations) -> Unit)?,
+    onToggleAllSelection: () -> Unit,
+    onMarkSelected: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onClearSelection: () -> Unit,
+) {
+    var selectedFilter by rememberSaveable { mutableStateOf(HistoryTimeFilter.ALL) }
+    var compactMode by rememberSaveable { mutableStateOf(false) }
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+    var inlineSearchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedSourceId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val sourceOptions = remember(history, sourceNameForId) {
+        history.filterIsInstance<AnimeHistoryUiModel.Item>()
+            .map { it.item.coverData.sourceId to sourceNameForId(it.item.coverData.sourceId) }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    }
+    BackHandler(enabled = searchActive) {
+        searchActive = false
+        inlineSearchQuery = ""
+    }
+    val filteredHistory = remember(history, selectedFilter, inlineSearchQuery, sourceNameForId, hideCompleted, selectedSourceId) {
+        val timeFiltered = filterHistoryByTimeRange(
+            entries = history,
+            filter = selectedFilter,
+            headerDateOrNull = { (it as? AnimeHistoryUiModel.Header)?.date },
+            isFavoriteItem = { (it as? AnimeHistoryUiModel.Item)?.item?.coverData?.isAnimeFavorite == true },
+            isCompletedItem = { (it as? AnimeHistoryUiModel.Item)?.item?.seen == true },
+        )
+        val completionFiltered = if (hideCompleted) {
+            filterHistoryByTimeRange(
+                entries = timeFiltered,
+                filter = HistoryTimeFilter.IN_PROGRESS,
+                headerDateOrNull = { (it as? AnimeHistoryUiModel.Header)?.date },
+                isCompletedItem = { (it as? AnimeHistoryUiModel.Item)?.item?.seen == true },
+            )
+        } else {
+            timeFiltered
+        }
+        val sourceFiltered = if (selectedSourceId == null) completionFiltered else buildList {
+            var pendingHeader: AnimeHistoryUiModel.Header? = null
+            completionFiltered.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> pendingHeader = entry
+                    is AnimeHistoryUiModel.Item -> if (entry.item.coverData.sourceId == selectedSourceId) {
+                        pendingHeader?.let(::add)
+                        pendingHeader = null
+                        add(entry)
+                    }
+                }
+            }
+        }
+        val query = inlineSearchQuery.trim()
+        if (query.isEmpty()) sourceFiltered else buildList {
+            var pendingHeader: AnimeHistoryUiModel.Header? = null
+            sourceFiltered.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> pendingHeader = entry
+                    is AnimeHistoryUiModel.Item -> {
+                        val item = entry.item
+                        val matches = item.title.contains(query, true) || item.episodeName.contains(query, true) || item.episodeNumber.toString().contains(query, true) ||
+                            sourceNameForId(item.coverData.sourceId).contains(query, true) || item.coverData.sourceId.toString().contains(query, true)
+                        if (matches) { pendingHeader?.let(::add); pendingHeader = null; add(entry) }
+                    }
+                }
+            }
+        }
+    }
+
+    val continueWatchingItems = remember(history, onClickResume) {
+        buildAnimeContinueWatchingItems(history, onClickResume)
+    }
+
+    val historyListState = rememberLazyListState()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (selectionMode) {
+            tachiyomi.presentation.core.components.material.Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = DS.elevationSubtle,
+            ) {
+                val selectedItems = history
+                    .filterIsInstance<AnimeHistoryUiModel.Item>()
+                    .map { it.item }
+                    .filter { it.id in selectedIds }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${selectedIds.size} selected",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = DS.Spacing.xs),
+                    )
+                    TextButton(onClick = onToggleAllSelection) {
+                        Text(if (selectedIds.size == history.count { it is AnimeHistoryUiModel.Item }) "Deselect all" else "Select all")
+                    }
+                    TextButton(
+                        onClick = onToggleSelectedFavorites,
+                        enabled = selectedItems.isNotEmpty() && onToggleFavorite != null,
+                    ) {
+                        Text("Toggle favorite")
+                    }
+                    TextButton(onClick = onMarkSelected, enabled = selectedItems.isNotEmpty()) {
+                        Text("Mark watched")
+                    }
+                    TextButton(onClick = onRemoveSelected, enabled = selectedItems.isNotEmpty()) {
+                        Text("Delete")
+                    }
+                    TextButton(onClick = onClearSelection) {
+                        Text("Done")
+                    }
+                }
+            }
+        } else {
+            tachiyomi.presentation.core.components.material.Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = DS.elevationSubtle,
+            ) {
+                HistoryQuickFilterBar(
+                    selectedFilter = selectedFilter,
+                    onSelectFilter = { selectedFilter = it },
+                    onClearAll = onClearAll,
+                    sortMode = sortMode,
+                    onCycleSortMode = onCycleSortMode,
+                    onSelectSortMode = onSetSortMode,
+                    compactMode = compactMode,
+                    onToggleCompactMode = { compactMode = !compactMode },
+                    hideCompleted = hideCompleted,
+                    onToggleHideCompleted = onToggleHideCompleted,
+                    relativeDates = relativeDates,
+                    onSetRelativeDates = onSetRelativeDates,
+                    searchActive = searchActive,
+                    searchQuery = inlineSearchQuery,
+                    onSearchActiveChange = { searchActive = it },
+                    onSearchQueryChange = { inlineSearchQuery = it },
+                )
+            }
+        }
+        if (!selectionMode && sourceOptions.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = DS.Spacing.sm, vertical = DS.Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = selectedSourceId == null,
+                    onClick = { selectedSourceId = null },
+                    label = { Text("All sources") },
+                )
+                sourceOptions.forEach { (sourceId, sourceName) ->
+                    FilterChip(
+                        selected = selectedSourceId == sourceId,
+                        onClick = { selectedSourceId = if (selectedSourceId == sourceId) null else sourceId },
+                        label = { Text(sourceName) },
+                        modifier = Modifier.padding(start = DS.Spacing.xs),
+                    )
+                }
+            }
+        }
+        FastScrollLazyColumn(
+            modifier = Modifier.weight(1f),
+            state = historyListState,
+            contentPadding = contentPadding,
+        ) {
+        if (shouldShowHistoryContinueRow(selectionMode, continueWatchingItems)) {
+            item(key = "history_continue_watching", contentType = "continue_watching") {
+                HistoryContinueWatchingRow(items = continueWatchingItems, heading = "Continue watching")
+            }
+        }
+        if (filteredHistory.isEmpty()) {
+            item(key = "history_filter_empty", contentType = "empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = DS.Spacing.xxl, vertical = DS.Spacing.xxxl),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.no_results_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else {
+            var activeGroupKey: String? = null
+            filteredHistory.forEach { entry ->
+                when (entry) {
+                    is AnimeHistoryUiModel.Header -> {
+                        val groupKey = "${entry.groupingMode}:${entry.date}"
+                        activeGroupKey = groupKey
+                        stickyHeader(key = "history_date_${entry.groupingMode}_${entry.date}") {
+                            tachiyomi.presentation.core.components.material.Surface(color = MaterialTheme.colorScheme.surface) {
+                                val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
+                                val collapsed = groupKey in collapsedGroups
+                                HistoryDateHeader(
+                                    text = if (collapsed) "$label · collapsed" else label,
+                                    onClick = {
+                                        onSetCollapsedGroups(
+                                            if (collapsed) collapsedGroups - groupKey else collapsedGroups + groupKey,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    is AnimeHistoryUiModel.Item -> if (activeGroupKey !in collapsedGroups) item(key = "item_${entry.item.id}", contentType = "item") {
+                        val value = entry.item
+                        AnimeHistoryItem(
+                            modifier = Modifier.animateItem(),
+                            history = value,
+                            compact = compactMode,
+                            selected = value.id in selectedIds,
+                            selectionMode = selectionMode,
+                            swipeRightAction = HistorySwipeAction.TOGGLE_LIBRARY,
+                            swipeLeftAction = HistorySwipeAction.REMOVE_FROM_HISTORY,
+                            onLongPress = onToggleSelect?.let { handler -> { handler(value) } },
+                            onToggleFavorite = onToggleFavorite?.let { handler -> { handler(value) } },
+                            onClickCover = { onClickCover(value) },
+                            onClickResume = { onClickResume(value) },
+                            onClickDelete = { onClickDelete(value) },
+                            onClickFavorite = { onClickFavorite(value) },
+                            onMarkSeen = { onMarkSeen(value, it) },
+                            onQuickRemove = onQuickRemove?.let { handler -> { handler(value) } },
+                        )
+                    }
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun historyGroupLabel(date: LocalDate, groupingMode: Int, relativeDates: Boolean): String = when (groupingMode) {
+    1 -> "Week of ${historyDateLabel(date, false)}"
+    2 -> listOf("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[date.monthNumber] + " " + date.year
+    else -> historyDateLabel(date, relativeDates)
+}
+
+sealed interface AnimeHistoryUiModel {
+    data class Header(val date: LocalDate, val groupingMode: Int = 0) : AnimeHistoryUiModel
+    data class Item(val item: AnimeHistoryWithRelations) : AnimeHistoryUiModel
+}
+
+@PreviewLightDark
+@Composable
+internal fun HistoryScreenPreviews(
+    @PreviewParameter(AnimeHistoryViewModelStateProvider::class)
+    historyState: AnimeHistoryViewModel.State,
+) {
+    TachiyomiPreviewTheme {
+        AnimeHistoryScreen(
+            state = historyState,
+            snackbarHostState = SnackbarHostState(),
+            searchQuery = null,
+            onClickCover = {},
+            onClickResume = { _, _ -> run {} },
+            onDialogChange = {},
+            onClickFavorite = {},
+            onMarkSeen = { _, _ -> },
+        )
+    }
+}
+
+internal fun buildAnimeContinueWatchingItems(
+    history: List<AnimeHistoryUiModel>,
+    onClickResume: (AnimeHistoryWithRelations) -> Unit,
+): List<HistoryContinueWatchingItem> = history
+    .filterIsInstance<AnimeHistoryUiModel.Item>()
+    .map { it.item }
+    .asSequence()
+    .filter { !it.seen }
+    .sortedByDescending { it.seenAt?.time ?: Long.MIN_VALUE }
+    .distinctBy { it.animeId }
+    .take(5)
+    .map { item ->
+        HistoryContinueWatchingItem(
+            key = item.animeId.toString(),
+            title = item.title,
+            subtitle = item.episodeName.takeIf { it.isNotBlank() } ?: "Episode ${item.episodeNumber}",
+            coverData = item.coverData,
+            progress = if (item.totalSeconds > 0L) {
+                (item.lastSecondSeen.toFloat() / item.totalSeconds.toFloat()).coerceIn(0f, 1f)
+            } else {
+                null
+            },
+            onClick = { onClickResume(item) },
+        )
+    }
+    .toList()

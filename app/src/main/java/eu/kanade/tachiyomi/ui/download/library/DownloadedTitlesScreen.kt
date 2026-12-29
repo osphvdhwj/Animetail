@@ -38,12 +38,14 @@ import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +63,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.domain.DownloadSort
 import eu.kanade.tachiyomi.ui.download.library.domain.filterAndSortTitles
@@ -74,6 +78,9 @@ import java.text.Collator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 
 /** Voyager entry point for the Downloads Library. */
 data class DownloadsLibraryScreen(val anime: Boolean) : VoyagerScreen() {
@@ -85,10 +92,16 @@ data class DownloadsLibraryScreen(val anime: Boolean) : VoyagerScreen() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
+internal fun DownloadedTitlesScreen(
+    initialAnime: Boolean,
+    embeddedAnime: Boolean? = null,
+) {
     val viewModel = metroViewModel<DownloadedTitlesViewModel>()
     val navigator = LocalNavigator.currentOrThrow
-    var anime by rememberSaveable { mutableStateOf(initialAnime) }
+    var anime by rememberSaveable { mutableStateOf(embeddedAnime ?: initialAnime) }
+    LaunchedEffect(embeddedAnime) {
+        if (embeddedAnime != null) anime = embeddedAnime
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(DownloadSort.Title) }
     var sortExpanded by remember { mutableStateOf(false) }
@@ -101,9 +114,19 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
     BackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
+            if (embeddedAnime != null) return@Scaffold
+            CompositionLocalProvider(
+                LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+            ) {
             TopAppBar(
-                title = { Text(if (selectedIds.isEmpty()) "Downloads Library" else "${selectedIds.size} selected") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                title = {
+                    FloatingTopBarPill {
+                        Text(if (selectedIds.isEmpty()) "Downloads Library" else "${selectedIds.size} selected")
+                    }
+                },
                 navigationIcon = {
                     AppIconButton(onClick = {
                         if (selectedIds.isNotEmpty()) selectedIds = emptySet() else navigator.pop()
@@ -122,28 +145,42 @@ internal fun DownloadedTitlesScreen(initialAnime: Boolean) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = anime,
-                    onClick = { anime = true; query = ""; sourceId = null },
-                    label = { Text("Anime") },
-                    leadingIcon = { Icon(Icons.Outlined.VideoLibrary, null, Modifier.size(18.dp)) },
-                )
-                FilterChip(
-                    selected = !anime,
-                    onClick = { anime = false; query = ""; sourceId = null },
-                    label = { Text("Manga") },
-                    leadingIcon = { Icon(Icons.Outlined.Book, null, Modifier.size(18.dp)) },
-                )
+            if (embeddedAnime == null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = anime,
+                        onClick = { anime = true; query = ""; sourceId = null },
+                        label = { Text("Anime") },
+                        leadingIcon = { Icon(Icons.Outlined.VideoLibrary, null, Modifier.size(18.dp)) },
+                    )
+                    FilterChip(
+                        selected = !anime,
+                        onClick = { anime = false; query = ""; sourceId = null },
+                        label = { Text("Manga") },
+                        leadingIcon = { Icon(Icons.Outlined.Book, null, Modifier.size(18.dp)) },
+                    )
+                }
+            }
+            if (embeddedAnime != null && selectedIds.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("${selectedIds.size} selected", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = { confirmDelete = true }) { Text("Delete") }
+                    TextButton(onClick = { selectedIds = emptySet() }) { Text("Cancel") }
+                }
             }
 
             OutlinedTextField(

@@ -35,11 +35,12 @@ import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -49,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +61,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.util.Screen as VoyagerScreen
 import eu.kanade.tachiyomi.ui.download.library.data.ExternalDownloadEntry
 import eu.kanade.tachiyomi.ui.download.library.data.externalDownloadMimeType
@@ -77,6 +80,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 
 /** Voyager destination for the downloaded episodes or chapters of one title. */
 data class DownloadedTitleDetailScreen(
@@ -206,13 +212,19 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
 
     Scaffold(
         topBar = {
+            CompositionLocalProvider(
+                LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+            ) {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = {
-                    Text(if (selected.isEmpty()) {
-                        if (anime) "Downloaded episodes" else "Downloaded chapters"
-                    } else {
-                        "${selected.size} selected"
-                    })
+                    FloatingTopBarPill {
+                        Text(if (selected.isEmpty()) {
+                            if (anime) "Downloaded episodes" else "Downloaded chapters"
+                        } else {
+                            "${selected.size} selected"
+                        })
+                    }
                 },
                 navigationIcon = {
                     AppIconButton(onClick = {
@@ -276,6 +288,7 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
                     }
                 },
             )
+            }
         },
     ) { padding ->
         when (val result = state) {

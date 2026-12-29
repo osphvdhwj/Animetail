@@ -1,4 +1,4 @@
-﻿package eu.kanade.presentation.updates
+package eu.kanade.presentation.updates
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +13,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,7 +28,9 @@ import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.updates.UpdatesSettingsViewModel
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getAndSet
+import tachiyomi.domain.updates.service.UpdatesPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
@@ -45,7 +46,7 @@ fun UpdatesFilterDialog(
     TabbedDialog(
         onDismissRequest = onDismissRequest,
         tabTitles = listOf(
-            stringResource(MR.strings.action_filter),
+            stringResource(TLMR.strings.updates_more_filters),
             stringResource(MR.strings.categories),
         ),
     ) { page ->
@@ -66,27 +67,6 @@ fun UpdatesFilterDialog(
 private fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
-    val filterDownloaded by viewModel.updatesPreferences.filterDownloaded.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.label_downloaded),
-        state = filterDownloaded,
-        onClick = { viewModel.toggleFilter { it.filterDownloaded } },
-    )
-
-    val filterUnread by viewModel.updatesPreferences.filterUnread.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.action_filter_unread),
-        state = filterUnread,
-        onClick = { viewModel.toggleFilter { it.filterUnread } },
-    )
-
-    val filterStarted by viewModel.updatesPreferences.filterStarted.collectAsState()
-    TriStateItem(
-        label = stringResource(MR.strings.label_started),
-        state = filterStarted,
-        onClick = { viewModel.toggleFilter { it.filterStarted } },
-    )
-
     val filterBookmarked by viewModel.updatesPreferences.filterBookmarked.collectAsState()
     TriStateItem(
         label = stringResource(MR.strings.action_filter_bookmarked),
@@ -119,15 +99,6 @@ private fun ColumnScope.FilterSheet(
             onCheckedChange = { toggleScanlatorFilter() },
         )
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        TextButton(onClick = viewModel::resetFilters) {
-            Text(stringResource(MR.strings.action_reset))
-        }
-    }
 }
 
 @Composable
@@ -150,7 +121,7 @@ private fun ColumnScope.CategoryFilterSheet(
 
     if (allCategories.isEmpty()) {
         // since it includes the system category, this should only happen when loading is required
-        LoadingScreen(modifier = Modifier.padding(SettingsItemsPaddings.Horizontal))
+        LoadingScreen(modifier = Modifier.padding(16.dp))
         return
     }
 
@@ -178,15 +149,6 @@ private fun ColumnScope.CategoryFilterSheet(
                     viewModel.cycleCategory(category)
                 },
             )
-        }
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        TextButton(onClick = viewModel::resetCategoryFilters) {
-            Text(stringResource(MR.strings.action_reset))
         }
     }
 }

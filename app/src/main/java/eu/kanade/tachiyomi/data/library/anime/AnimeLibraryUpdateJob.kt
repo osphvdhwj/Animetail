@@ -26,6 +26,8 @@ import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryUpdateError
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
@@ -79,6 +81,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import java.io.File
 import java.time.Instant
 import java.time.ZonedDateTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -110,6 +113,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     @Inject private lateinit var updateAnimeFromRemote: UpdateAnimeFromRemote
 
     @Inject private lateinit var notifier: AnimeLibraryUpdateNotifier
+
+    @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
 
     private var animeToUpdate: List<LibraryAnime> = mutableListOf()
 
@@ -375,6 +380,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val currentlyUpdatingAnime = CopyOnWriteArrayList<Anime>()
         val newUpdates = CopyOnWriteArrayList<Pair<Anime, Array<Episode>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Anime, String?>>()
+        val checkedIds = ConcurrentHashMap.newKeySet<Long>()
         val hasDownloads = AtomicBoolean(false)
         val fetchWindow = animeFetchInterval.getWindow(ZonedDateTime.now())
 
@@ -429,6 +435,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                         }
                                         failedUpdates.add(anime to errorMessage)
                                     }
+                                    checkedIds.add(anime.id)
                                 }
                             }
                         }
@@ -446,6 +453,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
+        recordErrors(checkedIds, failedUpdates.toList())
+
         if (failedUpdates.isNotEmpty()) {
             val errorFile = writeErrorFile(failedUpdates)
             notifier.showUpdateErrorNotification(
@@ -453,6 +462,26 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 errorFile.getUriCompat(context),
             )
         }
+    }
+
+    private fun recordErrors(checkedIds: Set<Long>, failedUpdates: List<Pair<Anime, String?>>) {
+        val now = System.currentTimeMillis()
+        val failures = failedUpdates
+            .map { (anime, message) ->
+                LibraryUpdateError(
+                    entryId = anime.id,
+                    parentId = anime.parentId,
+                    type = LibraryUpdateError.EntryType.ANIME,
+                    title = anime.title,
+                    sourceId = anime.source,
+                    sourceName = sourceManager.getOrStub(anime.source).name,
+                    thumbnailUrl = anime.thumbnailUrl,
+                    coverLastModified = anime.coverLastModified,
+                    message = message ?: context.stringResource(MR.strings.unknown_error),
+                    time = now,
+                )
+            }
+        updateErrorLog.record(LibraryUpdateError.EntryType.ANIME, checkedIds, failures)
     }
 
     private fun downloadEpisodes(anime: Anime, episodes: List<Episode>) {

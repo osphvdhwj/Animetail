@@ -15,12 +15,10 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +35,6 @@ import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
 object TabbedDialogPaddings {
@@ -71,26 +68,13 @@ fun TabbedDialog(
                     .heightIn(min = minSheetHeight, max = maxSheetHeight),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                PrimaryTabRow(
+                PillTabRow(
+                    tabs = tabTitles.map { PillTab(it) },
+                    selectedIndex = pagerState.currentPage,
+                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                     modifier = Modifier.weight(1f),
-                    selectedTabIndex = pagerState.currentPage,
-                    containerColor = Color.Transparent,
-                    divider = {
-                        HorizontalDivider()
-                    },
-                ) {
-                    tabTitles.fastForEachIndexed { index, tab ->
-                        val interactionSource = remember(index) { MutableInteractionSource() }
-                        Tab(
-                            modifier = Modifier.bouncyPress(interactionSource = interactionSource),
-                            interactionSource = interactionSource,
-                            selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                            text = { TabText(text = tab) },
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                    contentPadding = PaddingValues(horizontal = DS.Spacing.xs, vertical = DS.Spacing.xs),
+                )
 
                 MoreMenu(onOverflowMenuClicked, tabOverflowMenuContent, overflowIcon)
             }

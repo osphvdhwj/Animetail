@@ -1,8 +1,6 @@
 package eu.kanade.presentation.theme
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -13,13 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.palette.graphics.Palette
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.toBitmap
 import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.presentation.theme.colorscheme.CustomCompatColorScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.model.Manga
 import uy.kohesive.injekt.Injekt
@@ -61,42 +59,19 @@ private fun CoverBasedThemeImpl(
     val isAmoled = uiPreferences.themeDarkAmoled.get()
     val style = uiPreferences.themeCoverBasedStyle.get()
 
-    var coverColorScheme by remember { mutableStateOf<ColorScheme?>(null) }
+    var coverSeed by remember { mutableStateOf<Color?>(null) }
 
-    LaunchedEffect(coverData, thumbnailUrl, style, isDark, isAmoled) {
+    LaunchedEffect(coverData, thumbnailUrl) {
         thumbnailUrl ?: return@LaunchedEffect
+        coverSeed = null
         try {
             val request = ImageRequest.Builder(context)
                 .data(coverData)
                 .build()
             val result = context.imageLoader.execute(request)
             if (result is SuccessResult) {
-                val bitmap = result.image.toBitmap().copy(Bitmap.Config.ARGB_8888, false)
-                val palette = Palette.from(bitmap).generate()
-                val dominantColor = palette.getDominantColor(
-                    palette.getVibrantColor(
-                        palette.getMutedColor(0xFF6200EE.toInt()),
-                    ),
-                )
-                coverColorScheme = CustomCompatColorScheme.generateColorSchemeFromSeed(
-                    seed = Color(dominantColor),
-                    dark = isDark,
-                    style = style,
-                ).let { scheme ->
-                    // Cover palettes may provide an accent, but must never recolor the
-                    // page surface or its static text. Keep the app's neutral theme
-                    // surfaces for reliable contrast in both dark and light modes.
-                    scheme.copy(
-                        background = baseColorScheme.background,
-                        onBackground = baseColorScheme.onBackground,
-                        surface = if (isAmoled && isDark) Color.Black else baseColorScheme.surface,
-                        onSurface = baseColorScheme.onSurface,
-                        surfaceVariant = baseColorScheme.surfaceVariant,
-                        onSurfaceVariant = baseColorScheme.onSurfaceVariant,
-                        surfaceTint = baseColorScheme.surfaceTint,
-                        inverseSurface = baseColorScheme.inverseSurface,
-                        inverseOnSurface = baseColorScheme.inverseOnSurface,
-                    )
+                coverSeed = withContext(Dispatchers.Default) {
+                    result.image.toBitmap().extractCoverSeedRgb()?.let { Color(it) }
                 }
             }
         } catch (_: Exception) {
@@ -104,7 +79,27 @@ private fun CoverBasedThemeImpl(
         }
     }
 
-    val colorScheme = coverColorScheme
+    val generatedScheme = rememberCoverColorScheme(
+        seed = coverSeed,
+        dark = isDark,
+        style = style,
+    )
+    val colorScheme = remember(generatedScheme, baseColorScheme, isDark, isAmoled) {
+        generatedScheme?.copy(
+            // Cover palettes may provide an accent, but must never recolor the
+            // page surface or its static text. Keep the app's neutral theme
+            // surfaces for reliable contrast in both dark and light modes.
+            background = baseColorScheme.background,
+            onBackground = baseColorScheme.onBackground,
+            surface = if (isAmoled && isDark) Color.Black else baseColorScheme.surface,
+            onSurface = baseColorScheme.onSurface,
+            surfaceVariant = baseColorScheme.surfaceVariant,
+            onSurfaceVariant = baseColorScheme.onSurfaceVariant,
+            surfaceTint = baseColorScheme.surfaceTint,
+            inverseSurface = baseColorScheme.inverseSurface,
+            inverseOnSurface = baseColorScheme.inverseOnSurface,
+        )
+    }
     if (colorScheme != null) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

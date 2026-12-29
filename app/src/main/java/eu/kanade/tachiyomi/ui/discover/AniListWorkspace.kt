@@ -16,6 +16,8 @@ import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.runtime.*
@@ -179,23 +181,12 @@ internal fun AniListWorkspace(
                 },
             )
         }
-        ScrollableTabRow(
-            selectedTabIndex = AniListWorkspacePage.entries.indexOf(page),
-            modifier = Modifier.fillMaxWidth(),
-            edgePadding = DS.Spacing.screenHorizontal,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            divider = {},
-        ) {
-            AniListWorkspacePage.entries.forEach { destination ->
-                Tab(
-                    selected = page == destination,
-                    onClick = { page = destination },
-                    text = { Text(destination.label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
-                )
-            }
-        }
-        HorizontalDivider()
+        val pages = AniListWorkspacePage.entries
+        PillTabRow(
+            tabs = pages.map { PillTab(it.label) },
+            selectedIndex = pages.indexOf(page).coerceAtLeast(0),
+            onSelect = { page = pages[it] },
+        )
         when (page) {
             AniListWorkspacePage.HOME -> AniListHomePage(
                 capability = capability,

@@ -1,20 +1,27 @@
 ﻿package eu.kanade.presentation.library.manga
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.design.DS
@@ -49,12 +56,17 @@ fun MangaLibraryContent(
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getLibraryForPage: (Int) -> List<MangaLibraryItem>,
 ) {
-    Column(
-        modifier = Modifier.padding(
-            top = contentPadding.calculateTopPadding(),
-            start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
-            end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
-        ),
+    val showTabs = showPageTabs && categories.size > 1
+    val topInset = contentPadding.calculateTopPadding()
+    var tabRowHeightPx by remember { mutableIntStateOf(0) }
+    val tabRowHeight = with(LocalDensity.current) { tabRowHeightPx.toDp() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
+                end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
+            ),
     ) {
         val coercedCurrentPage = remember { currentPage().coerceIn(0, categories.lastIndex) }
         val pagerState = rememberPagerState(coercedCurrentPage) { categories.size }
@@ -62,17 +74,12 @@ fun MangaLibraryContent(
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
 
-        if (showPageTabs && categories.size > 1) {
+        if (showTabs) {
             LaunchedEffect(categories) {
                 if (categories.size <= pagerState.currentPage) {
                     pagerState.scrollToPage(categories.size - 1)
                 }
             }
-            LibraryTabs(
-                categories = categories,
-                pagerState = pagerState,
-                getNumberOfItemsForCategory = getNumberOfMangaForCategory,
-            ) { scope.launch { pagerState.animateScrollToPage(it) } }
         }
 
         val notSelectionMode = selection.isEmpty()
@@ -85,6 +92,7 @@ fun MangaLibraryContent(
         }
 
         PullRefresh(
+            modifier = Modifier.fillMaxSize(),
             refreshing = isRefreshing,
             onRefresh = {
                 val started = onRefresh(categories[currentPage()])
@@ -97,10 +105,14 @@ fun MangaLibraryContent(
                 }
             },
             enabled = notSelectionMode,
+            indicatorPadding = PaddingValues(top = topInset + if (showTabs) tabRowHeight else 0.dp),
         ) {
             MangaLibraryPager(
                 state = pagerState,
-                contentPadding = PaddingValues(bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance)),
+                contentPadding = PaddingValues(
+                    top = topInset + if (showTabs) tabRowHeight else 0.dp,
+                    bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance),
+                ),
                 hasActiveFilters = hasActiveFilters,
                 selectedManga = selection,
                 searchQuery = searchQuery,
@@ -112,6 +124,22 @@ fun MangaLibraryContent(
                 onLongClickManga = onToggleRangeSelection,
                 onClickContinueReading = onContinueReadingClicked,
             )
+        }
+
+        if (showTabs) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(top = topInset)
+                    .onSizeChanged { tabRowHeightPx = it.height },
+            ) {
+                LibraryTabs(
+                    categories = categories,
+                    pagerState = pagerState,
+                    getNumberOfItemsForCategory = getNumberOfMangaForCategory,
+                ) { scope.launch { pagerState.animateScrollToPage(it) } }
+            }
         }
 
         LaunchedEffect(pagerState.currentPage) {

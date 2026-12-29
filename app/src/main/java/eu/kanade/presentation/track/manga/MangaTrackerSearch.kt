@@ -45,7 +45,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +75,7 @@ import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
@@ -81,6 +84,8 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -108,8 +113,11 @@ fun MangaTrackerSearch(
 
     Scaffold(
         topBar = {
-            Column {
+            CompositionLocalProvider(
+                LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+            ) {
                 TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     navigationIcon = {
                         AppIconButton(onClick = onDismissRequest) {
                             Icon(
@@ -120,29 +128,31 @@ fun MangaTrackerSearch(
                         }
                     },
                     title = {
-                        BasicTextField(
-                            state = state,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                                .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
-                            textStyle = MaterialTheme.typography.bodyLarge
-                                .copy(color = MaterialTheme.colorScheme.onSurface),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            onKeyboardAction = { dispatchQueryAndClearFocus() },
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            decorator = {
-                                if (state.text.isEmpty()) {
-                                    Text(
-                                        text = stringResource(MR.strings.action_search_hint),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                }
-                                it()
-                            },
-                        )
+                        FloatingTopBarPill {
+                            BasicTextField(
+                                state = state,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
+                                    .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
+                                textStyle = MaterialTheme.typography.bodyLarge
+                                    .copy(color = MaterialTheme.colorScheme.onSurface),
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                onKeyboardAction = { dispatchQueryAndClearFocus() },
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                decorator = {
+                                    if (state.text.isEmpty()) {
+                                        Text(
+                                            text = stringResource(MR.strings.action_search_hint),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
+                                    }
+                                    it()
+                                },
+                            )
+                        }
                     },
                     actions = {
                         if (state.text.isNotEmpty()) {
@@ -161,7 +171,6 @@ fun MangaTrackerSearch(
                         }
                     },
                 )
-                HorizontalDivider()
             }
         },
         bottomBar = {

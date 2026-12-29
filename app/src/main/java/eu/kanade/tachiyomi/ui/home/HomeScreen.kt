@@ -287,6 +287,7 @@ object HomeScreen : Screen() {
                         }
                     },
                     contentWindowInsets = WindowInsets(0),
+                    provideHazeSource = false,
                 ) { contentPadding ->
                     val useFloatingPill = !isTabletUi() && navBarStyle == NavBarStyle.FLOATING_PILL
                     val layoutDirection = LocalLayoutDirection.current

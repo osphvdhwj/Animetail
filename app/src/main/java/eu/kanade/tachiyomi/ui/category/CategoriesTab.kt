@@ -90,6 +90,7 @@ data object CategoriesTab : Tab {
             feedScreenModel = feedScreenModel,
             // KMK <--
             showTabRow = false,
+            titleSurface = false,
             titleContent = {
                 SegmentedPillSwitcher(
                     selectedIndex = state.currentPage.coerceIn(0, 1),

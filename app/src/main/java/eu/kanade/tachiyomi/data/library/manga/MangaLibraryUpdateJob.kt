@@ -28,6 +28,8 @@ import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryUpdateError
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
@@ -82,6 +84,7 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.i18n.MR
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -118,6 +121,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     @Inject private lateinit var getChaptersByMangaId: GetChaptersByMangaId
 
     @Inject private lateinit var notifier: MangaLibraryUpdateNotifier
+
+    @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
@@ -373,6 +378,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
+        val checkedIds = ConcurrentHashMap.newKeySet<Long>()
         val hasDownloads = AtomicBoolean(false)
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = mangaFetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
@@ -427,6 +433,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                         }
                                         failedUpdates.add(manga to errorMessage)
                                     }
+                                    checkedIds.add(manga.id)
                                 }
                             }
                         }
@@ -444,6 +451,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
+        recordErrors(checkedIds, failedUpdates.toList())
+
         if (failedUpdates.isNotEmpty()) {
             val errorFile = writeErrorFile(failedUpdates)
             notifier.showUpdateErrorNotification(
@@ -451,6 +460,25 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 errorFile.getUriCompat(context),
             )
         }
+    }
+
+    private fun recordErrors(checkedIds: Set<Long>, failedUpdates: List<Pair<Manga, String?>>) {
+        val now = System.currentTimeMillis()
+        val failures = failedUpdates
+            .map { (manga, message) ->
+                LibraryUpdateError(
+                    entryId = manga.id,
+                    type = LibraryUpdateError.EntryType.MANGA,
+                    title = manga.title,
+                    sourceId = manga.source,
+                    sourceName = sourceManager.getOrStub(manga.source).name,
+                    thumbnailUrl = manga.thumbnailUrl,
+                    coverLastModified = manga.coverLastModified,
+                    message = message ?: context.stringResource(MR.strings.unknown_error),
+                    time = now,
+                )
+            }
+        updateErrorLog.record(LibraryUpdateError.EntryType.MANGA, checkedIds, failures)
     }
 
     private fun downloadChapters(manga: Manga, chapters: List<Chapter>) {

@@ -32,12 +32,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,6 +78,9 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.PullRefresh
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -152,6 +155,9 @@ fun HomeFeedScreen(
 
     Scaffold(
         topBar = {
+            CompositionLocalProvider(
+                LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+            ) {
             TopAppBar(
                 title = {
                     HomeTabSwitcher(
@@ -192,9 +198,10 @@ fun HomeFeedScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.Transparent,
                 ),
             )
+            }
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -240,8 +247,14 @@ fun HomeFeedScreen(
                 LazyColumn(
                     modifier = modifier
                         .fillMaxSize()
-                        .padding(topHorizontalPadding),
-                    contentPadding = PaddingValues(bottom = maxOf(DS.navIslandBottomClearance + DS.Spacing.xs, DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset)),
+                        .padding(
+                            start = padding.calculateStartPadding(layoutDirection),
+                            end = padding.calculateEndPadding(layoutDirection),
+                        ),
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding(),
+                        bottom = maxOf(DS.navIslandBottomClearance + DS.Spacing.xs, DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset),
+                    ),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 ) {
                     item(

@@ -53,6 +53,13 @@ enum class AppearanceStyle {
 enum class AppearanceBlurQuality { AUTO, PERFORMANCE, QUALITY }
 enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
 
+/**
+ * Optional category override for a component subtree. Top bars provide TOP_BAR so every
+ * floating control inside them (media switcher, icon buttons, search field) uses the same
+ * top-bar blur setting.
+ */
+val LocalAppearanceSurfaceCategory = staticCompositionLocalOf<AppearanceSurfaceCategory?> { null }
+
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
@@ -380,9 +387,10 @@ object DS {
 
     /**
      * Single shape token for every icon-only action button (back, search, sort, overflow, etc.).
+     * A full pill keeps toolbar actions circular and separate, like the floating navigation pill.
      * Change this token to restyle all icon buttons together.
      */
-    val radiusIconButton = RoundedCornerShape(12.dp)
+    val radiusIconButton = RoundedCornerShape(100.dp)
 
     /** Bottom clearance token matching the floating bottom navigation island height + margin. */
     val navIslandBottomClearance = 96.dp
@@ -554,7 +562,8 @@ fun Modifier.appearanceSurface(
     val blurIntensity = LocalAppearanceBlurIntensity.current
     val blurQuality = LocalAppearanceBlurQuality.current
     val tintAlpha = LocalAppearanceBlurTintAlpha.current
-    val categoryEnabled = when (category) {
+    val effectiveCategory = LocalAppearanceSurfaceCategory.current ?: category
+    val categoryEnabled = when (effectiveCategory) {
         AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurApplyNavigation.current
         AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurApplyTopBar.current
         AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurApplyCards.current

@@ -3,18 +3,17 @@
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -24,14 +23,15 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
+import eu.kanade.presentation.updates.AnimeUpdatesFilterDialog
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
-import eu.kanade.presentation.updates.UpdatesFilterDialog
 import eu.kanade.presentation.updates.anime.AnimeUpdateScreen
+import eu.kanade.presentation.updates.components.UpdatesDisplaySheet
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
-import eu.kanade.tachiyomi.ui.updates.UpdatesSettingsViewModel
+import eu.kanade.tachiyomi.ui.updates.updatesLayoutAction
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -41,9 +41,9 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.domain.updates.model.ReleaseScreen
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
 
 @Composable
 fun Screen.animeUpdatesTab(
@@ -52,9 +52,9 @@ fun Screen.animeUpdatesTab(
 ): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<AnimeUpdatesViewModel>()
-    val settingsViewModel = metroViewModel<UpdatesSettingsViewModel>()
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showDisplaySheet by remember { mutableStateOf(false) }
 
     val navigateUp: (() -> Unit)? = if (fromMore) {
         {
@@ -82,8 +82,8 @@ fun Screen.animeUpdatesTab(
             AnimeUpdateScreen(
                 state = state,
                 snackbarHostState = viewModel.snackbarHostState,
-                lastUpdated = viewModel.lastUpdated,
-                contentPadding = contentPadding,
+                onQuickFilterSelected = viewModel::setQuickFilter,
+                onOpenMoreFilters = viewModel::showFilterDialog,
                 onClickCover = { item -> navigator.push(AnimeScreen(item.update.animeId)) },
                 onSelectAll = viewModel::toggleAllSelection,
                 onInvertSelection = viewModel::invertSelection,
@@ -94,6 +94,7 @@ fun Screen.animeUpdatesTab(
                 onMultiMarkAsSeenClicked = viewModel::markUpdatesSeen,
                 onMultiDeleteClicked = viewModel::showConfirmDeleteEpisodes,
                 onUpdateSelected = viewModel::toggleSelection,
+                onGroupSelected = viewModel::toggleGroupSelection,
                 onOpenEpisode = { updateItem: AnimeUpdatesItem, altPlayer: Boolean ->
                     scope.launchIO {
                         openEpisode(updateItem, altPlayer)
@@ -112,9 +113,9 @@ fun Screen.animeUpdatesTab(
                 }
 
                 is AnimeUpdatesViewModel.Dialog.FilterSheet -> {
-                    UpdatesFilterDialog(
+                    AnimeUpdatesFilterDialog(
                         onDismissRequest = onDismissDialog,
-                        viewModel = settingsViewModel,
+                        preferences = viewModel.updatesPreferences,
                     )
                 }
 
@@ -133,6 +134,10 @@ fun Screen.animeUpdatesTab(
                 }
 
                 null -> {}
+            }
+
+            if (showDisplaySheet) {
+                UpdatesDisplaySheet(ReleaseScreen.UPDATES, onDismissRequest = { showDisplaySheet = false })
             }
 
             LaunchedEffect(Unit) {
@@ -189,24 +194,20 @@ fun Screen.animeUpdatesTab(
             )
         } else {
             persistentListOf(
+                updatesLayoutAction(ReleaseScreen.UPDATES),
                 AppBar.Action(
-                    title = stringResource(MR.strings.action_filter),
-                    icon = Icons.Rounded.FilterList,
-                    iconTint = if (state.hasActiveFilters) {
-                        MaterialTheme.colorScheme.active
-                    } else {
-                        LocalContentColor.current
-                    },
-                    onClick = { viewModel.showFilterDialog() },
+                    title = stringResource(MR.strings.action_view_upcoming),
+                    icon = Icons.Outlined.CalendarMonth,
+                    onClick = { navigator.push(UpcomingAnimeScreen()) },
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_update_library),
-                    icon = Icons.Rounded.Refresh,
+                    icon = Icons.Outlined.Refresh,
                     onClick = { viewModel.updateLibrary() },
                 ),
                 AppBar.OverflowAction(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    onClick = { navigator.push(UpcomingAnimeScreen()) },
+                    title = stringResource(MR.strings.action_display),
+                    onClick = { showDisplaySheet = true },
                 ),
                 AppBar.OverflowAction(
                     title = stringResource(TLMR.strings.updates_mark_all_seen),

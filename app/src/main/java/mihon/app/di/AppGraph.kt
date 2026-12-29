@@ -200,6 +200,7 @@ import tachiyomi.domain.items.episode.interactor.UpdateEpisode
 import tachiyomi.domain.items.season.interactor.GetAnimeSeasonsByParentId
 import tachiyomi.domain.items.season.interactor.SetAnimeDefaultSeasonFlags
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.updates.service.UpdatesPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.source.anime.interactor.CountFeedSavedSearchBySourceId
 import tachiyomi.domain.source.anime.interactor.CountFeedSavedSearchGlobal
@@ -276,6 +277,7 @@ interface AppGraph : ViewModelGraph {
     val syncPreferences: SyncPreferences
     val networkPreferences: NetworkPreferences
     val libraryPreferences: LibraryPreferences
+    val updatesPreferences: UpdatesPreferences
     val sourcePreferences: SourcePreferences
     val trackPreferences: TrackPreferences
     val backupPreferences: BackupPreferences

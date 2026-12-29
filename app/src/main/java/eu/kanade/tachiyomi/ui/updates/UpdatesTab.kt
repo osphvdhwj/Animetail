@@ -84,6 +84,7 @@ data object UpdatesTab : Tab {
                 mangaUpdatesTab(context, fromMore),
             ),
             feedScreenModel = feedScreenModel,
+            titleSurface = false,
             titleContent = {
                 LibraryMediaSwitcher(
                     isAnime = pagerState.currentPage == 0,

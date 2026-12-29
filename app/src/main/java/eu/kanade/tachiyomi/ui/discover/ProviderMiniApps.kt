@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.ui.text.font.FontWeight
@@ -352,27 +354,17 @@ private fun ProviderMiniApp(
                 },
             )
         }
-        ScrollableTabRow(
-            selectedTabIndex = MiniWorkspacePage.entries.indexOf(page),
-            modifier = Modifier.fillMaxWidth(),
-            edgePadding = DS.Spacing.screenHorizontal,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            divider = {},
-        ) {
-            MiniWorkspacePage.entries.forEach { destination ->
-                Tab(
-                    selected = page == destination,
-                    onClick = {
-                        page = destination
-                        if (destination == MiniWorkspacePage.LIBRARY) libraryFilter = "LIBRARY"
-                        if (destination == MiniWorkspacePage.PROFILE) profilePage = "ACCOUNT"
-                    },
-                    text = { Text(destination.label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
-                )
-            }
-        }
-        HorizontalDivider()
+        val pages = MiniWorkspacePage.entries
+        PillTabRow(
+            tabs = pages.map { PillTab(it.label) },
+            selectedIndex = pages.indexOf(page).coerceAtLeast(0),
+            onSelect = { index ->
+                val destination = pages[index]
+                page = destination
+                if (destination == MiniWorkspacePage.LIBRARY) libraryFilter = "LIBRARY"
+                if (destination == MiniWorkspacePage.PROFILE) profilePage = "ACCOUNT"
+            },
+        )
         when (page) {
             MiniWorkspacePage.HOME -> MiniHome(
                 spec = spec,

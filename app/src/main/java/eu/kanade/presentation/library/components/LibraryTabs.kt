@@ -1,14 +1,11 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
 import tachiyomi.domain.category.model.Category
-import tachiyomi.presentation.core.components.material.TabText
 
 @Composable
 internal fun LibraryTabs(
@@ -18,22 +15,14 @@ internal fun LibraryTabs(
     onTabItemClick: (Int) -> Unit,
 ) {
     val currentPageIndex = pagerState.currentPage.coerceAtMost(categories.lastIndex)
-    PrimaryScrollableTabRow(
-        selectedTabIndex = currentPageIndex,
-        edgePadding = 0.dp,
-    ) {
-        categories.forEachIndexed { index, category ->
-            Tab(
-                selected = currentPageIndex == index,
-                onClick = { onTabItemClick(index) },
-                text = {
-                    TabText(
-                        text = category.visualName,
-                        badgeCount = getNumberOfItemsForCategory(category),
-                    )
-                },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+    PillTabRow(
+        tabs = categories.map { category ->
+            PillTab(
+                label = category.visualName,
+                badgeCount = getNumberOfItemsForCategory(category),
             )
-        }
-    }
+        },
+        selectedIndex = currentPageIndex,
+        onSelect = onTabItemClick,
+    )
 }

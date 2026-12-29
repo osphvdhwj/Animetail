@@ -101,7 +101,7 @@ class MangaHistoryRepositoryImpl(
             database.historyQueries.upsert(
                 chapterId = historyUpdate.chapterId,
                 readAt = historyUpdate.readAt,
-                readDuration = historyUpdate.sessionReadDuration,
+                time_read = historyUpdate.sessionReadDuration,
             )
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e)

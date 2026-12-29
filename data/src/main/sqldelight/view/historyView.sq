@@ -41,12 +41,9 @@ SELECT
     historyView.favorite,
     historyView.cover_last_modified,
     historyView.chapterNumber,
-    chapters.name AS chapterName,
-    chapters.read AS isRead,
     historyView.lastPageRead,
     historyView.readAt,
-    historyView.readDuration,
-    historyView.readCount
+    historyView.readDuration
 FROM historyView
 JOIN chapters
 ON historyView.chapterId = chapters._id
@@ -70,12 +67,9 @@ SELECT
     historyView.favorite,
     historyView.cover_last_modified,
     historyView.chapterNumber,
-    chapters.name AS chapterName,
-    chapters.read AS isRead,
     historyView.lastPageRead,
     historyView.readAt,
-    historyView.readDuration,
-    historyView.readCount
+    historyView.readDuration
 FROM historyView
 JOIN chapters
 ON historyView.chapterId = chapters._id
@@ -83,7 +77,30 @@ WHERE historyView.readAt > 0
 ORDER BY historyView.readAt DESC
 LIMIT 1;
 
- 
+getHistoryEntries:
+SELECT
+    history._id AS id,
+    mangas._id AS mangaId,
+    chapters._id AS chapterId,
+    mangas.title,
+    mangas.thumbnail_url AS thumbnailUrl,
+    mangas.source,
+    mangas.favorite,
+    mangas.cover_last_modified,
+    chapters.chapter_number AS chapterNumber,
+    chapters.name AS chapterName,
+    history.last_read AS readAt,
+    chapters.read AS chapterRead,
+    chapters.last_page_read AS lastPageRead
+FROM history
+JOIN chapters
+ON history.chapter_id = chapters._id
+JOIN mangas
+ON chapters.manga_id = mangas._id
+WHERE history.last_read > 0
+AND lower(mangas.title) LIKE ('%' || :query || '%')
+ORDER BY history.last_read DESC;
+
 historyPaged:
 SELECT
     historyView.id, historyView.mangaId, historyView.chapterId, historyView.title,

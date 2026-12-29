@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import tachiyomi.presentation.core.components.material.Surface
 import eu.kanade.presentation.design.playerFrostedGlass
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

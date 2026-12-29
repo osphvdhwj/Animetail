@@ -27,9 +27,71 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import tachiyomi.presentation.core.design.AppearanceStyle
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.LocalAppearanceStyle
+import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 import kotlin.math.ln
+
+/**
+ * Shared, appearance-aware Material 3 [androidx.compose.material3.Surface] replacement.
+ *
+ * Non-interactive surfaces use this overload. It keeps the familiar Material 3 parameter
+ * shape while routing the visible container through [appearanceSurface], so frosted glass
+ * and the shared Haze treatment apply consistently.
+ */
+@Composable
+@NonRestartableComposable
+fun Surface(
+    modifier: Modifier = Modifier,
+    shape: Shape = RectangleShape,
+    color: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color? = null,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+    border: BorderStroke? = null,
+    category: AppearanceSurfaceCategory = AppearanceSurfaceCategory.CARD,
+    content: @Composable () -> Unit,
+) {
+    val absoluteElevation = LocalAbsoluteTonalElevation.current + tonalElevation
+    val backgroundColor = surfaceColorAtElevation(
+        color = color,
+        elevation = absoluteElevation,
+    )
+    val resolvedContentColor = contentColor ?: contentColorFor(color)
+    val frosted = LocalAppearanceStyle.current == AppearanceStyle.FROSTED_GLASS
+    val glassModifier = if (backgroundColor.alpha > 0f) {
+        Modifier.appearanceSurface(
+            shape = shape,
+            containerColor = backgroundColor,
+            accentTint = if (color != MaterialTheme.colorScheme.surface) color else MaterialTheme.colorScheme.primary,
+            borderColor = border?.color ?: DS.Surface.outline(alpha = 0.34f),
+            borderWidth = border?.width ?: if (frosted) DS.strokeGlass else 0.dp,
+            shadowElevation = shadowElevation,
+            category = category,
+        )
+    } else {
+        Modifier.surface(
+            shape = shape,
+            backgroundColor = backgroundColor,
+            border = border,
+            shadowElevation = shadowElevation,
+        )
+    }
+    CompositionLocalProvider(
+        LocalContentColor provides resolvedContentColor,
+        LocalAbsoluteTonalElevation provides absoluteElevation,
+    ) {
+        Box(
+            modifier = modifier.then(glassModifier),
+            propagateMinConstraints = true,
+        ) {
+            content()
+        }
+    }
+}
 
 /**
  * Surface with additional onLongClick functionality.
@@ -45,31 +107,48 @@ fun Surface(
     enabled: Boolean = true,
     shape: Shape = RectangleShape,
     color: Color = MaterialTheme.colorScheme.surface,
-    contentColor: Color = contentColorFor(color),
-    tonalElevation: Dp = DS.elevationNone,
-    shadowElevation: Dp = DS.elevationNone,
+    contentColor: Color? = null,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
     border: BorderStroke? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    category: AppearanceSurfaceCategory = AppearanceSurfaceCategory.CONTROL,
     content: @Composable () -> Unit,
 ) {
     val absoluteElevation = LocalAbsoluteTonalElevation.current + tonalElevation
+    val backgroundColor = surfaceColorAtElevation(
+        color = color,
+        elevation = absoluteElevation,
+    )
+    val resolvedContentColor = contentColor ?: contentColorFor(color)
+    val glassModifier = if (backgroundColor.alpha > 0f) {
+        val frosted = LocalAppearanceStyle.current == AppearanceStyle.FROSTED_GLASS
+        Modifier.appearanceSurface(
+            shape = shape,
+            containerColor = backgroundColor,
+            accentTint = if (color != MaterialTheme.colorScheme.surface) color else MaterialTheme.colorScheme.primary,
+            borderColor = border?.color ?: DS.Surface.outline(alpha = 0.34f),
+            borderWidth = border?.width ?: if (frosted) DS.strokeGlass else DS.strokeNone,
+            shadowElevation = shadowElevation,
+            category = category,
+        )
+    } else {
+        Modifier.surface(
+            shape = shape,
+            backgroundColor = backgroundColor,
+            border = border,
+            shadowElevation = shadowElevation,
+        )
+    }
     CompositionLocalProvider(
-        LocalContentColor provides contentColor,
+        LocalContentColor provides resolvedContentColor,
         LocalAbsoluteTonalElevation provides absoluteElevation,
     ) {
         Box(
             modifier = modifier
                 .bouncyPress(enabled = enabled, interactionSource = interactionSource)
                 .minimumInteractiveComponentSize()
-                .surface(
-                    shape = shape,
-                    backgroundColor = surfaceColorAtElevation(
-                        color = color,
-                        elevation = absoluteElevation,
-                    ),
-                    border = border,
-                    shadowElevation = shadowElevation,
-                )
+                .then(glassModifier)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(),

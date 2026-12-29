@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,7 +27,6 @@ import androidx.compose.material.icons.outlined.RemoveCircle
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.DisabledByDefault
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -54,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -124,7 +123,7 @@ fun IconItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
             )
         },
         onClick = onClick,
@@ -395,7 +394,8 @@ fun TriStateItem(
         modifier = Modifier
             .bouncyClickable(
                 enabled = enabled && onClick != null,
-                shape = DS.radiusCard,
+                pressedScale = 0.985f,
+                shape = RectangleShape,
                 onClick = {
                     when (state) {
                         TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
@@ -651,21 +651,27 @@ private fun BaseSettingsItem(
     onClick: () -> Unit,
     rowSemantics: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        val baseModifier: Modifier = Modifier
-            .bouncyClickable(shape = DS.radiusSmall, onClick = onClick)
+    Row(
+        modifier = Modifier
+            .bouncyClickable(
+                pressedScale = 0.985f,
+                shape = RectangleShape,
+                onClick = onClick,
+            )
+            .then(rowSemantics)
             .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = SettingsItemsPaddings.Vertical)
-            .heightIn(min = DS.Size.touchTarget)
-        Row(
-            modifier = baseModifier.then(rowSemantics),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
-        ) {
-            widget(this)
-            Text(text = label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
-        }
-        HorizontalDivider(thickness = DS.strokeHairline, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            .padding(
+                horizontal = SettingsItemsPaddings.Horizontal,
+                vertical = SettingsItemsPaddings.Vertical,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.section),
+    ) {
+        widget(this)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
@@ -686,7 +692,7 @@ fun IconItem(
                 tint = if (selected) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    MaterialTheme.colorScheme.onSurface
                 },
             )
         },

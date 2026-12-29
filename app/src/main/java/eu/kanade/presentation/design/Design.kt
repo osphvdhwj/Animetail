@@ -93,6 +93,13 @@ object DS {
         val pillVertical get() = CoreDS.Spacing.pillVertical
         val settingsItemHorizontal get() = CoreDS.Spacing.settingsItemHorizontal
         val settingsItemVertical get() = CoreDS.Spacing.settingsItemVertical
+        val preferenceHorizontal get() = CoreDS.Spacing.preferenceHorizontal
+        val preferenceVertical get() = CoreDS.Spacing.preferenceVertical
+        val preferenceIconGap get() = CoreDS.Spacing.preferenceIconGap
+        val preferenceGroupTop get() = CoreDS.Spacing.preferenceGroupTop
+        val preferenceGroupBottom get() = CoreDS.Spacing.preferenceGroupBottom
+        val logoHeaderPadding get() = CoreDS.Spacing.logoHeaderPadding
+        val logoHeaderPaddingLarge get() = CoreDS.Spacing.logoHeaderPaddingLarge
         val segmentedInset get() = CoreDS.Spacing.segmentedInset
         val segmentedHorizontal get() = CoreDS.Spacing.segmentedHorizontal
         val segmentedVertical get() = CoreDS.Spacing.segmentedVertical
@@ -173,6 +180,7 @@ object DS {
         val touchTarget get() = CoreDS.Size.touchTarget
         val listRowMinimum get() = CoreDS.Size.listRowMinimum
         val toolbar get() = CoreDS.Size.toolbar
+        val logoHeaderIcon get() = CoreDS.Size.logoHeaderIcon
         val navigationItem get() = CoreDS.Size.navigationItem
         val navigationBarHeight get() = CoreDS.Size.navigationBarHeight
         val navigationRailMinWidth get() = CoreDS.Size.navigationRailMinWidth
@@ -332,6 +340,7 @@ object DS {
         val toolbarSearch get() = CoreDS.TypeScale.toolbarSearch
         val playerHint get() = CoreDS.TypeScale.playerHint
         val libraryGridTitle get() = CoreDS.TypeScale.libraryGridTitle
+        val settingsTitle get() = CoreDS.TypeScale.settingsTitle
         val libraryGridTitleLineHeight get() = CoreDS.TypeScale.libraryGridTitleLineHeight
     }
 

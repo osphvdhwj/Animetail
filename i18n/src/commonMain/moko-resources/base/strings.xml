@@ -279,13 +279,24 @@
       <!-- Subsections -->
     <string name="pref_category_general">General</string>
     <string name="pref_category_appearance">Appearance</string>
-    <string name="pref_frost_glass">Blur</string>
-    <string name="pref_blur_intensity">Blur intensity</string>
+    <string name="pref_frost_glass">Frosted glass</string>
+    <string name="pref_blur_intensity">Frost strength</string>
     <string name="pref_blur_quality">Blur quality</string>
     <string name="pref_blur_quality_auto">Auto</string>
     <string name="pref_blur_quality_performance">Performance</string>
     <string name="pref_blur_quality_quality">Quality</string>
-    <string name="pref_blur_tint_alpha">Tint opacity</string>
+    <string name="pref_blur_tint_alpha">Glass tint opacity</string>
+    <string name="pref_blur_tint_alpha_nav">Navigation glass tint</string>
+    <string name="pref_blur_tint_alpha_topbar">Top bar glass tint</string>
+    <string name="pref_blur_tint_alpha_cards">Card glass tint</string>
+    <string name="pref_blur_tint_alpha_controls">Control glass tint</string>
+    <string name="pref_glass_color_source">Frosted glass colour</string>
+    <string name="pref_glass_color_auto">Auto (per surface)</string>
+    <string name="pref_glass_color_primary">Primary</string>
+    <string name="pref_glass_color_secondary">Secondary</string>
+    <string name="pref_glass_color_tertiary">Tertiary</string>
+    <string name="pref_glass_color_surface">Surface</string>
+    <string name="pref_glass_color_accent">Accent</string>
     <string name="pref_blur_apply_nav">Navigation bars</string>
     <string name="pref_blur_apply_topbar">Top bars and strips</string>
     <string name="pref_blur_apply_cards">Cards, pills and buttons</string>

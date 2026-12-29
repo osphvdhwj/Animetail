@@ -15,6 +15,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
+import tachiyomi.presentation.core.design.AppearanceGlassColorSource
 import eu.kanade.domain.ui.model.NavPillStyle
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -83,6 +84,11 @@ object SettingsAppearanceScreen : SearchableSettings {
         val appearanceStyle by appearanceStylePref.collectAsState()
         val blurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
         val blurTintAlpha by uiPreferences.blurTintAlpha.collectAsState()
+        val blurTintAlphaNavigation by uiPreferences.blurTintAlphaNavigation.collectAsState()
+        val blurTintAlphaTopBar by uiPreferences.blurTintAlphaTopBar.collectAsState()
+        val blurTintAlphaCards by uiPreferences.blurTintAlphaCards.collectAsState()
+        val blurTintAlphaControls by uiPreferences.blurTintAlphaControls.collectAsState()
+        val appearanceGlassColorSource by uiPreferences.appearanceGlassColorSource.collectAsState()
 
         val blurPreferenceItem = if (appearanceStyle == AppearanceStyle.FROSTED_GLASS) {
             listOf(
@@ -106,14 +112,59 @@ object SettingsAppearanceScreen : SearchableSettings {
                     ),
                     title = stringResource(MR.strings.pref_blur_quality),
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appearanceGlassColorSource,
+                    entries = mapOf(
+                        AppearanceGlassColorSource.AUTO to stringResource(MR.strings.pref_glass_color_auto),
+                        AppearanceGlassColorSource.PRIMARY to stringResource(MR.strings.pref_glass_color_primary),
+                        AppearanceGlassColorSource.SECONDARY to stringResource(MR.strings.pref_glass_color_secondary),
+                        AppearanceGlassColorSource.TERTIARY to stringResource(MR.strings.pref_glass_color_tertiary),
+                        AppearanceGlassColorSource.SURFACE to stringResource(MR.strings.pref_glass_color_surface),
+                        AppearanceGlassColorSource.ACCENT to stringResource(MR.strings.pref_glass_color_accent),
+                    ),
+                    title = stringResource(MR.strings.pref_glass_color_source),
+                ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = (blurTintAlpha * 100).toInt(),
-                    title = stringResource(MR.strings.pref_blur_tint_alpha),
+                    value = (blurTintAlphaNavigation * 100).toInt(),
+                    title = stringResource(MR.strings.pref_blur_tint_alpha_nav),
                     valueRange = 0..100,
                     steps = 99,
-                    subtitle = "${(blurTintAlpha * 100).toInt()}%",
+                    subtitle = "${(blurTintAlphaNavigation * 100).toInt()}%",
                     onValueChanged = {
-                        uiPreferences.blurTintAlpha.set(it / 100f)
+                        uiPreferences.blurTintAlphaNavigation.set(it / 100f)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = (blurTintAlphaTopBar * 100).toInt(),
+                    title = stringResource(MR.strings.pref_blur_tint_alpha_topbar),
+                    valueRange = 0..100,
+                    steps = 99,
+                    subtitle = "${(blurTintAlphaTopBar * 100).toInt()}%",
+                    onValueChanged = {
+                        uiPreferences.blurTintAlphaTopBar.set(it / 100f)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = (blurTintAlphaCards * 100).toInt(),
+                    title = stringResource(MR.strings.pref_blur_tint_alpha_cards),
+                    valueRange = 0..100,
+                    steps = 99,
+                    subtitle = "${(blurTintAlphaCards * 100).toInt()}%",
+                    onValueChanged = {
+                        uiPreferences.blurTintAlphaCards.set(it / 100f)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = (blurTintAlphaControls * 100).toInt(),
+                    title = stringResource(MR.strings.pref_blur_tint_alpha_controls),
+                    valueRange = 0..100,
+                    steps = 99,
+                    subtitle = "${(blurTintAlphaControls * 100).toInt()}%",
+                    onValueChanged = {
+                        uiPreferences.blurTintAlphaControls.set(it / 100f)
                         true
                     },
                 ),

@@ -84,7 +84,7 @@ object AboutScreen : Screen() {
             ) {
                 item {
                     LogoHeader(
-                        iconPadding = PaddingValues(vertical = DS.Spacing.xxl),
+                        iconPadding = PaddingValues(vertical = DS.Spacing.logoHeaderPaddingLarge),
                     )
                 }
 

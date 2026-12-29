@@ -7,6 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
+import tachiyomi.presentation.core.design.AppearanceGlassColorSource
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -29,21 +30,52 @@ class UiPreferences(
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
-    private val appearanceStyleStorage = preferenceStore.getString("appearance_style", AppearanceStyle.STANDARD.name)
+    private val appearanceStyleStorage = preferenceStore.getString("appearance_style", AppearanceStyle.FROSTED_GLASS.name)
 
     init {
         if (appearanceStyleStorage.get() == "LIQUID_GLASS") {
             appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
         }
+        val liquidGlassMigration = preferenceStore.getBoolean("appearance_liquid_glass_default_v1", false)
+        if (!liquidGlassMigration.get()) {
+            if (appearanceStyleStorage.get() == AppearanceStyle.STANDARD.name) {
+                appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
+            }
+            val oldBlurIntensity = preferenceStore.getInt("appearance_blur_intensity", 16)
+            if (oldBlurIntensity.get() == 16) {
+                oldBlurIntensity.set(24)
+            }
+            val oldTintAlpha = preferenceStore.getFloat("pref_blur_tint_alpha", 0.88f)
+            if (oldTintAlpha.get() == 0.88f) {
+                oldTintAlpha.set(0.62f)
+            }
+            liquidGlassMigration.set(true)
+        }
+
+        val categoryTintMigration = preferenceStore.getBoolean("appearance_category_tint_alpha_v1", false)
+        if (!categoryTintMigration.get()) {
+            val currentTintAlpha = preferenceStore.getFloat("pref_blur_tint_alpha", 0.62f).get()
+            preferenceStore.getFloat("pref_blur_tint_alpha_nav", 0.62f).set(currentTintAlpha)
+            preferenceStore.getFloat("pref_blur_tint_alpha_topbar", 0.62f).set(currentTintAlpha)
+            preferenceStore.getFloat("pref_blur_tint_alpha_cards", 0.62f).set(currentTintAlpha)
+            preferenceStore.getFloat("pref_blur_tint_alpha_controls", 0.62f).set(currentTintAlpha)
+            categoryTintMigration.set(true)
+        }
     }
 
     /** Global shared-component surface treatment. */
     val appearanceStyle: Preference<AppearanceStyle> =
-        preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
+        preferenceStore.getEnum("appearance_style", AppearanceStyle.FROSTED_GLASS)
 
-    val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 16)
+    val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 24)
     val blurQuality: Preference<AppearanceBlurQuality> = preferenceStore.getEnum("pref_blur_quality", AppearanceBlurQuality.AUTO)
-    val blurTintAlpha: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha", 0.88f)
+    val blurTintAlpha: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha", 0.62f)
+    val blurTintAlphaNavigation: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha_nav", 0.62f)
+    val blurTintAlphaTopBar: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha_topbar", 0.62f)
+    val blurTintAlphaCards: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha_cards", 0.62f)
+    val blurTintAlphaControls: Preference<Float> = preferenceStore.getFloat("pref_blur_tint_alpha_controls", 0.62f)
+    val appearanceGlassColorSource: Preference<AppearanceGlassColorSource> =
+        preferenceStore.getEnum("appearance_glass_color_source", AppearanceGlassColorSource.AUTO)
     val blurApplyNavigation: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_nav", true)
     val blurApplyTopBar: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_topbar", true)
     val blurApplyCards: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_cards", true)

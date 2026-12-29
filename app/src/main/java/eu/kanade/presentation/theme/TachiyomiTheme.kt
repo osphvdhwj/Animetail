@@ -21,6 +21,12 @@ import tachiyomi.presentation.core.design.LocalAppearanceStyle
 import tachiyomi.presentation.core.design.LocalAppearanceBlurIntensity
 import tachiyomi.presentation.core.design.LocalAppearanceBlurQuality
 import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlpha
+import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlphaNavigation
+import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlphaTopBar
+import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlphaCards
+import tachiyomi.presentation.core.design.LocalAppearanceBlurTintAlphaControls
+import tachiyomi.presentation.core.design.LocalAppearanceGlassColorSource
+import tachiyomi.presentation.core.design.AppearanceGlassColorSource
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyNavigation
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyTopBar
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyCards
@@ -64,6 +70,11 @@ fun TachiyomiTheme(
     val appearanceBlurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
     val blurQuality by uiPreferences.blurQuality.collectAsState()
     val blurTintAlpha by uiPreferences.blurTintAlpha.collectAsState()
+    val blurTintAlphaNavigation by uiPreferences.blurTintAlphaNavigation.collectAsState()
+    val blurTintAlphaTopBar by uiPreferences.blurTintAlphaTopBar.collectAsState()
+    val blurTintAlphaCards by uiPreferences.blurTintAlphaCards.collectAsState()
+    val blurTintAlphaControls by uiPreferences.blurTintAlphaControls.collectAsState()
+    val appearanceGlassColorSource by uiPreferences.appearanceGlassColorSource.collectAsState()
     val blurApplyNavigation by uiPreferences.blurApplyNavigation.collectAsState()
     val blurApplyTopBar by uiPreferences.blurApplyTopBar.collectAsState()
     val blurApplyCards by uiPreferences.blurApplyCards.collectAsState()
@@ -75,6 +86,11 @@ fun TachiyomiTheme(
         appearanceBlurIntensity = appearanceBlurIntensity,
         blurQuality = blurQuality,
         blurTintAlpha = blurTintAlpha,
+        blurTintAlphaNavigation = blurTintAlphaNavigation,
+        blurTintAlphaTopBar = blurTintAlphaTopBar,
+        blurTintAlphaCards = blurTintAlphaCards,
+        blurTintAlphaControls = blurTintAlphaControls,
+        appearanceGlassColorSource = appearanceGlassColorSource,
         blurApplyNavigation = blurApplyNavigation,
         blurApplyTopBar = blurApplyTopBar,
         blurApplyCards = blurApplyCards,
@@ -100,9 +116,14 @@ private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
     appearanceStyle: AppearanceStyle,
-    appearanceBlurIntensity: Int = 16,
+    appearanceBlurIntensity: Int = 24,
     blurQuality: AppearanceBlurQuality = AppearanceBlurQuality.AUTO,
-    blurTintAlpha: Float = 0.88f,
+    blurTintAlpha: Float = 0.62f,
+    blurTintAlphaNavigation: Float = 0.62f,
+    blurTintAlphaTopBar: Float = 0.62f,
+    blurTintAlphaCards: Float = 0.62f,
+    blurTintAlphaControls: Float = 0.62f,
+    appearanceGlassColorSource: AppearanceGlassColorSource = AppearanceGlassColorSource.AUTO,
     blurApplyNavigation: Boolean = true,
     blurApplyTopBar: Boolean = true,
     blurApplyCards: Boolean = true,
@@ -133,6 +154,11 @@ private fun BaseTachiyomiTheme(
                 LocalAppearanceBlurIntensity provides effectiveBlurIntensity,
                 LocalAppearanceBlurQuality provides blurQuality,
                 LocalAppearanceBlurTintAlpha provides blurTintAlpha.coerceIn(0f, 1f),
+                LocalAppearanceBlurTintAlphaNavigation provides blurTintAlphaNavigation.coerceIn(0f, 1f),
+                LocalAppearanceBlurTintAlphaTopBar provides blurTintAlphaTopBar.coerceIn(0f, 1f),
+                LocalAppearanceBlurTintAlphaCards provides blurTintAlphaCards.coerceIn(0f, 1f),
+                LocalAppearanceBlurTintAlphaControls provides blurTintAlphaControls.coerceIn(0f, 1f),
+                LocalAppearanceGlassColorSource provides appearanceGlassColorSource,
                 LocalAppearanceBlurApplyNavigation provides blurApplyNavigation,
                 LocalAppearanceBlurApplyTopBar provides blurApplyTopBar,
                 LocalAppearanceBlurApplyCards provides blurApplyCards,

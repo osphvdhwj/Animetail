@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.presentation.design.DS
 
 @Composable
@@ -17,14 +16,13 @@ fun PreferenceGroupHeader(title: String) {
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = DS.Spacing.xs, top = DS.Spacing.md),
+            .padding(bottom = DS.Spacing.preferenceGroupBottom, top = DS.Spacing.preferenceGroupTop),
     ) {
         Text(
             text = title,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = DS.Spacing.settingsItemHorizontal),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = DS.TypeScale.body),
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

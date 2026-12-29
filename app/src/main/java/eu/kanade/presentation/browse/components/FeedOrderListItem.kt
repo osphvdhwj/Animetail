@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowDropUp
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Splitscreen
-import androidx.compose.material3.ElevatedCard
+import tachiyomi.presentation.core.components.material.ElevatedCard
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme

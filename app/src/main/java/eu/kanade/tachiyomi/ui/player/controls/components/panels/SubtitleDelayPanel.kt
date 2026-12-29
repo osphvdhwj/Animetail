@@ -37,7 +37,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import tachiyomi.presentation.core.components.material.Card
 import androidx.compose.material3.DropdownMenuItem
 import eu.kanade.presentation.components.DropdownMenu
 import androidx.compose.material3.FilledIconButton

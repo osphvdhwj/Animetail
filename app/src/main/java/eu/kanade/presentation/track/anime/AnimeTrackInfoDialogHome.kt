@@ -221,7 +221,7 @@ private fun TrackInfoItem(
 
         // AM (hide detail boxes for seasons) -->
         if (!isSeason) {
-            androidx.compose.material3.Surface(
+            tachiyomi.presentation.core.components.material.Surface(
                 shape = DS.radiusCard,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier

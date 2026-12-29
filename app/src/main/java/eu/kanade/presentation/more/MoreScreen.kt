@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.GetApp
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.QueryStats
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.GetApp
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
@@ -125,7 +124,7 @@ fun MoreScreen(
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),
                     subtitle = stringResource(MR.strings.downloaded_only_summary),
-                    icon = Icons.Outlined.CloudOff,
+                    icon = Icons.Rounded.CloudOff,
                     checked = downloadedOnly,
                     onCheckedChanged = onDownloadedOnlyChange,
                 )
@@ -158,7 +157,7 @@ fun MoreScreen(
                 item(key = "history_row") {
                     TextPreferenceWidget(
                         title = stringResource(MR.strings.history),
-                        icon = Icons.Outlined.History,
+                        icon = Icons.Rounded.History,
                         onPreferenceClick = onClickHistory,
                     )
                 }
@@ -196,7 +195,7 @@ fun MoreScreen(
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_download_queue),
                     subtitle = downloadSubtitle,
-                    icon = Icons.Outlined.GetApp,
+                    icon = Icons.Rounded.GetApp,
                     onPreferenceClick = onClickDownloadQueue,
                 )
             }
@@ -204,7 +203,7 @@ fun MoreScreen(
             item(key = "categories") {
                 TextPreferenceWidget(
                     title = stringResource(AYMR.strings.general_categories),
-                    icon = Icons.AutoMirrored.Outlined.Label,
+                    icon = Icons.Rounded.Label,
                     onPreferenceClick = onClickCategories,
                 )
             }
@@ -212,7 +211,7 @@ fun MoreScreen(
             item(key = "stats") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),
-                    icon = Icons.Outlined.QueryStats,
+                    icon = Icons.Rounded.QueryStats,
                     onPreferenceClick = onClickStats,
                 )
             }
@@ -220,7 +219,7 @@ fun MoreScreen(
             item(key = "storage") {
                 TextPreferenceWidget(
                     title = stringResource(AYMR.strings.label_storage),
-                    icon = Icons.Outlined.Storage,
+                    icon = Icons.Rounded.Storage,
                     onPreferenceClick = onClickStorage,
                 )
             }
@@ -228,7 +227,7 @@ fun MoreScreen(
             item(key = "local_video") {
                 TextPreferenceWidget(
                     title = stringResource(TLMR.strings.local_video_title),
-                    icon = Icons.Outlined.VideoLibrary,
+                    icon = Icons.Rounded.VideoLibrary,
                     onPreferenceClick = onClickPlayLocalVideo,
                 )
             }
@@ -236,7 +235,7 @@ fun MoreScreen(
             item(key = "data_and_storage") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_data_storage),
-                    icon = Icons.Outlined.Storage,
+                    icon = Icons.Rounded.Storage,
                     onPreferenceClick = onClickDataAndStorage,
                 )
             }
@@ -248,7 +247,7 @@ fun MoreScreen(
             item(key = "settings") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_settings),
-                    icon = Icons.Outlined.Settings,
+                    icon = Icons.Rounded.Settings,
                     onPreferenceClick = onClickSettings,
                 )
             }
@@ -256,7 +255,7 @@ fun MoreScreen(
             item(key = "about") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.pref_category_about),
-                    icon = Icons.Outlined.Info,
+                    icon = Icons.Rounded.Info,
                     onPreferenceClick = onClickAbout,
                 )
             }
@@ -264,7 +263,7 @@ fun MoreScreen(
             item(key = "help") {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_help),
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    icon = Icons.Rounded.HelpOutline,
                     onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
                 )
             }

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +55,8 @@ enum class AppearanceStyle {
 enum class AppearanceBlurQuality { AUTO, PERFORMANCE, QUALITY }
 enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
 
+enum class AppearanceGlassColorSource { AUTO, PRIMARY, SECONDARY, TERTIARY, SURFACE, ACCENT }
+
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
@@ -68,7 +72,12 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 /** Backdrop blur radius in dp; zero disables blur while retaining frosted surface translucency. */
 val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
 val LocalAppearanceBlurQuality = staticCompositionLocalOf { AppearanceBlurQuality.AUTO }
-val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.88f }
+val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.62f }
+val LocalAppearanceGlassColorSource = staticCompositionLocalOf { AppearanceGlassColorSource.AUTO }
+val LocalAppearanceBlurTintAlphaNavigation = staticCompositionLocalOf { 0.62f }
+val LocalAppearanceBlurTintAlphaTopBar = staticCompositionLocalOf { 0.62f }
+val LocalAppearanceBlurTintAlphaCards = staticCompositionLocalOf { 0.62f }
+val LocalAppearanceBlurTintAlphaControls = staticCompositionLocalOf { 0.62f }
 val LocalAppearanceBlurApplyNavigation = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyTopBar = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyCards = staticCompositionLocalOf { true }
@@ -101,8 +110,15 @@ object DS {
         val inline = 4.dp
         val pillHorizontal = 8.dp
         val pillVertical = 2.dp
-        val settingsItemHorizontal = 16.dp
+        val settingsItemHorizontal = 24.dp
         val settingsItemVertical = 10.dp
+        val preferenceHorizontal = 16.dp
+        val preferenceVertical = 16.dp
+        val preferenceIconGap = 8.dp
+        val preferenceGroupTop = 14.dp
+        val preferenceGroupBottom = 8.dp
+        val logoHeaderPadding = 32.dp
+        val logoHeaderPaddingLarge = 56.dp
         val segmentedInset = 3.dp
         val segmentedHorizontal = 10.dp
         val segmentedVertical = 6.dp
@@ -184,6 +200,7 @@ object DS {
         val touchTarget = 48.dp
         val listRowMinimum = 56.dp
         val toolbar = 56.dp
+        val logoHeaderIcon = 64.dp
         val navigationItem = 64.dp
         val navigationBarHeight = 80.dp
         val navigationRailMinWidth = 80.dp
@@ -346,6 +363,7 @@ object DS {
         val playerHint = 10.sp
         val libraryGridTitle = 12.sp
         val libraryGridTitleLineHeight = 18.sp
+        val settingsTitle = 16.sp
     }
 
 
@@ -390,6 +408,7 @@ object DS {
     /** Border thickness tokens. */
     val strokeNone = 0.dp
     val strokeHairline = 0.5.dp
+    val strokeGlass = 0.75.dp
     val strokeThin = 1.dp
     val strokeMedium = 1.5.dp
     val strokeThick = 2.dp
@@ -441,6 +460,12 @@ object DS {
         fun <T> foldFast() = spring<T>(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
+        )
+
+        /** Fluid spring for liquid glass presses and shared interaction feedback. */
+        fun <T> liquid() = spring<T>(
+            dampingRatio = 0.62f,
+            stiffness = 520f,
         )
 
         fun <T> fast() = tween<T>(durationFast, easing = easing)
@@ -553,7 +578,12 @@ fun Modifier.appearanceSurface(
     val style = LocalAppearanceStyle.current
     val blurIntensity = LocalAppearanceBlurIntensity.current
     val blurQuality = LocalAppearanceBlurQuality.current
-    val tintAlpha = LocalAppearanceBlurTintAlpha.current
+    val tintAlpha = when (category) {
+        AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurTintAlphaNavigation.current
+        AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurTintAlphaTopBar.current
+        AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurTintAlphaCards.current
+        AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurTintAlphaControls.current
+    }.coerceIn(0f, 1f)
     val categoryEnabled = when (category) {
         AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurApplyNavigation.current
         AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurApplyTopBar.current
@@ -566,24 +596,71 @@ fun Modifier.appearanceSurface(
         AppearanceBlurQuality.PERFORMANCE -> 0.65f
         AppearanceBlurQuality.QUALITY -> 1.25f
     }
-    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hazeState != null) {
+    val isFrosted = style == AppearanceStyle.FROSTED_GLASS
+    val colorScheme = MaterialTheme.colorScheme
+    val glassColorSource = LocalAppearanceGlassColorSource.current
+    val glassTint = when (glassColorSource) {
+        AppearanceGlassColorSource.AUTO -> when (category) {
+            AppearanceSurfaceCategory.NAVIGATION -> colorScheme.primary
+            AppearanceSurfaceCategory.TOP_BAR -> colorScheme.secondary
+            AppearanceSurfaceCategory.CARD -> colorScheme.tertiary
+            AppearanceSurfaceCategory.CONTROL -> accentTint
+        }
+        AppearanceGlassColorSource.PRIMARY -> colorScheme.primary
+        AppearanceGlassColorSource.SECONDARY -> colorScheme.secondary
+        AppearanceGlassColorSource.TERTIARY -> colorScheme.tertiary
+        AppearanceGlassColorSource.SURFACE -> colorScheme.surfaceContainerHigh
+        AppearanceGlassColorSource.ACCENT -> accentTint
+    }
+    val tintStrength = (tintAlpha * 0.62f).coerceIn(0f, 1f)
+    val hazeTints = listOf(
+        HazeTint(
+            Brush.linearGradient(
+                listOf(
+                    glassTint.copy(alpha = tintStrength),
+                    accentTint.copy(alpha = (tintStrength * 0.38f).coerceIn(0f, 1f)),
+                    colorScheme.surface.copy(alpha = (tintStrength * 0.16f).coerceIn(0f, 1f)),
+                ),
+            ),
+        ),
+    )
+    val blurModifier = if (isFrosted && categoryEnabled && blurIntensity > 0 && hazeState != null) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = (blurIntensity * qualityScale).dp
             noiseFactor = 0f
+            tints = hazeTints
+            fallbackTint = HazeTint(containerColor.copy(alpha = tintAlpha))
         }
     } else Modifier
-    val surfaceColor = if (style == AppearanceStyle.FROSTED_GLASS) {
+    val surfaceColor = if (isFrosted) {
         containerColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
     } else {
         containerColor
     }
     val surface = background(surfaceColor, shape)
+    val lightRim = containerColor.luminance() < 0.5f
+    val glassBorder = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = if (lightRim) 0.34f else 0.72f),
+            glassTint.copy(alpha = if (lightRim) 0.42f else 0.34f),
+            Color.White.copy(alpha = if (lightRim) 0.10f else 0.24f),
+        ),
+    )
+    val borderModifier = when {
+        isFrosted -> Modifier.border(
+            width = if (borderWidth > 0.dp) borderWidth else DS.strokeGlass,
+            brush = glassBorder,
+            shape = shape,
+        )
+        borderWidth > 0.dp -> Modifier.border(borderWidth, borderColor, shape)
+        else -> Modifier
+    }
     return this
         .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape) else Modifier)
         .clip(shape)
         .then(blurModifier)
         .then(surface)
-        .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, borderColor, shape) else Modifier)
+        .then(borderModifier)
 }
 
 @Composable
@@ -613,7 +690,7 @@ fun Modifier.glassIsland(
     containerColor = containerColor,
     accentTint = MaterialTheme.colorScheme.primary,
     borderColor = borderColor,
-    borderWidth = if (LocalAppearanceStyle.current == AppearanceStyle.STANDARD) 0.dp else 0.75.dp,
+    borderWidth = if (LocalAppearanceStyle.current == AppearanceStyle.STANDARD) 0.dp else DS.strokeGlass,
     shadowElevation = elevation,
 )
 
@@ -624,9 +701,15 @@ fun Modifier.glassIsland(
 fun Modifier.playerFrostedGlass(
     shape: Shape = DS.radiusPill,
     alpha: Float = 0.56f,
-): Modifier = this
-    .clip(shape)
-    .background(Color(0xFF14121A).copy(alpha = alpha), shape)
+): Modifier = appearanceSurface(
+    shape = shape,
+    containerColor = Color(0xFF14121A).copy(alpha = alpha),
+    accentTint = MaterialTheme.colorScheme.primary,
+    borderColor = Color.White.copy(alpha = 0.18f),
+    borderWidth = DS.strokeHairline,
+    shadowElevation = DS.elevationNone,
+    category = AppearanceSurfaceCategory.CONTROL,
+)
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.
@@ -634,6 +717,7 @@ fun Modifier.playerFrostedGlass(
 fun Modifier.bouncyPress(
     enabled: Boolean = true,
     pressedScale: Float = 0.95f,
+    liquidStretch: Float = 1.015f,
     interactionSource: MutableInteractionSource? = null,
 ): Modifier = composed {
     if (!enabled) return@composed this
@@ -642,13 +726,18 @@ fun Modifier.bouncyPress(
     val isPressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = DS.Motion.pop(),
+        animationSpec = DS.Motion.liquid(),
         label = "designSystemPressScale",
+    )
+    val stretch by animateFloatAsState(
+        targetValue = if (isPressed) liquidStretch else 1f,
+        animationSpec = DS.Motion.liquid(),
+        label = "designSystemPressStretch",
     )
 
     this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scale * stretch
+        scaleY = scale / stretch
     }
 }
 

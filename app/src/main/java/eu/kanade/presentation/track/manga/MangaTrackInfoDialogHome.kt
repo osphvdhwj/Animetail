@@ -222,7 +222,7 @@ private fun TrackInfoItem(
             )
         }
 
-        androidx.compose.material3.Surface(
+        tachiyomi.presentation.core.components.material.Surface(
             shape = DS.radiusCard,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier

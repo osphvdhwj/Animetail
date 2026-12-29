@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyClickable
@@ -52,54 +52,53 @@ internal fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
-    val groupPosition = LocalPreferenceGroupPosition.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .highlightBackground(highlighted)
-                .sizeIn(minHeight = minHeight)
-                .then(
-                    if (onClick != null) {
-                        Modifier.bouncyClickable(
-                            pressedScale = 0.97f,
-                            shape = DS.radiusSmall,
-                            onClick = onClick,
-                        )
-                    } else {
-                        Modifier
-                    },
+    Row(
+        modifier = modifier
+            .highlightBackground(highlighted)
+            .sizeIn(minHeight = minHeight)
+            .then(
+                if (onClick != null) {
+                    Modifier.bouncyClickable(
+                        pressedScale = 0.985f,
+                        shape = RectangleShape,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier.padding(
+                    start = PrefsHorizontalPadding,
+                    end = DS.Spacing.preferenceIconGap,
                 ),
-            verticalAlignment = Alignment.CenterVertically,
+                content = { icon() },
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = PrefsVerticalPadding),
         ) {
-            if (icon != null) {
-                Box(
-                    modifier = Modifier.padding(start = PrefsHorizontalPadding, end = DS.Spacing.sm),
-                    content = { icon() },
+            if (!title.isNullOrBlank()) {
+                Text(
+                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                    text = title,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
                 )
             }
-            Column(
-                modifier = Modifier.weight(1f).padding(vertical = PrefsVerticalPadding),
-            ) {
-                if (!title.isNullOrBlank()) {
-                    Text(
-                        modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-                        text = title,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 2,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                    )
-                }
-                subcomponent?.invoke(this)
-            }
-            if (widget != null) {
-                Box(modifier = Modifier.padding(end = PrefsHorizontalPadding), content = { widget() })
-            }
+            subcomponent?.invoke(this)
         }
-        if (groupPosition != PreferencePosition.Last && groupPosition != PreferencePosition.Single) {
-            HorizontalDivider(
-                thickness = DS.strokeHairline,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        if (widget != null) {
+            Box(
+                modifier = Modifier.padding(end = PrefsHorizontalPadding),
+                content = { widget() },
             )
         }
     }
@@ -139,5 +138,7 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
 }
 
 internal val TrailingWidgetBuffer = DS.Spacing.lg
-internal val PrefsHorizontalPadding = DS.Spacing.settingsItemHorizontal
-internal val PrefsVerticalPadding = DS.Spacing.settingsItemVertical
+internal val PrefsHorizontalPadding = DS.Spacing.preferenceHorizontal
+internal val PrefsVerticalPadding = DS.Spacing.preferenceVertical
+internal val TitleFontSize = DS.TypeScale.settingsTitle
+internal val DisabledAlpha = DS.Opacity.disabled

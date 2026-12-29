@@ -261,7 +261,7 @@ private fun AnimeHistoryScreenContent(
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode) {
-            androidx.compose.material3.Surface(
+            tachiyomi.presentation.core.components.material.Surface(
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = DS.elevationSubtle,
             ) {
@@ -303,7 +303,7 @@ private fun AnimeHistoryScreenContent(
                 }
             }
         } else {
-            androidx.compose.material3.Surface(
+            tachiyomi.presentation.core.components.material.Surface(
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = DS.elevationSubtle,
             ) {
@@ -383,7 +383,7 @@ private fun AnimeHistoryScreenContent(
                         val groupKey = "${entry.groupingMode}:${entry.date}"
                         activeGroupKey = groupKey
                         stickyHeader(key = "history_date_${entry.groupingMode}_${entry.date}") {
-                            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
+                            tachiyomi.presentation.core.components.material.Surface(color = MaterialTheme.colorScheme.surface) {
                                 val label = historyGroupLabel(entry.date, entry.groupingMode, relativeDates)
                                 val collapsed = groupKey in collapsedGroups
                                 HistoryDateHeader(

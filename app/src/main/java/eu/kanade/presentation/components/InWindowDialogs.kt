@@ -13,7 +13,7 @@ import tachiyomi.presentation.core.components.material.AlertDialogContent
 import androidx.compose.material3.AlertDialog as ComposeAlertDialog
 import androidx.compose.material3.BasicAlertDialog as ComposeBasicAlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import tachiyomi.presentation.core.components.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment

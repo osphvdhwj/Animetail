@@ -20,12 +20,8 @@ import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialog
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialogScreenModel
-import eu.kanade.tachiyomi.ui.entries.anime.cast.AnimeCastDialogs
-import eu.kanade.tachiyomi.ui.entries.anime.cast.rememberAnimeCastController
 import eu.kanade.tachiyomi.ui.history.historyLayoutAction
 import eu.kanade.tachiyomi.ui.history.showHistoryRemoved
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -38,10 +34,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
-import mihon.core.navigation.AnimeRoute
-import mihon.core.navigation.CategoryRoute
+import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.season.MigrateSeasonSelectScreen
+import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
+import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.MigrateSeasonSelectRoute
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
@@ -61,15 +57,7 @@ fun animeHistoryTab(
     val viewModel = metroViewModel<AnimeHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
-    val cast = rememberAnimeCastController()
     val scope = rememberCoroutineScope()
-
-    fun castEpisode(episode: Episode) {
-        scope.launch {
-            val anime = viewModel.getAnime(episode.animeId) ?: return@launch
-            cast.send(anime, listOf(episode))
-        }
-    }
 
     suspend fun openEpisode(context: Context, episode: Episode?) {
         val playerPreferences = context.appGraph.playerPreferences
@@ -120,27 +108,21 @@ fun animeHistoryTab(
                 searchQuery = searchQuery,
                 snackbarHostState = snackbarHostState,
                 actions = HistoryActions(
-                    onClickCover = { navigator.push(AnimeRoute(it.titleId)) },
+                    onClickCover = { navigator.push(AnimeScreen(it.titleId)) },
                     onClickResume = {
-                        viewModel.getNextEpisodeForAnime(it.titleId, it.itemId, toCast = cast.castsTappedEpisodes)
+                        viewModel.getNextEpisodeForAnime(it.titleId, it.itemId, toCast = false)
                     },
                     onClickFavorite = { viewModel.addFavorite(it.titleId) },
                     onRemove = viewModel::removeFromHistory,
                     onRemoveTitle = viewModel::removeTitleFromHistory,
                     onMarkSeen = viewModel::markEpisodesSeen,
-                    onCast = if (cast.canSendEpisodes) {
-                        { viewModel.getNextEpisodeForAnime(it.titleId, it.itemId, toCast = true) }
-                    } else {
-                        null
-                    },
+                    onCast = null,
                     onPlaySelected = ::playEntries,
-                    onCastSelected = ::castEntries.takeIf { cast.canSendEpisodes },
+                    onCastSelected = null,
                 ),
                 contentPadding = contentPadding,
             )
-            AnimeCastDialogs(cast)
-
-            val onDismissRequest = { viewModel.setDialog(null) }
+                        val onDismissRequest = { viewModel.setDialog(null) }
             when (val dialog = state.dialog) {
                 is AnimeHistoryViewModel.Dialog.DeleteAll -> {
                     HistoryDeleteAllDialog(
@@ -166,7 +148,7 @@ fun animeHistoryTab(
                     ChangeCategoryDialog(
                         initialSelection = dialog.initialSelection,
                         onDismissRequest = onDismissRequest,
-                        onEditCategories = { navigator.push(CategoryRoute) },
+                        onEditCategories = { navigator.push(CategoriesTab) },
                         onConfirm = { include, _ ->
                             viewModel.moveAnimeToCategoriesAndAddToLibrary(dialog.anime, include)
                         },
@@ -181,7 +163,7 @@ fun animeHistoryTab(
                         onDismissRequest = onDismissRequest,
                         onClickTitle = { navigator.push(AnimeRoute(dialog.oldAnime.id)) },
                         onClickSeasons = {
-                            navigator.push(MigrateSeasonSelectRoute(dialog.oldAnime.id, dialog.newAnime.id))
+                            navigator.push(MigrateSeasonSelectScreen(dialog.oldAnime, dialog.newAnime))
                         },
                         onPopScreen = { navigator.replace(AnimeRoute(dialog.oldAnime.id)) },
                     )
@@ -198,7 +180,6 @@ fun animeHistoryTab(
 
             LaunchedEffect(Unit) {
                 // AM (DISCORD) -->
-                DiscordRPCService.setScreen(context, DiscordScreen.HISTORY)
                 // <-- AM (DISCORD)
                 var removalSnackbar: Job? = null
                 viewModel.events.collect { e ->
@@ -224,7 +205,6 @@ fun animeHistoryTab(
 
                         is AnimeHistoryViewModel.Event.OpenEpisode -> openEpisode(context, e.episode)
 
-                        is AnimeHistoryViewModel.Event.CastEpisode -> castEpisode(e.episode)
                     }
                 }
             }
@@ -232,13 +212,7 @@ fun animeHistoryTab(
             LaunchedEffect(Unit) {
                 resumeLastEpisodeSeenEvent.receiveAsFlow().collectLatest {
                     val episode = viewModel.getNextEpisode()
-                    if (episode != null &&
-                        cast.castsTappedEpisodes
-                    ) {
-                        castEpisode(episode)
-                    } else {
-                        openEpisode(context, episode)
-                    }
+                    openEpisode(context, episode)
                 }
             }
         },

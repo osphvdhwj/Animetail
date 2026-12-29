@@ -1206,4 +1206,20 @@
     <string name="anilist_sync_error">Couldn't sync AniList</string>
     <string name="anilist_retry">Retry</string>
     <string name="history_open_details">View details</string>
+    <string name="history_continue_reading">Continue reading</string>
+    <string name="history_chapter_number">Ch. %1$s</string>
+    <string name="history_page_number">Page %1$s</string>
+    <string name="history_read">Read</string>
+    <string name="history_removed">Removed from history</string>
+    <string name="history_undo">Undo</string>
+    <string name="history_remove_entry">Remove from history</string>
+    <string name="history_remove_all_of_title">Remove all history of this title</string>
+    <string name="history_show_more">Show %1$d more</string>
+    <string name="history_show_less">Show less</string>
+    <string name="history_last_opened">last opened %1$s</string>
+    <string name="follow_system">Follow system</string>
+    <!-- "Follow" as in "adhere to", "align with" (the language default) -->
+    <string name="follow_language">Follow language</string>
+    <string name="time_24_hours">24-hour</string>
+    <string name="time_12_hours">12-hour</string>
 </resources>

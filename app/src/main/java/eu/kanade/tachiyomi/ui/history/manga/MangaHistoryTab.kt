@@ -19,8 +19,6 @@ import eu.kanade.presentation.entries.manga.DuplicateMangaDialog
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
-import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
 import eu.kanade.tachiyomi.ui.category.CategoriesShowMangaEvent
@@ -35,9 +33,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import mihon.core.navigation.CategoryRoute
+import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
+import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.MangaRoute
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.i18n.MR
@@ -84,7 +82,7 @@ fun mangaHistoryTab(
                 searchQuery = searchQuery,
                 snackbarHostState = snackbarHostState,
                 actions = HistoryActions(
-                    onClickCover = { navigator.push(MangaRoute(it.titleId)) },
+                    onClickCover = { navigator.push(MangaScreen(it.titleId)) },
                     onClickResume = { viewModel.getNextChapterForManga(it.titleId, it.itemId) },
                     onClickFavorite = { viewModel.addFavorite(it.titleId) },
                     onRemove = viewModel::removeFromHistory,
@@ -109,7 +107,7 @@ fun mangaHistoryTab(
                         onConfirm = {
                             viewModel.addFavorite(dialog.manga)
                         },
-                        onOpenManga = { navigator.push(MangaRoute(dialog.duplicate.id)) },
+                        onOpenManga = { navigator.push(MangaScreen(dialog.duplicate.id)) },
                         onMigrate = {
                             viewModel.showMigrateDialog(dialog.manga, dialog.duplicate)
                         },
@@ -121,7 +119,7 @@ fun mangaHistoryTab(
                         initialSelection = dialog.initialSelection,
                         onDismissRequest = onDismissRequest,
                         onEditCategories = {
-                            navigator.push(CategoryRoute)
+                            navigator.push(CategoriesTab)
                             resultEventBus.sendResult(result = CategoriesShowMangaEvent)
                         },
                         onConfirm = { include, _ ->
@@ -136,8 +134,8 @@ fun mangaHistoryTab(
                         newManga = dialog.newManga,
                         screenModel = metroViewModel<MigrateMangaDialogScreenModel>(),
                         onDismissRequest = onDismissRequest,
-                        onClickTitle = { navigator.push(MangaRoute(dialog.oldManga.id)) },
-                        onPopScreen = { navigator.replace(MangaRoute(dialog.newManga.id)) },
+                        onClickTitle = { navigator.push(MangaScreen(dialog.oldManga.id)) },
+                        onPopScreen = { navigator.replace(MangaScreen(dialog.newManga.id)) },
                     )
                 }
 
@@ -152,7 +150,6 @@ fun mangaHistoryTab(
 
             LaunchedEffect(Unit) {
                 // AM (DISCORD) -->
-                DiscordRPCService.setMangaScreen(context, DiscordScreen.HISTORY)
                 // <-- AM (DISCORD)
                 var removalSnackbar: Job? = null
                 viewModel.events.collect { e ->

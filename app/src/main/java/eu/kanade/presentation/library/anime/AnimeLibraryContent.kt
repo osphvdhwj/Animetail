@@ -111,7 +111,7 @@ fun AnimeLibraryContent(
                 state = pagerState,
                 contentPadding = PaddingValues(
                     top = topInset + if (showTabs) tabRowHeight else 0.dp,
-                    bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance),
+                    bottom = contentPadding.calculateBottomPadding() + DS.Spacing.lg,
                 ),
                 hasActiveFilters = hasActiveFilters,
                 selectedAnime = selection,

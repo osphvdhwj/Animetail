@@ -49,7 +49,7 @@ fun MangaHistoryItem(
         unitBadge = if (history.chapterNumber > -1) "Ch ${formatChapterNumber(history.chapterNumber)}" else null,
         episodeOrChapterName = chapterName,
         timestampText = readAt,
-        activityCountText = "${history.readCount} chapters read",
+        activityCountText = if (history.readCount == 1) "1 chapter read" else "${history.readCount} chapters read",
         coverBadgeText = badgeText,
         coverBadgeCompleted = readState,
         progressFraction = if (readState) 1f else null,

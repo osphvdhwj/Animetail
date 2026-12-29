@@ -22,10 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -289,34 +285,16 @@ object HomeScreen : Screen() {
                     contentWindowInsets = WindowInsets(0),
                     provideHazeSource = false,
                 ) { contentPadding ->
-                    val useFloatingPill = !isTabletUi() && navBarStyle == NavBarStyle.FLOATING_PILL
-                    val layoutDirection = LocalLayoutDirection.current
-                    // The floating pill must sit over the page content, not over an empty
-                    // strip. Drop the outer bottom padding for pill mode and pass the bar
-                    // height as overlay clearance so nested tab content pads its own lists.
-                    val contentLayoutPadding = if (useFloatingPill) {
-                        PaddingValues(
-                            start = contentPadding.calculateStartPadding(layoutDirection),
-                            top = contentPadding.calculateTopPadding(),
-                            end = contentPadding.calculateEndPadding(layoutDirection),
-                            bottom = 0.dp,
-                        )
-                    } else {
-                        contentPadding
-                    }
-                    val overlayClearance = if (useFloatingPill) {
-                        contentPadding.calculateBottomPadding()
-                    } else {
-                        0.dp
-                    }
+                    // Keep every tab above the bottom bar, in standard and floating pill
+                    // styles, so lists and cards are never cut off or covered by it.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(contentLayoutPadding)
-                            .consumeWindowInsets(contentLayoutPadding),
+                            .padding(contentPadding)
+                            .consumeWindowInsets(contentPadding),
                     ) {
                         CompositionLocalProvider(
-                            LocalNavigationBarOverlayClearance provides overlayClearance,
+                            LocalNavigationBarOverlayClearance provides 0.dp,
                         ) {
                             AnimatedContent(
                                 targetState = tabNavigator.current,

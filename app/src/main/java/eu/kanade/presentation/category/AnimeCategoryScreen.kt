@@ -2,7 +2,9 @@ package eu.kanade.presentation.category
 
 import eu.kanade.presentation.design.DS
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,12 +138,32 @@ private fun CategoryContent(
     androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
     settingsContent()
     if (selectedIds.isNotEmpty()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.sm), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            AppIconButton(onClick = onClearSelection) { Icon(Icons.Outlined.Close, contentDescription = "Clear selection") }
-            Text(stringResource(MR.strings.selected_count, selectedIds.size), modifier = Modifier.weight(1f))
-            TextButton(onClick = onSelectAll) { Text(stringResource(if (selectedIds == categoriesState.drop(1).filter { it.id != 0L }.map { it.id }.toSet()) MR.strings.action_deselect_all else MR.strings.action_select_all)) }
-            TextButton(onClick = onBulkDelete) { Text(stringResource(MR.strings.action_delete)) }
-            TextButton(enabled = selectedIds.size == 1, onClick = { categoriesState.firstOrNull { it.id in selectedIds }?.let(onClickRename) }) { Text(stringResource(MR.strings.action_rename_category)) }
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.sm)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                AppIconButton(onClick = onClearSelection) { Icon(Icons.Outlined.Close, contentDescription = "Clear selection") }
+                Text(stringResource(MR.strings.selected_count, selectedIds.size), modifier = Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xxs),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onSelectAll) {
+                    Text(
+                        stringResource(if (selectedIds == categoriesState.drop(1).filter { it.id != 0L }.map { it.id }.toSet()) MR.strings.action_deselect_all else MR.strings.action_select_all),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                TextButton(onClick = onBulkDelete) {
+                    Text(stringResource(MR.strings.action_delete), maxLines = 1, softWrap = false)
+                }
+                TextButton(enabled = selectedIds.size == 1, onClick = { categoriesState.firstOrNull { it.id in selectedIds }?.let(onClickRename) }) {
+                    Text(stringResource(MR.strings.action_rename_category), maxLines = 1, softWrap = false)
+                }
+            }
         }
     }
     LazyColumn(
@@ -150,7 +173,7 @@ private fun CategoryContent(
             start = DS.Spacing.md,
             end = DS.Spacing.md,
             top = DS.Spacing.sm,
-            bottom = DS.Size.dialogMaxWidth,
+            bottom = DS.Spacing.xl,
         ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {

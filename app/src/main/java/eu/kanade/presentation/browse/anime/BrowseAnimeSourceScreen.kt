@@ -1,6 +1,10 @@
 ﻿package eu.kanade.presentation.browse.anime
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.material.icons.Icons
@@ -14,12 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceComfortableGrid
 import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceCompactGrid
 import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceList
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import kotlinx.collections.immutable.persistentListOf
@@ -130,48 +136,62 @@ fun BrowseAnimeSourceContent(
         return
     }
 
-    when (displayMode) {
-        LibraryDisplayMode.ComfortableGrid -> {
-            BrowseAnimeSourceComfortableGrid(
-                animeList = animeList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-            )
-        }
+    val layoutDirection = LocalLayoutDirection.current
+    val listContentPadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        top = contentPadding.calculateTopPadding(),
+        end = contentPadding.calculateEndPadding(layoutDirection),
+        bottom = DS.Spacing.sm,
+    )
 
-        // KMK -->
-        LibraryDisplayMode.ComfortableGridPanorama -> {
-            BrowseAnimeSourceComfortableGrid(
-                animeList = animeList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-            )
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = contentPadding.calculateBottomPadding()),
+    ) {
+        when (displayMode) {
+            LibraryDisplayMode.ComfortableGrid -> {
+                BrowseAnimeSourceComfortableGrid(
+                    animeList = animeList,
+                    columns = columns,
+                    contentPadding = listContentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                )
+            }
 
-        // KMK <--
-        LibraryDisplayMode.List -> {
-            BrowseAnimeSourceList(
-                animeList = animeList,
-                entries = entries,
-                topBarHeight = topBarHeight,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-            )
-        }
+            // KMK -->
+            LibraryDisplayMode.ComfortableGridPanorama -> {
+                BrowseAnimeSourceComfortableGrid(
+                    animeList = animeList,
+                    columns = columns,
+                    contentPadding = listContentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                )
+            }
 
-        LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
-            BrowseAnimeSourceCompactGrid(
-                animeList = animeList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-            )
+            // KMK <--
+            LibraryDisplayMode.List -> {
+                BrowseAnimeSourceList(
+                    animeList = animeList,
+                    entries = entries,
+                    topBarHeight = topBarHeight,
+                    contentPadding = listContentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                )
+            }
+
+            LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
+                BrowseAnimeSourceCompactGrid(
+                    animeList = animeList,
+                    columns = columns,
+                    contentPadding = listContentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                )
+            }
         }
     }
 }

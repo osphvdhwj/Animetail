@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -211,11 +207,6 @@ fun HomeFeedScreen(
             top = padding.calculateTopPadding(),
             end = padding.calculateEndPadding(layoutDirection),
         )
-        val navBottomInset = WindowInsets.navigationBars
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues()
-            .calculateBottomPadding()
-
         tachiyomi.presentation.core.components.material.PullRefresh(
             refreshing = state.isRefreshing,
             onRefresh = { model.refresh() },
@@ -253,7 +244,7 @@ fun HomeFeedScreen(
                         ),
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding(),
-                        bottom = maxOf(DS.navIslandBottomClearance + DS.Spacing.xs, DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset),
+                        bottom = DS.Spacing.lg,
                     ),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 ) {

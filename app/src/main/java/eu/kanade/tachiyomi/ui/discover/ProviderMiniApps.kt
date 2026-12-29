@@ -23,6 +23,7 @@ import eu.kanade.presentation.components.PillTabRow
 import eu.kanade.presentation.components.SegmentedPillOption
 import eu.kanade.presentation.components.SegmentedPillSwitcher
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AlertDialog as InWindowAlertDialog
 import eu.kanade.presentation.design.DS
@@ -531,7 +532,7 @@ private fun MiniHome(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             if (provider.totalUnits > 0L) "${provider.progress.toInt()} / ${provider.totalUnits}" else "${provider.progress.toInt()} completed",
                             style = MaterialTheme.typography.labelSmall,
@@ -559,7 +560,7 @@ private fun MiniHome(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(entry.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(statusLabel(capability.trackerId, entry, provider), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -575,7 +576,7 @@ private fun MiniHome(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(event.title, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        Text(event.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(event.status + " · " + event.progress.toInt(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
@@ -606,10 +607,10 @@ private fun MiniHome(
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 OutlinedButton(onClick = actions.manage, modifier = Modifier.weight(1f)) {
-                    Text(if (capability.loggedIn) "Account" else "Connect")
+                    Text(if (capability.loggedIn) "Account" else "Connect", maxLines = 1, softWrap = false)
                 }
                 Button(onClick = actions.sync, enabled = pending > 0, modifier = Modifier.weight(1f)) {
-                    Text("Sync · " + pending)
+                    Text("Sync · " + pending, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -714,23 +715,26 @@ private fun MiniLibrary(
                                 color = spec.accent,
                             )
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (capability.supportsQueuedUpdates && provider.syncEnabled && total > 0L) {
+                        if (capability.supportsQueuedUpdates && provider.syncEnabled && total > 0L) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = {
                                     val next = (provider.progress - 1.0).coerceAtLeast(0.0)
                                     actions.edit(entry.id, next, if (next == 0.0) "PLANNING" else "CURRENT", entry.score, capability.trackerId)
-                                }) { Text("−1") }
+                                }) { Text("−1", maxLines = 1, softWrap = false) }
                                 TextButton(onClick = {
                                     val next = (provider.progress + 1.0).coerceAtMost(total.toDouble())
                                     actions.edit(entry.id, next, if (next >= total) "COMPLETED" else "CURRENT", entry.score, capability.trackerId)
-                                }) { Text("+1") }
+                                }) { Text("+1", maxLines = 1, softWrap = false) }
                                 TextButton(onClick = {
                                     actions.edit(entry.id, total.toDouble(), "COMPLETED", entry.score, capability.trackerId)
-                                }) { Text("Complete", color = spec.accent) }
+                                }) { Text("Complete", color = spec.accent, maxLines = 1, softWrap = false) }
                             }
-                            Spacer(Modifier.weight(1f))
-                            if (provider.trackingUrl.isNotBlank()) {
-                                TextButton(onClick = { actions.open(provider.trackingUrl) }) { Text("Open website", color = spec.accent) }
+                        }
+                        if (provider.trackingUrl.isNotBlank()) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { actions.open(provider.trackingUrl) }) {
+                                    Text("Open website", color = spec.accent, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                         if (provider.isPrivate && spec.privacy) {

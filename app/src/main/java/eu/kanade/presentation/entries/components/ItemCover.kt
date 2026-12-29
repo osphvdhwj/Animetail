@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -34,7 +33,7 @@ enum class ItemCover(val ratio: Float) {
         AsyncImage(
             model = data,
             onSuccess = { onImageSuccess?.invoke(it) },
-            placeholder = ColorPainter(CoverPlaceholderColor),
+            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
             error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
             contentDescription = contentDescription,
             modifier = modifier
@@ -50,5 +49,3 @@ enum class ItemCover(val ratio: Float) {
         )
     }
 }
-
-private val CoverPlaceholderColor = Color(0x1F888888)

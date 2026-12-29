@@ -18,8 +18,10 @@
 
 package tachiyomi.presentation.core.components.material
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.MutableWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -46,7 +48,9 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
+import dev.chrisbanes.haze.hazeSource
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.LocalHazeState
 import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import kotlin.math.max
 
@@ -112,6 +116,7 @@ fun Scaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    provideHazeSource: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // Tachiyomi: Handle consumed window insets
@@ -137,6 +142,7 @@ fun Scaffold(
             snackbar = snackbarHost,
             contentWindowInsets = remainingWindowInsets,
             fab = floatingActionButton,
+            provideHazeSource = provideHazeSource,
         )
     }
 }
@@ -164,8 +170,10 @@ private fun ScaffoldLayout(
     fab: @Composable () -> Unit,
     contentWindowInsets: WindowInsets,
     bottomBar: @Composable () -> Unit,
+    provideHazeSource: Boolean,
 ) {
     val overlayBottomClearance = LocalNavigationBarOverlayClearance.current
+    val hazeState = LocalHazeState.current
     SubcomposeLayout { constraints ->
         val layoutWidth = constraints.maxWidth
         val layoutHeight = constraints.maxHeight
@@ -282,7 +290,19 @@ private fun ScaffoldLayout(
                     ),
                     end = insets.calculateEndPadding((this@SubcomposeLayout).layoutDirection),
                 )
-                content(innerPadding)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (provideHazeSource && hazeState != null) {
+                                Modifier.hazeSource(state = hazeState, zIndex = -1f)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    content(innerPadding)
+                }
             }.fastMap { it.measure(looseConstraints) }
 
             // Placing to control drawing order to match default elevation of each placeable

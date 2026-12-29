@@ -95,8 +95,8 @@ object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SliderPreference(
                     value = blurIntensity,
                     title = stringResource(MR.strings.pref_blur_intensity),
-                    valueRange = 0..32,
-                    steps = 31,
+                    valueRange = 0..48,
+                    steps = 47,
                     subtitle = "$blurIntensity dp",
                     onValueChanged = {
                         uiPreferences.appearanceBlurIntensity.set(it)

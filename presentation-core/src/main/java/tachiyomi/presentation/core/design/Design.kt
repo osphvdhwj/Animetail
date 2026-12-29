@@ -57,6 +57,13 @@ enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
 
 enum class AppearanceGlassColorSource { AUTO, PRIMARY, SECONDARY, TERTIARY, SURFACE, ACCENT }
 
+/**
+ * Optional category override for a component subtree. Top bars provide TOP_BAR so every
+ * floating control inside them (media switcher, icon buttons, search field) uses the same
+ * top-bar blur setting.
+ */
+val LocalAppearanceSurfaceCategory = staticCompositionLocalOf<AppearanceSurfaceCategory?> { null }
+
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
@@ -70,7 +77,7 @@ val LocalNavigationBarOverlayClearance = compositionLocalOf { 0.dp }
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 /** Backdrop blur radius in dp; zero disables blur while retaining frosted surface translucency. */
-val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 16 }
+val LocalAppearanceBlurIntensity = staticCompositionLocalOf { 24 }
 val LocalAppearanceBlurQuality = staticCompositionLocalOf { AppearanceBlurQuality.AUTO }
 val LocalAppearanceBlurTintAlpha = staticCompositionLocalOf { 0.62f }
 val LocalAppearanceGlassColorSource = staticCompositionLocalOf { AppearanceGlassColorSource.AUTO }
@@ -398,9 +405,10 @@ object DS {
 
     /**
      * Single shape token for every icon-only action button (back, search, sort, overflow, etc.).
+     * A full pill keeps toolbar actions circular and separate, like the floating navigation pill.
      * Change this token to restyle all icon buttons together.
      */
-    val radiusIconButton = RoundedCornerShape(12.dp)
+    val radiusIconButton = RoundedCornerShape(100.dp)
 
     /** Bottom clearance token matching the floating bottom navigation island height + margin. */
     val navIslandBottomClearance = 96.dp
@@ -578,29 +586,26 @@ fun Modifier.appearanceSurface(
     val style = LocalAppearanceStyle.current
     val blurIntensity = LocalAppearanceBlurIntensity.current
     val blurQuality = LocalAppearanceBlurQuality.current
-    val tintAlpha = when (category) {
+    val effectiveCategory = LocalAppearanceSurfaceCategory.current ?: category
+    val tintAlpha = when (effectiveCategory) {
         AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurTintAlphaNavigation.current
         AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurTintAlphaTopBar.current
         AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurTintAlphaCards.current
         AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurTintAlphaControls.current
     }.coerceIn(0f, 1f)
-    val categoryEnabled = when (category) {
+    val categoryEnabled = when (effectiveCategory) {
         AppearanceSurfaceCategory.NAVIGATION -> LocalAppearanceBlurApplyNavigation.current
         AppearanceSurfaceCategory.TOP_BAR -> LocalAppearanceBlurApplyTopBar.current
         AppearanceSurfaceCategory.CARD -> LocalAppearanceBlurApplyCards.current
         AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurApplyControls.current
     }
     val hazeState = LocalHazeState.current
-    val qualityScale = when (blurQuality) {
-        AppearanceBlurQuality.AUTO -> 1f
-        AppearanceBlurQuality.PERFORMANCE -> 0.65f
-        AppearanceBlurQuality.QUALITY -> 1.25f
-    }
+    val qualityScale = blurQuality.scale()
     val isFrosted = style == AppearanceStyle.FROSTED_GLASS
     val colorScheme = MaterialTheme.colorScheme
     val glassColorSource = LocalAppearanceGlassColorSource.current
     val glassTint = when (glassColorSource) {
-        AppearanceGlassColorSource.AUTO -> when (category) {
+        AppearanceGlassColorSource.AUTO -> when (effectiveCategory) {
             AppearanceSurfaceCategory.NAVIGATION -> colorScheme.primary
             AppearanceSurfaceCategory.TOP_BAR -> colorScheme.secondary
             AppearanceSurfaceCategory.CARD -> colorScheme.tertiary
@@ -696,20 +701,41 @@ fun Modifier.glassIsland(
 
 /**
  * Dark-scrim frosted glass pill tuned for video player HUD controls overlaid on bright video frames.
+ * Applies Haze backdrop blur when the shared Haze source and the controls blur setting are active;
+ * otherwise it falls back to the dark scrim alone.
  */
 @Composable
 fun Modifier.playerFrostedGlass(
     shape: Shape = DS.radiusPill,
     alpha: Float = 0.56f,
-): Modifier = appearanceSurface(
-    shape = shape,
-    containerColor = Color(0xFF14121A).copy(alpha = alpha),
-    accentTint = MaterialTheme.colorScheme.primary,
-    borderColor = Color.White.copy(alpha = 0.18f),
-    borderWidth = DS.strokeHairline,
-    shadowElevation = DS.elevationNone,
-    category = AppearanceSurfaceCategory.CONTROL,
-)
+): Modifier {
+    val blurIntensity = LocalAppearanceBlurIntensity.current
+    val blurQuality = LocalAppearanceBlurQuality.current
+    val controlsEnabled = LocalAppearanceBlurApplyControls.current
+    val hazeState = LocalHazeState.current
+    val activeHaze = hazeState.takeIf { controlsEnabled && blurIntensity > 0 }
+    // Lighten the scrim when blur is active so the backdrop blur stays visible.
+    val scrimAlpha = if (activeHaze != null) alpha * 0.6f else alpha
+    return this
+        .clip(shape)
+        .then(
+            if (activeHaze != null) {
+                Modifier.hazeEffect(state = activeHaze) {
+                    blurRadius = (blurIntensity * blurQuality.scale()).dp
+                    noiseFactor = 0f
+                }
+            } else {
+                Modifier
+            },
+        )
+        .background(Color(0xFF14121A).copy(alpha = scrimAlpha), shape)
+}
+
+private fun AppearanceBlurQuality.scale(): Float = when (this) {
+    AppearanceBlurQuality.AUTO -> 1f
+    AppearanceBlurQuality.PERFORMANCE -> 0.75f
+    AppearanceBlurQuality.QUALITY -> 1.4f
+}
 
 /**
  * Bouncy spring press scale feedback matching the nav bar spring feel across interactive surfaces.

@@ -17,8 +17,8 @@ import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.items.episode.interactor.SetSeenStatus
+import eu.kanade.presentation.components.calendar.firstDayOfWeekOf
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
-import eu.kanade.presentation.updates.anime.AnimeUpdatesUiModel
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
@@ -43,9 +43,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import logcat.LogPriority
+import mihon.domain.calendar.DateGroupEntry
+import mihon.domain.calendar.groupByDay
+import mihon.domain.calendar.itemsInDisplayOrder
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -60,7 +64,11 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.anime.model.AnimeUpdatesWithRelations
+import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.matchesMarkFilters
+import tachiyomi.domain.updates.model.toBooleanOrNull
 import tachiyomi.domain.updates.service.UpdatesPreferences
+import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -78,7 +86,7 @@ class AnimeUpdatesViewModel(
     private val getAnime: GetAnime,
     private val getEpisode: GetEpisode,
     private val libraryPreferences: LibraryPreferences,
-    private val updatesPreferences: UpdatesPreferences,
+    val updatesPreferences: UpdatesPreferences,
     downloadPreferences: DownloadPreferences,
 ) : ViewModel() {
 
@@ -120,63 +128,67 @@ class AnimeUpdatesViewModel(
         }
     }
 
+    private val newCount = getUpdates.subscribe(
+        seen = false,
+        after = Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault())
+            .toEpochMilliseconds(),
+    )
+        .map { it.size }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
+
     private val updateItems = combine(
-        // needed for SQL filters (unseen, started, bookmarked, scanlators, categories)
-        getUpdatesItemPreferenceFlow()
+        combine(
+            updatesPreferences.animeQuickFilter.changes(),
+            updatesPreferences.animeFilterBookmarked.changes(),
+            updatesPreferences.animeFilterFillermarked.changes(),
+            ::Triple,
+        )
             .distinctUntilChanged()
-            .flatMapLatest {
+            .flatMapLatest { (quickFilter, bookmarkFilter, fillermarkFilter) ->
                 getUpdates.subscribe(
                     Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()),
-                    unread = it.filterUnseen.toBooleanOrNull(),
-                    started = it.filterStarted.toBooleanOrNull(),
-                    bookmarked = it.filterBookmarked.toBooleanOrNull(),
-                    hideExcludedScanlators = it.filterExcludedScanlators,
-                    includedCategories = it.filterIncludedCategories,
-                    excludedCategories = it.filterExcludedCategories,
+                    unread = if (quickFilter == UpdatesQuickFilter.UNSEEN) true else null,
+                    started = if (quickFilter == UpdatesQuickFilter.STARTED) true else null,
+                    bookmarked = bookmarkFilter.toBooleanOrNull(),
                 ).distinctUntilChanged()
+                    .map { updates ->
+                        updates.filter {
+                            matchesMarkFilters(
+                                bookmarked = it.bookmark,
+                                fillermarked = it.fillermark,
+                                bookmarkFilter = bookmarkFilter,
+                                fillermarkFilter = fillermarkFilter,
+                            )
+                        }
+                    }
             },
         downloadCache.changes,
         downloadManager.queueState,
-        // needed for Kotlin filters (downloaded)
-        getUpdatesItemPreferenceFlow().distinctUntilChanged { old, new ->
-            old.filterDownloaded == new.filterDownloaded
-        },
-    ) { updates, _, _, itemPreferences ->
-        updates
-            .toUpdateItems()
-            .applyFilters(itemPreferences)
+    ) { updates, _, _ ->
+        updates.toUpdateItems()
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
-
-    private val hasActiveFilters = getUpdatesItemPreferenceFlow()
-        .map { prefs ->
-            listOf(
-                prefs.filterUnseen,
-                prefs.filterDownloaded,
-                prefs.filterStarted,
-                prefs.filterBookmarked,
-            )
-                .any { it != TriState.DISABLED } ||
-                prefs.filterExcludedScanlators ||
-                listOf(
-                    prefs.filterIncludedCategories,
-                    prefs.filterExcludedCategories,
-                )
-                    .any { it.isNotEmpty() }
-        }
-        .distinctUntilChanged()
 
     val state: StateFlow<State> = combine(
         updateItems,
         selectedEpisodeIds,
         downloadStates,
         dialog,
-        hasActiveFilters,
-    ) { items, selectedIds, downloads, dialog, hasActiveFilters ->
+        combine(
+            updatesPreferences.animeQuickFilter.changes(),
+            updatesPreferences.animeFilterBookmarked.changes(),
+            updatesPreferences.animeFilterFillermarked.changes(),
+            newCount,
+            ::MarkFilters,
+        ),
+    ) { items, selectedIds, downloads, dialog, (quickFilter, bookmarkFilter, fillermarkFilter, newCount) ->
         State(
             isLoading = items == null,
-            hasActiveFilters = hasActiveFilters,
+            quickFilter = quickFilter,
+            newCount = newCount,
+            activeFilterCount = listOf(bookmarkFilter, fillermarkFilter).count { it != TriState.DISABLED },
             items = items.orEmpty().map { item ->
                 val download = downloads[item.update.episodeId]
                 item.copy(
@@ -192,11 +204,24 @@ class AnimeUpdatesViewModel(
                         item.downloadProgressProvider
                     },
                 )
+            }.filter {
+                it.matches(quickFilter) &&
+                    matchesMarkFilters(it.update.bookmark, it.update.fillermark, bookmarkFilter, fillermarkFilter)
             },
             dialog = dialog,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+
+    private fun AnimeUpdatesItem.matches(filter: UpdatesQuickFilter): Boolean = filter.matches(
+        seen = update.seen,
+        started = update.lastSecondSeen > 0L,
+        downloaded = downloadStateProvider() == AnimeDownload.State.DOWNLOADED,
+    )
+
+    fun setQuickFilter(filter: UpdatesQuickFilter) {
+        updatesPreferences.animeQuickFilter.set(filter)
+    }
 
     private fun List<AnimeUpdatesWithRelations>.toUpdateItems(): List<AnimeUpdatesItem> {
         return this
@@ -398,7 +423,7 @@ class AnimeUpdatesViewModel(
         userSelected: Boolean = false,
         fromLongPress: Boolean = false,
     ) {
-        val items = state.value.items
+        val items = state.value.itemsInDisplayOrder
         val selectedIndex = items.indexOfFirst { it.update.episodeId == item.update.episodeId }
         if (selectedIndex < 0) return
 
@@ -414,6 +439,16 @@ class AnimeUpdatesViewModel(
         selectedPositions[0] = res.newStartPos
         selectedPositions[1] = res.newEndPos
         selectedEpisodeIds.update { res.selectedIds }
+    }
+
+    fun toggleGroupSelection(group: List<AnimeUpdatesItem>, selected: Boolean) {
+        val groupIds = group.map { it.update.episodeId }
+        selectedEpisodeIds.update { current -> if (selected) current + groupIds else current - groupIds.toSet() }
+
+        val items = state.value.itemsInDisplayOrder
+        val selectedIds = selectedEpisodeIds.value
+        selectedPositions[0] = items.indexOfFirst { it.update.episodeId in selectedIds }
+        selectedPositions[1] = items.indexOfLast { it.update.episodeId in selectedIds }
     }
 
     fun toggleAllSelection(selected: Boolean) {
@@ -450,88 +485,37 @@ class AnimeUpdatesViewModel(
 
     private data class DownloadProgress(val status: AnimeDownload.State, val progress: Int)
 
-    private fun List<AnimeUpdatesItem>.applyFilters(
-        preferences: ItemPreferences,
-    ): List<AnimeUpdatesItem> {
-        val filterDownloaded = preferences.filterDownloaded
-
-        val filterFnDownloaded: (AnimeUpdatesItem) -> Boolean = {
-            applyFilter(filterDownloaded) {
-                it.downloadStateProvider() == AnimeDownload.State.DOWNLOADED
-            }
-        }
-
-        return fastFilter {
-            filterFnDownloaded(it)
-        }
-    }
-
-    private fun getUpdatesItemPreferenceFlow(): Flow<ItemPreferences> {
-        return combine(
-            updatesPreferences.filterDownloaded.changes(),
-            updatesPreferences.filterUnread.changes(),
-            updatesPreferences.filterStarted.changes(),
-            updatesPreferences.filterBookmarked.changes(),
-            updatesPreferences.filterExcludedScanlators.changes(),
-            updatesPreferences.filterIncludedCategories.changes(),
-            updatesPreferences.filterExcludedCategories.changes(),
-        ) {
-            @Suppress("UNCHECKED_CAST")
-            ItemPreferences(
-                filterDownloaded = it[0] as TriState,
-                filterUnseen = it[1] as TriState,
-                filterStarted = it[2] as TriState,
-                filterBookmarked = it[3] as TriState,
-                filterExcludedScanlators = it[4] as Boolean,
-                filterIncludedCategories = it[5] as List<Long>,
-                filterExcludedCategories = it[6] as List<Long>,
-            )
-        }
-    }
-
-    private fun TriState.toBooleanOrNull(): Boolean? {
-        return when (this) {
-            TriState.DISABLED -> null
-            TriState.ENABLED_IS -> true
-            TriState.ENABLED_NOT -> false
-        }
-    }
-
-    @Immutable
-    private data class ItemPreferences(
-        val filterDownloaded: TriState,
-        val filterUnseen: TriState,
-        val filterStarted: TriState,
-        val filterBookmarked: TriState,
-        val filterExcludedScanlators: Boolean,
-        val filterIncludedCategories: List<Long>,
-        val filterExcludedCategories: List<Long>,
+    private data class MarkFilters(
+        val quickFilter: UpdatesQuickFilter,
+        val bookmarked: TriState,
+        val fillermarked: TriState,
+        val newCount: Int,
     )
 
     @Immutable
     data class State(
         val isLoading: Boolean = true,
-        val hasActiveFilters: Boolean = false,
         val items: List<AnimeUpdatesItem> = listOf(),
+        val quickFilter: UpdatesQuickFilter = UpdatesQuickFilter.ALL,
+        val newCount: Int = 0,
+        val activeFilterCount: Int = 0,
         val dialog: Dialog? = null,
     ) {
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
-        fun getUiModel(): List<AnimeUpdatesUiModel> {
-            return items
-                .map { AnimeUpdatesUiModel.Item(it) }
-                .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
-                    when {
-                        beforeDate != afterDate && afterDate != null -> AnimeUpdatesUiModel.Header(afterDate)
+        val firstDayOfWeek: DayOfWeek = firstDayOfWeekOf(Locale.getDefault())
 
-                        // Return null to avoid adding a separator between two items.
-                        else -> null
-                    }
-                }
+        val uiModel: List<DateGroupEntry<AnimeUpdatesItem>> by lazy {
+            groupByDay(
+                items = items,
+                dateOf = { it.update.dateFetch.toLocalDate() },
+                entryOf = { it.update.animeId },
+                firstDayOfWeek = firstDayOfWeek,
+            )
         }
+
+        val itemsInDisplayOrder: List<AnimeUpdatesItem> by lazy { uiModel.itemsInDisplayOrder() }
     }
 
     sealed interface Dialog {

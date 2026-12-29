@@ -49,6 +49,8 @@ A component should use the same semantic roles in each appearance mode, while th
 - Migrate consumers in groups and keep behavior stable.
 - Keep preview support for each mode and light/dark variant where practical.
 - Do not force glass onto content where it reduces legibility, such as dense text, artwork, or media controls.
+- Tab and pager strips below a top bar use the shared `PillTabRow` component (`eu.kanade.presentation.components`) so every screen matches the Telegram-style pill track: one rounded track, a tonal primary pill for the selected tab, and small count badges. Do not add new Material `PrimaryTabRow`, `PrimaryScrollableTabRow`, or `ScrollableTabRow` tab strips.
+- Top bars use the shared `AppBar`/`SearchToolbar`/`FloatingTopBarPill` presentation. Do not paint a full-width top-bar background: the title or search field, Anime/Manga switcher, and icon actions float as separate rounded shapes with transparent gaps. `AppBar` provides `LocalAppearanceSurfaceCategory = TOP_BAR` so every control in the bar follows the Top bar blur setting. When adapting a screen so content scrolls behind its top bar, pass the top bar inset as content padding to the scrolling list instead of outer padding, and measure any overlaid pill row with `onSizeChanged` before adding it to the list's top padding.
 
 ## Performance and fallback
 

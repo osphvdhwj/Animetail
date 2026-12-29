@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.Navigator
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
@@ -147,28 +149,11 @@ private fun TrackerProductHeader(
         }
         if (providerName == null) {
             val destinations = TrackerDestination.entries
-            ScrollableTabRow(
-                selectedTabIndex = destinations.indexOf(page).coerceAtLeast(0),
-                modifier = Modifier.fillMaxWidth(),
-                edgePadding = DS.Spacing.screenHorizontal,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                divider = {},
-            ) {
-                destinations.forEach { destination ->
-                    Tab(
-                        selected = page == destination,
-                        onClick = { onPageSelected(destination) },
-                        text = {
-                            Text(
-                                destination.label,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                    )
-                }
-            }
+            PillTabRow(
+                tabs = destinations.map { PillTab(it.label) },
+                selectedIndex = destinations.indexOf(page).coerceAtLeast(0),
+                onSelect = { onPageSelected(destinations[it]) },
+            )
         }
     }
 }

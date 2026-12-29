@@ -25,7 +25,9 @@ import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
@@ -62,6 +66,8 @@ import eu.kanade.presentation.util.Screen
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
@@ -100,8 +106,11 @@ class SettingsSearchScreen(
         val textFieldState = rememberTextFieldState()
         Scaffold(
             topBar = {
-                Column {
+                CompositionLocalProvider(
+                    LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+                ) {
                     TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                         navigationIcon = {
                             val canPop = remember { navigator.canPop }
                             if (canPop) {
@@ -111,35 +120,37 @@ class SettingsSearchScreen(
                             }
                         },
                         title = {
-                            BasicTextField(
-                                state = textFieldState,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester)
-                                    .runOnEnterKeyPressed(action = focusManager::clearFocus),
-                                textStyle = MaterialTheme.typography.bodyLarge
-                                    .copy(color = MaterialTheme.colorScheme.onSurface),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                onKeyboardAction = { focusManager.clearFocus() },
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                decorator = {
-                                    if (textFieldState.text.isEmpty()) {
-                                        Text(
-                                            text = stringResource(
-                                                resource = if (isPlayer) {
-                                                    AYMR.strings.action_search_player_settings
-                                                } else {
-                                                    MR.strings.action_search_settings
-                                                },
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                        )
-                                    }
-                                    it()
-                                },
-                            )
+                            FloatingTopBarPill {
+                                BasicTextField(
+                                    state = textFieldState,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusRequester(focusRequester)
+                                        .runOnEnterKeyPressed(action = focusManager::clearFocus),
+                                    textStyle = MaterialTheme.typography.bodyLarge
+                                        .copy(color = MaterialTheme.colorScheme.onSurface),
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    onKeyboardAction = { focusManager.clearFocus() },
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    decorator = {
+                                        if (textFieldState.text.isEmpty()) {
+                                            Text(
+                                                text = stringResource(
+                                                    resource = if (isPlayer) {
+                                                        AYMR.strings.action_search_player_settings
+                                                    } else {
+                                                        MR.strings.action_search_settings
+                                                    },
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                            )
+                                        }
+                                        it()
+                                    },
+                                )
+                            }
                         },
                         actions = {
                             if (textFieldState.text.isNotEmpty()) {
@@ -153,7 +164,6 @@ class SettingsSearchScreen(
                             }
                         },
                     )
-                    HorizontalDivider()
                 }
             },
         ) { contentPadding ->

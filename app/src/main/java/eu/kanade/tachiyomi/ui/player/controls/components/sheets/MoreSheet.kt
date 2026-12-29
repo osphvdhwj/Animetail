@@ -75,6 +75,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.combinedClickable
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.ABLoopState
 import eu.kanade.tachiyomi.ui.player.Decoder
@@ -523,6 +524,7 @@ fun TimePickerDialog(
                     shape = MaterialTheme.shapes.extraLarge,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shadowElevation = DS.elevationMedium,
+                    category = AppearanceSurfaceCategory.CONTROL,
                 ),
         ) {
             Column(

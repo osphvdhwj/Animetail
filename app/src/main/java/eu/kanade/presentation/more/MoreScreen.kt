@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -75,6 +76,7 @@ fun MoreScreen(
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    onClickLibraryUpdateErrors: () -> Unit,
     onClickPlayLocalVideo: () -> Unit = {},
     onClickStorage: () -> Unit,
     onClickDataAndStorage: () -> Unit,
@@ -213,6 +215,14 @@ fun MoreScreen(
                     title = stringResource(MR.strings.label_stats),
                     icon = Icons.Rounded.QueryStats,
                     onPreferenceClick = onClickStats,
+                )
+            }
+
+            item(key = "library_update_errors") {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.label_library_update_errors),
+                    icon = Icons.Outlined.SyncProblem,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
                 )
             }
 

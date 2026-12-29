@@ -211,15 +211,14 @@ data object HistoriesTab : Tab {
                         },
                         actions = { AppBarActions(currentTab.actions) },
                         navigateUp = currentTab.navigateUp,
+                        titleSurface = false,
                     )
                 }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = contentPadding.calculateTopPadding()),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 HorizontalPager(
                     modifier = Modifier.fillMaxSize(),
@@ -235,7 +234,10 @@ data object HistoriesTab : Tab {
                 ) { page ->
                     val tab = if (page == TAB_ANIME) animeTab else mangaTab
                     tab.content(
-                        androidx.compose.foundation.layout.PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                        androidx.compose.foundation.layout.PaddingValues(
+                            top = contentPadding.calculateTopPadding(),
+                            bottom = contentPadding.calculateBottomPadding(),
+                        ),
                         snackbarHostState,
                     )
                 }

@@ -147,10 +147,12 @@ private fun CategoryContent(
         modifier = Modifier.weight(1f),
         state = lazyListState,
         contentPadding = paddingValues + PaddingValues(
+            start = DS.Spacing.md,
+            end = DS.Spacing.md,
             top = DS.Spacing.sm,
             bottom = DS.Size.dialogMaxWidth,
         ),
-        verticalArrangement = Arrangement.spacedBy(DS.Spacing.none),
+        verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {
         items(
             items = categoriesState,

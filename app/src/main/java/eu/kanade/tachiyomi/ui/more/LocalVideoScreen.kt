@@ -63,7 +63,9 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
+import androidx.compose.runtime.CompositionLocalProvider
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -140,6 +142,7 @@ import androidx.work.WorkManager
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.rust.RustCoreEngine
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
@@ -1960,15 +1963,14 @@ object LocalVideoScreen : Screen() {
                     )
                     val visibleUris = LocalMediaBrowserUiPolicy.visibleVideoUris(videos.orEmpty(), selectedFolder, searchQuery)
                     val allVisibleSelected = LocalMediaBrowserSelection.isAllSelected(selectedVideoUris, visibleUris)
+                    CompositionLocalProvider(
+                        LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
+                    ) {
                     TopAppBar(
-                        modifier = Modifier.appearanceSurface(
-                            shape = RoundedCornerShape(0.dp),
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            borderWidth = 0.dp,
-                            category = AppearanceSurfaceCategory.TOP_BAR,
-                        ),
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                        title = { Text("${selectedVideoUris.size} selected") },
+                        title = {
+                            FloatingTopBarPill { Text("${selectedVideoUris.size} selected") }
+                        },
                         navigationIcon = {
                             AppIconButton(onClick = { selectedVideoUris = emptySet() }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Clear selection")
@@ -2085,6 +2087,7 @@ object LocalVideoScreen : Screen() {
                         },
                         scrollBehavior = behavior,
                     )
+                    }
                 } else {
                 AppBar(
                     title = LocalMediaBrowserUiPolicy.browserTitle(

@@ -1,31 +1,30 @@
 package eu.kanade.presentation.category.components
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import tachiyomi.presentation.core.components.AppIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
@@ -46,16 +45,22 @@ fun ReorderableCollectionItemScope.CategoryListItem(
     protected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = DS.Spacing.sm)
-                .padding(start = DS.Spacing.lg, end = DS.Spacing.sm)
-                .then(if (protected) Modifier else Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick))
-                .semantics { this.selected = selected },
+                .then(
+                    if (protected) {
+                        Modifier
+                    } else {
+                        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    },
+                )
+                .semantics { this.selected = selected }
+                .padding(vertical = DS.Spacing.xs)
+                .padding(start = DS.Spacing.sm, end = DS.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.fabLabelGap),
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
         ) {
             if (draggable) {
                 Box(
@@ -81,8 +86,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 Text(
                     text = category.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (category.hidden) {
+                    color = if (category.hidden || selected) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         MaterialTheme.colorScheme.onSurface
@@ -102,28 +106,26 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                     )
                 }
             }
-            if (!selected && !protected) AppIconButton(onClick = onRename) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(MR.strings.action_rename_category),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!selected && !protected) AppIconButton(onClick = onHide) {
-                Icon(
-                    imageVector = if (category.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                    contentDescription = stringResource(AYMR.strings.action_hide),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!selected && !protected) AppIconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(MR.strings.action_delete),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (!selected && !protected) {
+                IconButton(onClick = onRename) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(MR.strings.action_rename_category),
+                    )
+                }
+                IconButton(onClick = onHide) {
+                    Icon(
+                        imageVector = if (category.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                        contentDescription = stringResource(AYMR.strings.action_hide),
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(MR.strings.action_delete),
+                    )
+                }
             }
         }
-        HorizontalDivider()
     }
 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -43,7 +42,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.components.ItemCover
-import eu.kanade.presentation.library.components.LibraryCoverPalette
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
@@ -421,11 +419,10 @@ private fun ContinueViewingButton(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val dominantColor = LibraryCoverPalette.colors[coverKey]
+    val buttonColors = rememberCoverButtonColors(coverKey)
     val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
-    val containerColor = dominantColor ?: fallbackContainer
-    val contentColor = dominantColor?.let { if (it.luminance() > 0.5f) Color.Black else Color.White }
-        ?: contentColorFor(fallbackContainer)
+    val containerColor = buttonColors?.container ?: fallbackContainer
+    val contentColor = buttonColors?.content ?: contentColorFor(fallbackContainer)
     Box(modifier = modifier) {
         FilledIconButton(
             onClick = onClick,

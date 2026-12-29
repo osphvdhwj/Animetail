@@ -88,7 +88,7 @@ import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadHeaderItem
-import eu.kanade.tachiyomi.ui.download.library.DownloadsLibraryScreen
+import eu.kanade.tachiyomi.ui.download.library.DownloadedTitlesScreen
 import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadQueueViewModel
 import eu.kanade.tachiyomi.ui.download.anime.animeDownloadTab
 import eu.kanade.tachiyomi.ui.download.manga.MangaDownloadHeaderItem
@@ -128,6 +128,7 @@ data object DownloadsTab : Tab {
         val context = LocalContext.current
         val downloadPreferences = remember { context.appGraph.downloadPreferences }
         var showDownloadSettings by rememberSaveable { mutableStateOf(false) }
+        var libraryMode by rememberSaveable { mutableStateOf(false) }
         if (showDownloadSettings) {
             DownloadQueueSettingsDialog(downloadPreferences) { showDownloadSettings = false }
         }
@@ -199,7 +200,7 @@ data object DownloadsTab : Tab {
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = stringResource(MR.strings.label_download_queue),
+                                    text = "Downloads",
                                     maxLines = 1,
                                     modifier = Modifier.weight(1f, false),
                                     overflow = TextOverflow.Ellipsis,
@@ -253,10 +254,19 @@ data object DownloadsTab : Tab {
                                     contentDescription = "Delete"
                                 )
                             }
+                        } else if (libraryMode) {
+                            AppBarActions(
+                                persistentListOf(
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.download_settings),
+                                        onClick = { showDownloadSettings = true },
+                                    ),
+                                ),
+                            )
                         } else {
                             when (state.currentPage) {
-                                0 -> AnimeActions(animeScreenModel, animeDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { navigator.push(DownloadsLibraryScreen(true)) })
-                                1 -> MangaActions(mangaScreenModel, mangaDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { navigator.push(DownloadsLibraryScreen(false)) })
+                                0 -> AnimeActions(animeScreenModel, animeDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { libraryMode = true })
+                                1 -> MangaActions(mangaScreenModel, mangaDownloadList, downloadPreferences, onSettingsClick = { showDownloadSettings = true }, onOpenLibrary = { libraryMode = true })
                             }
                         }
                     },
@@ -265,7 +275,7 @@ data object DownloadsTab : Tab {
             },
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = when (state.currentPage) {
+                    visible = !libraryMode && when (state.currentPage) {
                         0 -> animeDownloadList.isNotEmpty()
                         1 -> mangaDownloadList.isNotEmpty()
                         else -> false
@@ -362,6 +372,7 @@ data object DownloadsTab : Tab {
                     }
                 }
 
+                if (!libraryMode) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -405,6 +416,7 @@ data object DownloadsTab : Tab {
                         )
                     }
                 }
+                }
 
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -428,26 +440,53 @@ data object DownloadsTab : Tab {
                     )
                 }
 
-                HorizontalPager(
-                    modifier = Modifier.fillMaxSize(),
-                    state = state,
-                    verticalAlignment = Alignment.Top,
-                    pageNestedScrollConnection = nestedScrollConnection,
-                ) { page ->
-                    when (page) {
-                        0 -> animeDownloadTab(
-                            nestedScrollConnection,
-                        ).content(
-                            PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-                            snackbarHostState,
-                        )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    eu.kanade.presentation.components.SegmentedPillSwitcher(
+                        selectedIndex = if (libraryMode) 1 else 0,
+                        options = listOf(
+                            eu.kanade.presentation.components.SegmentedPillOption(
+                                label = "Queue",
+                                icon = Icons.Outlined.Pause,
+                            ),
+                            eu.kanade.presentation.components.SegmentedPillOption(
+                                label = "Library",
+                                icon = Icons.Outlined.Tv,
+                            ),
+                        ),
+                        onSelect = { libraryMode = it == 1 },
+                    )
+                }
 
-                        1 -> mangaDownloadTab(
-                            nestedScrollConnection,
-                        ).content(
-                            PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-                            snackbarHostState,
-                        )
+                if (libraryMode) {
+                    DownloadedTitlesScreen(
+                        initialAnime = state.currentPage == 0,
+                        embeddedAnime = state.currentPage == 0,
+                    )
+                } else {
+                    HorizontalPager(
+                        modifier = Modifier.fillMaxSize(),
+                        state = state,
+                        verticalAlignment = Alignment.Top,
+                        pageNestedScrollConnection = nestedScrollConnection,
+                    ) { page ->
+                        when (page) {
+                            0 -> animeDownloadTab(
+                                nestedScrollConnection,
+                            ).content(
+                                PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                                snackbarHostState,
+                            )
+
+                            1 -> mangaDownloadTab(
+                                nestedScrollConnection,
+                            ).content(
+                                PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                                snackbarHostState,
+                            )
+                        }
                     }
                 }
             }

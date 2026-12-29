@@ -1205,4 +1205,5 @@
     <string name="anilist_add_confirm">Add</string>
     <string name="anilist_sync_error">Couldn't sync AniList</string>
     <string name="anilist_retry">Retry</string>
+    <string name="history_open_details">View details</string>
 </resources>

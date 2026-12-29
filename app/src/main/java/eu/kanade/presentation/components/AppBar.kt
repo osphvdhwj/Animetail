@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalContentColor
@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -97,6 +99,7 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
     actionModeActions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    titleSurface: Boolean = true,
 ) {
     val isActionMode by remember(actionModeCounter) {
         derivedStateOf { actionModeCounter > 0 }
@@ -124,6 +127,7 @@ fun AppBar(
         isActionMode = isActionMode,
         onCancelActionMode = onCancelActionMode,
         scrollBehavior = scrollBehavior,
+        titleSurface = titleSurface,
     )
 }
 
@@ -142,18 +146,15 @@ fun AppBar(
     isActionMode: Boolean = false,
     onCancelActionMode: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    titleSurface: Boolean = true,
 ) {
-    val surfaceColor = backgroundColor ?: if (isActionMode) DS.Surface.raised() else DS.Surface.content()
-    Column(
-        modifier = modifier.appearanceSurface(
-            shape = RectangleShape,
-            containerColor = surfaceColor,
-            borderWidth = 0.dp,
-            shadowElevation = 0.dp,
-            category = AppearanceSurfaceCategory.TOP_BAR,
-        ),
+    // The top bar has no full-width container. Only its floating controls draw a blurred
+    // capsule, so the screen stays visible and transparent between and around them.
+    CompositionLocalProvider(
+        LocalAppearanceSurfaceCategory provides AppearanceSurfaceCategory.TOP_BAR,
     ) {
         TopAppBar(
+            modifier = modifier,
             navigationIcon = {
                 AnimatedContent(
                     targetState = isActionMode,
@@ -181,7 +182,13 @@ fun AppBar(
                     }
                 }
             },
-            title = titleContent,
+            title = {
+                if (titleSurface) {
+                    FloatingTopBarPill { titleContent() }
+                } else {
+                    titleContent()
+                }
+            },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,
@@ -191,9 +198,35 @@ fun AppBar(
             ),
             scrollBehavior = scrollBehavior,
         )
-        if (isActionMode) {
-            HorizontalDivider()
-        }
+    }
+}
+
+/**
+ * Shared floating glass capsule for the title/search area of a top bar. The outside stays
+ * fully transparent; inside it uses the shared appearance surface so Haze blurs whatever
+ * content scrolls behind it, with the normal translucent fallback when blur is off.
+ */
+@Composable
+fun FloatingTopBarPill(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .padding(horizontal = DS.Spacing.xs)
+            .appearanceSurface(
+                shape = CircleShape,
+                containerColor = DS.Surface.raised(),
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = DS.Surface.outline(),
+                borderWidth = DS.strokeHairline,
+                shadowElevation = DS.elevationNone,
+                category = AppearanceSurfaceCategory.TOP_BAR,
+            )
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        content()
     }
 }
 
@@ -389,6 +422,7 @@ fun SearchToolbar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    titleSurface: Boolean = true,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -512,7 +546,7 @@ fun SearchToolbar(
                         singleLine = true,
                         visualTransformation = visualTransformation,
                         interactionSource = interactionSource,
-                        contentPadding = PaddingValues(horizontal = DS.Spacing.none, vertical = DS.Spacing.sm),
+                        contentPadding = PaddingValues(horizontal = DS.Spacing.none, vertical = DS.Spacing.xs),
                         placeholder = {
                             Text(
                                 modifier = Modifier.secondaryItemAlpha(),
@@ -598,6 +632,9 @@ fun SearchToolbar(
         },
         isActionMode = false,
         scrollBehavior = scrollBehavior,
+        // The normal title may already be a floating switcher; an open search field always
+        // gets its own floating capsule.
+        titleSurface = titleSurface || searchQuery != null,
     )
 }
 

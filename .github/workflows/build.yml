@@ -2,6 +2,9 @@ name: Build Animetail APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - freebuff/ad476c544d8a3cd87d2b6b0b
 
 permissions:
   contents: read

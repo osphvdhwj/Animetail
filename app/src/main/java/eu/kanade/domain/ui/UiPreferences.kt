@@ -21,6 +21,7 @@ import tachiyomi.core.common.preference.getEnum
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Inject
 @SingleIn(AppScope::class)
@@ -62,7 +63,6 @@ class UiPreferences(
             categoryTintMigration.set(true)
         }
     }
-
     /** Global shared-component surface treatment. */
     val appearanceStyle: Preference<AppearanceStyle> =
         preferenceStore.getEnum("appearance_style", AppearanceStyle.FROSTED_GLASS)

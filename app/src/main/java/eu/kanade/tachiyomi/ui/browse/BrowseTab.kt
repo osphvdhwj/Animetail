@@ -207,7 +207,7 @@ data object BrowseTab : Tab {
             // KMK -->
             feedScreenModel = feedScreenModel,
             // KMK <--
-            scrollable = true,
+            titleSurface = false,
             titleContent = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

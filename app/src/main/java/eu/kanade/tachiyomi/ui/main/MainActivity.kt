@@ -300,6 +300,7 @@ class MainActivity : BaseActivity() {
                         )
                     },
                     contentWindowInsets = scaffoldInsets,
+                    provideHazeSource = false,
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
                     Box(

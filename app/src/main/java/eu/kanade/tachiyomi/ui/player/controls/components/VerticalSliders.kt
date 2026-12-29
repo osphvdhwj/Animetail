@@ -56,7 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.glassSurface
+import eu.kanade.presentation.design.appearanceSurface
+import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.components.material.padding
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -151,10 +152,11 @@ private fun VerticalSliderInternal(
                     true
                 }
             }
-            .glassSurface(
+            .appearanceSurface(
                 shape = DS.radiusPill,
                 containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
                 borderWidth = DS.strokeHairline,
+                category = AppearanceSurfaceCategory.CONTROL,
             ),
         contentAlignment = Alignment.BottomCenter,
     ) {

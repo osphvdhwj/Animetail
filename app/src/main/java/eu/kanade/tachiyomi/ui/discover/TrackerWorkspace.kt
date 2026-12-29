@@ -41,6 +41,8 @@ import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerEntry
 import eu.kanade.tachiyomi.data.discover.tracking.LocalTrackerSnapshot
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerProviderCapabilities
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerCatalogItem
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import eu.kanade.tachiyomi.data.discover.tracking.TrackerSyncReport
@@ -58,50 +60,13 @@ internal fun TrackerWorkspaceNavigation(
     onSelect: (TrackerWorkspacePage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(
-                horizontal = DS.Spacing.screenHorizontal,
-                vertical = DS.Spacing.xs,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-    ) {
-        TrackerWorkspacePage.entries.forEach { page ->
-            val isSelected = selected == page
-            Surface(
-                onClick = { onSelect(page) },
-                shape = DS.radiusPill,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                contentColor = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                tonalElevation = DS.elevationNone,
-                modifier = Modifier.semantics {
-                    role = Role.Tab
-                    this.selected = isSelected
-                },
-            ) {
-                Text(
-                    text = page.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    modifier = Modifier.padding(
-                        horizontal = DS.Spacing.segmentedHorizontal,
-                        vertical = DS.Spacing.segmentedVertical,
-                    ),
-                    maxLines = 1,
-                )
-            }
-        }
-    }
+    val pages = TrackerWorkspacePage.entries
+    PillTabRow(
+        tabs = pages.map { PillTab(it.label) },
+        selectedIndex = pages.indexOf(selected).coerceAtLeast(0),
+        onSelect = { onSelect(pages[it]) },
+        modifier = modifier,
+    )
 }
 
 @Composable

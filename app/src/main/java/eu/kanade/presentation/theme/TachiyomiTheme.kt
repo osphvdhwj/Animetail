@@ -1,16 +1,26 @@
 package eu.kanade.presentation.theme
 
-import android.content.Context
+import android.animation.ValueAnimator
 import android.app.ActivityManager
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import dev.chrisbanes.haze.rememberHazeState
@@ -135,9 +145,32 @@ private fun BaseTachiyomiTheme(
     val memoryClass = remember(context) {
         (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.memoryClass ?: 256
     }
-    val effectiveBlurIntensity = if (blurQuality == AppearanceBlurQuality.AUTO && memoryClass < 192) {
-        appearanceBlurIntensity.coerceAtMost(10)
-    } else appearanceBlurIntensity
+    val powerSaveMode = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode ?: false
+    val animationsEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ValueAnimator.areAnimatorsEnabled()
+    val reduceTransparency = remember { mutableStateOf(readSystemReduceTransparency(context)) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduceTransparency.value = readSystemReduceTransparency(context)
+            }
+        }
+        val resolver = context.contentResolver
+        resolver.registerContentObserver(Settings.Global.getUriFor(SETTING_DISABLE_WINDOW_BLURS), false, observer)
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(SETTING_SAMSUNG_REDUCE_TRANSPARENCY),
+            false,
+            observer,
+        )
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    val effectiveBlurIntensity = when {
+        // Haze needs RenderEffect (API 31+). The system "Remove animations" setting and the
+        // reduced-transparency/blur signals below fall back to the existing translucent surfaces.
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !animationsEnabled || reduceTransparency.value -> 0
+        blurQuality == AppearanceBlurQuality.AUTO && (memoryClass < 192 || powerSaveMode) ->
+            appearanceBlurIntensity.coerceAtMost(if (powerSaveMode) 8 else 16)
+        else -> appearanceBlurIntensity
+    }
     val isDark = isSystemInDarkTheme()
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {
@@ -169,6 +202,26 @@ private fun BaseTachiyomiTheme(
             }
         },
     )
+}
+
+private const val SETTING_DISABLE_WINDOW_BLURS = "disable_window_blurs"
+private const val SETTING_SAMSUNG_REDUCE_TRANSPARENCY = "accessibility_reduce_transparency"
+
+/**
+ * Reads the system reduced-transparency signals. Android 16 QPR2+/17 exposes "Reduce blur effects"
+ * through [SETTING_DISABLE_WINDOW_BLURS]; Samsung exposes a reduce-transparency toggle through
+ * [SETTING_SAMSUNG_REDUCE_TRANSPARENCY]. Both are read by key so older platforms compile and
+ * simply report false.
+ */
+private fun readSystemReduceTransparency(context: Context): Boolean {
+    val resolver = context.contentResolver
+    val blursDisabled = runCatching {
+        Settings.Global.getInt(resolver, SETTING_DISABLE_WINDOW_BLURS, 0) != 0
+    }.getOrDefault(false)
+    val samsungReduceTransparency = runCatching {
+        Settings.Global.getInt(resolver, SETTING_SAMSUNG_REDUCE_TRANSPARENCY, 0) != 0
+    }.getOrDefault(false)
+    return blursDisabled || samsungReduceTransparency
 }
 
 private fun getThemeColorScheme(

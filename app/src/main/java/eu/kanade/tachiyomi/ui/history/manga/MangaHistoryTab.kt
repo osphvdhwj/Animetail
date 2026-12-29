@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import cafe.adriel.voyager.core.model.rememberScreenModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.result.LocalResultEventBus
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.history.HistoryMedia
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
@@ -21,7 +21,6 @@ import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
-import eu.kanade.tachiyomi.ui.category.CategoriesShowMangaEvent
 import eu.kanade.tachiyomi.ui.history.historyLayoutAction
 import eu.kanade.tachiyomi.ui.history.showHistoryRemoved
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -52,7 +51,6 @@ fun mangaHistoryTab(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val navigator = LocalNavigator.current
-    val resultEventBus = LocalResultEventBus.current
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -120,7 +118,6 @@ fun mangaHistoryTab(
                         onDismissRequest = onDismissRequest,
                         onEditCategories = {
                             navigator.push(CategoriesTab)
-                            resultEventBus.sendResult(result = CategoriesShowMangaEvent)
                         },
                         onConfirm = { include, _ ->
                             viewModel.moveMangaToCategoriesAndAddToLibrary(dialog.manga, include)
@@ -132,7 +129,7 @@ fun mangaHistoryTab(
                     MigrateMangaDialog(
                         oldManga = dialog.oldManga,
                         newManga = dialog.newManga,
-                        screenModel = metroViewModel<MigrateMangaDialogScreenModel>(),
+                        screenModel = rememberScreenModel { MigrateMangaDialogScreenModel() },
                         onDismissRequest = onDismissRequest,
                         onClickTitle = { navigator.push(MangaScreen(dialog.oldManga.id)) },
                         onPopScreen = { navigator.replace(MangaScreen(dialog.newManga.id)) },

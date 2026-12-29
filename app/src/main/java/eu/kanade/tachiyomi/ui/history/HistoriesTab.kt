@@ -21,8 +21,6 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
-import eu.kanade.domain.history.HistoryMedia
-import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.presentation.history.LocalHistoryRowSwipe
@@ -53,7 +51,7 @@ data object HistoriesTab : eu.kanade.presentation.util.Tab {
             }
             return TabOptions(
                 index = index,
-                title = stringResource(MR.strings.label_history),
+                title = stringResource(MR.strings.history),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
@@ -89,7 +87,7 @@ data object HistoriesTab : eu.kanade.presentation.util.Tab {
             LocalHistoryRowSwipe provides onRowSwipe,
         ) {
             eu.kanade.presentation.components.TabbedScreen(
-                titleRes = MR.strings.label_history,
+                titleRes = MR.strings.history,
                 tabs = persistentListOf(
                     animeHistoryTab(context, fromMore),
                     mangaHistoryTab(context, fromMore),

@@ -17,7 +17,6 @@ import eu.kanade.domain.history.toHistoryEntry
 import eu.kanade.domain.items.episode.interactor.SetSeenStatus
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.tachiyomi.ui.history.PendingHistoryRemoval
-import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -148,8 +147,7 @@ class AnimeHistoryViewModel(
         viewModelScope.launchIO {
             val episodes = episodeIds.mapNotNull { getEpisode.await(it) }
             setSeenStatus.await(seen = true, episodes = episodes.toTypedArray())
-            val sourceId = getAnime.await(animeId)?.source ?: return@launchIO
-            VideoCacheProxy.clearFinishedEpisodes(context, sourceId, episodes.map { it.url })
+            getAnime.await(animeId)?.source ?: return@launchIO
         }
     }
 

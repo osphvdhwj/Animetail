@@ -38,7 +38,7 @@ import mihon.app.di.appGraph
 import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.season.MigrateSeasonSelectScreen
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
-import mihon.core.navigation.LocalNavigator
+import cafe.adriel.voyager.navigator.LocalNavigator
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
@@ -81,7 +81,10 @@ fun animeHistoryTab(
             if (single != null) {
                 openEpisode(context, viewModel.getEpisode(single.itemId))
             } else {
-                context.startActivity(PlayerActivity.newQueueIntent(context, entries.map { it.titleId to it.itemId }))
+                val first = entries.firstOrNull()
+                if (first != null) {
+                    context.startActivity(PlayerActivity.newIntent(context, first.titleId, first.itemId))
+                }
             }
         }
     }

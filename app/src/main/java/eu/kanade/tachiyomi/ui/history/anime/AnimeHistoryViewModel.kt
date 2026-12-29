@@ -1,6 +1,5 @@
-package eu.kanade.tachiyomi.ui.history.anime
+﻿package eu.kanade.tachiyomi.ui.history.anime
 
-import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -10,17 +9,21 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
-import eu.kanade.domain.history.HistoryContent
-import eu.kanade.domain.history.HistoryEntry
-import eu.kanade.domain.history.toHistoryEntry
-import eu.kanade.domain.items.episode.interactor.SetSeenStatus
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
-import eu.kanade.presentation.entries.anime.components.cast.CastEpisode
-import eu.kanade.tachiyomi.ui.history.PendingHistoryRemoval
-import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.HistorySwipeAction
+import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
+import eu.kanade.tachiyomi.util.lang.toLocalDate
+import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
+import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -48,33 +52,47 @@ import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.anime.interactor.SetAnimeCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.interactor.GetAnime
+import tachiyomi.domain.items.episode.interactor.GetEpisode
+import eu.kanade.domain.items.episode.interactor.SetSeenStatus
 import tachiyomi.domain.entries.anime.interactor.GetDuplicateLibraryAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
 import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.anime.interactor.RemoveAnimeHistory
-import tachiyomi.domain.items.episode.interactor.GetEpisode
+import tachiyomi.domain.history.anime.interactor.UpsertAnimeHistory
+import tachiyomi.domain.history.anime.model.AnimeHistoryUpdate
+import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import java.util.Date
 import kotlin.time.Duration.Companion.seconds
+
+private const val HISTORY_PAGE_SIZE = 200
+
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
 
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class AnimeHistoryViewModel(
-    private val context: Context,
     private val addTracks: AddAnimeTracks,
     private val getCategories: GetAnimeCategories,
     private val getDuplicateLibraryAnime: GetDuplicateLibraryAnime,
     private val getHistory: GetAnimeHistory,
     private val getAnime: GetAnime,
-    private val getEpisode: GetEpisode,
     private val getNextEpisodes: GetNextEpisodes,
     private val libraryPreferences: LibraryPreferences,
     private val removeHistory: RemoveAnimeHistory,
-    private val setAnimeCategories: SetAnimeCategories,
+    private val upsertHistory: UpsertAnimeHistory,
+    private val getEpisode: GetEpisode,
     private val setSeenStatus: SetSeenStatus,
+    private val uiPreferences: UiPreferences,
+    private val setAnimeCategories: SetAnimeCategories,
     private val updateAnime: UpdateAnime,
     private val sourceManager: AnimeSourceManager,
 ) : ViewModel() {
@@ -88,111 +106,444 @@ class AnimeHistoryViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val pendingRemoval = PendingHistoryRemoval()
+    /** 0 = newest, 1 = oldest, 2 = title A–Z. */
+    private val sortMode = MutableStateFlow(uiPreferences.historySortMode.get())
+    private val historyPageRequest = MutableStateFlow(HistoryPageRequest("", sortMode.value, 0L))
 
-    private val history = searchQuery
-        .flatMapLatest { query ->
-            getHistory.subscribeEntries(query ?: "")
+    private val retryTrigger = MutableStateFlow(0)
+    private val hasError = MutableStateFlow(false)
+    private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+
+    private val additionalHistory = MutableStateFlow<List<AnimeHistoryWithRelations>>(emptyList())
+    private val baseHistoryCount = MutableStateFlow(0)
+    private val hasMoreHistory = MutableStateFlow(true)
+    private val loadingMoreHistory = MutableStateFlow(false)
+    private val clearingHistory = MutableStateFlow(false)
+
+    private val history = combine(
+        searchQuery.debounce(250),
+        sortMode,
+        retryTrigger,
+        uiPreferences.historyGroupingMode.changes(),
+    ) { query, sort, _, groupingMode -> Triple(query, sort, groupingMode) }
+        .flatMapLatest { (query, sort, groupingMode) ->
+            val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
+            historyPageRequest.value = request
+            additionalHistory.value = emptyList()
+            baseHistoryCount.value = 0
+            hasMoreHistory.value = sort < 2
+            loadingMoreHistory.value = false
+            hasError.value = false
+            val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
+            combine(
+                getHistory.subscribePaged(query.orEmpty(), sort.toLong(), pageLimit, 0L),
+                additionalHistory,
+            ) { firstPage, extra ->
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    emptyList()
+                } else {
+                    baseHistoryCount.value = firstPage.size
+                    hasMoreHistory.value = sort < 2 && firstPage.size >= HISTORY_PAGE_SIZE
+                    (firstPage + extra).distinctBy { it.id }
+                }
+            }
                 .distinctUntilChanged()
+                .map<List<AnimeHistoryWithRelations>, List<AnimeHistoryUiModel>?> {
+                    hasError.value = false
+                    it.toAnimeHistoryUiModels(sort, groupingMode)
+                }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
+                    hasError.value = true
                     _events.send(Event.InternalError)
-                }
-                .map { entries ->
-                    entries.map { it.toHistoryEntry(sourceManager.getOrStub(it.coverData.sourceId).name) }
                 }
                 .flowOn(Dispatchers.IO)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    private val swipeActions = combine(
+        uiPreferences.historySwipeGesturesEnabled.changes(),
+        uiPreferences.historySwipeRightAction.changes(),
+        uiPreferences.historySwipeLeftAction.changes(),
+    ) { enabled, right, left ->
+        if (enabled) right to left else HistorySwipeAction.DISABLED to HistorySwipeAction.DISABLED
+    }
+
     val state: StateFlow<State> = combine(
-        searchQuery,
-        history,
-        pendingRemoval.hiddenIds,
-        dialog,
-    ) { searchQuery, history, hiddenIds, dialog ->
-        State(searchQuery = searchQuery, list = history?.toContent(hiddenIds, searchQuery), dialog = dialog)
+        combine(searchQuery, history, dialog, sortMode, hasError) { query, list, dlg, sort, err ->
+            Triple(query, list, dlg) to (sort to err)
+        },
+        selectedIds,
+        swipeActions,
+        combine(
+            uiPreferences.historyHideCompleted.changes(),
+            uiPreferences.historyRelativeDates.changes(),
+            ::Pair,
+        ),
+        combine(
+            uiPreferences.historyGroupingMode.changes(),
+            uiPreferences.animeHistoryCollapsedGroups.changes(),
+        ) { grouping, collapsed -> grouping to collapsed },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates), (groupingMode, collapsedGroupsStorage) ->
+        val validIds = triple.second
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+        val prunedSelected = if (validIds != null) selected.intersect(validIds) else selected
+        State(
+            searchQuery = triple.first,
+            list = triple.second,
+            dialog = triple.third,
+            sortMode = sortAndErr.first,
+            hasError = sortAndErr.second,
+            selectedIds = prunedSelected,
+            swipeRightAction = swipeRight,
+            swipeLeftAction = swipeLeft,
+            hideCompleted = hideCompleted,
+            relativeDates = relativeDates,
+            groupingMode = groupingMode.coerceIn(0, 2),
+            collapsedGroups = collapsedGroupsStorage.split('\n').filter { it.isNotBlank() }.toSet(),
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+
+    fun retry() {
+        hasError.value = false
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
+        retryTrigger.update { it + 1 }
+    }
+
+    fun loadMore() {
+        val request = historyPageRequest.value
+        if (!hasMoreHistory.value || loadingMoreHistory.value || request.sortMode >= 2) return
+        val offset = baseHistoryCount.value + additionalHistory.value.size
+        loadingMoreHistory.value = true
+        viewModelScope.launchIO {
+            try {
+                val page = getHistory.awaitPage(
+                    request.query,
+                    request.sortMode.toLong(),
+                    HISTORY_PAGE_SIZE.toLong(),
+                    offset.toLong(),
+                )
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) return@launchIO
+                if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
+                if (page.isNotEmpty()) {
+                    additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    logcat(LogPriority.ERROR, error)
+                    hasMoreHistory.value = false
+                    hasError.value = true
+                }
+            } finally {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    loadingMoreHistory.value = false
+                }
+            }
+        }
+    }
+
+    fun getSourceName(sourceId: Long): String = sourceManager.getOrStub(sourceId).name
 
     fun search(query: String?) {
         updateSearchQuery(query)
     }
 
     fun updateSearchQuery(query: String?) {
+        historyPageRequest.update {
+            HistoryPageRequest(query.orEmpty(), sortMode.value, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
         searchQuery.update { query }
     }
 
-    private fun List<HistoryEntry>.toContent(hiddenIds: Set<Long>, searchQuery: String?): HistoryContent {
-        val content = HistoryContent.from(filterNot { it.historyId in hiddenIds })
-        // Searching narrows the list down, so a carousel of unrelated titles would only get in the way.
-        return if (searchQuery.isNullOrBlank()) content else content.copy(continueEntries = emptyList())
+    fun setHideCompleted(hidden: Boolean) {
+        uiPreferences.historyHideCompleted.set(hidden)
+    }
+
+    fun setRelativeDates(relative: Boolean) {
+        uiPreferences.historyRelativeDates.set(relative)
+    }
+
+    fun setGroupingMode(mode: Int) {
+        uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setCollapsedGroups(groups: Set<String>) {
+        uiPreferences.animeHistoryCollapsedGroups.set(groups.sorted().joinToString("\n"))
+    }
+
+    fun setSortMode(mode: Int) {
+        val coerced = mode.coerceIn(0, 3)
+        uiPreferences.historySortMode.set(coerced)
+        historyPageRequest.update {
+            HistoryPageRequest(it.query, coerced, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
+        sortMode.update { coerced }
+    }
+
+    private fun List<AnimeHistoryWithRelations>.toAnimeHistoryUiModels(sortMode: Int, groupingMode: Int): List<AnimeHistoryUiModel> {
+        val sorted = when (sortMode) {
+            1 -> sortedBy { it.seenAt?.time ?: Long.MIN_VALUE }
+            2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.episodeNumber },
+            )
+            3 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.episodeNumber },
+            ).asReversed()
+
+            else -> this // SQL already returns newest-first
+        }
+        if (sortMode >= 2) {
+            return sorted.map { AnimeHistoryUiModel.Item(it) }
+        }
+        return sorted.map { AnimeHistoryUiModel.Item(it) }
+            .insertSeparators { before, after ->
+                val beforeDate = before?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.seenAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                when {
+                    beforeDate != afterDate && afterDate != null -> AnimeHistoryUiModel.Header(afterDate, groupingMode)
+
+                    // Return null to avoid adding a separator between two items.
+                    else -> null
+                }
+            }
+    }
+
+    /**
+     * Marks the given history entry's episode seen/unseen; the library update
+     * pipeline runs as usual via [SetSeenStatus].
+     */
+    fun markEpisodeSeen(history: AnimeHistoryWithRelations, seen: Boolean) {
+        viewModelScope.launchIO {
+            val episode = getEpisode.await(history.episodeId) ?: return@launchIO
+            setSeenStatus.await(seen = seen, episode)
+        }
     }
 
     suspend fun getNextEpisode(): Episode? {
         return withIOContext { getNextEpisodes.await(onlyUnseen = false).firstOrNull() }
     }
 
-    fun getNextEpisodeForAnime(animeId: Long, episodeId: Long, toCast: Boolean = false) {
+    fun getNextEpisodeForAnime(animeId: Long, episodeId: Long) {
         viewModelScope.launchIO {
-            val episode = getNextEpisodes.await(animeId, episodeId, onlyUnseen = false).firstOrNull()
-            _events.send(if (toCast && episode != null) Event.CastEpisode(episode) else Event.OpenEpisode(episode))
+            sendNextEpisodeEvent(getNextEpisodes.await(animeId, episodeId, onlyUnseen = false))
         }
     }
 
-    suspend fun getAnime(animeId: Long): Anime? = withIOContext { getAnime.await(animeId) }
+    private suspend fun sendNextEpisodeEvent(episodes: List<Episode>) {
+        val episode = episodes.firstOrNull()
+        _events.send(Event.OpenEpisode(episode))
+    }
 
-    suspend fun getEpisode(episodeId: Long): Episode? = withIOContext { getEpisode.await(episodeId) }
-
-    /** The episodes of [entries] with their anime, in the same order. */
-    suspend fun castEpisodes(entries: List<HistoryEntry>): List<CastEpisode> = withIOContext {
-        val animeById = entries.map { it.titleId }.distinct()
-            .mapNotNull { getAnime.await(it) }
-            .associateBy { it.id }
-        entries.mapNotNull { entry ->
-            val anime = animeById[entry.titleId] ?: return@mapNotNull null
-            getEpisode.await(entry.itemId)?.let { CastEpisode(anime, it) }
+    fun removeFromHistory(history: AnimeHistoryWithRelations) {
+        viewModelScope.launchIO {
+            removeHistory.await(history)
+            _events.send(Event.HistoryRemoved(listOf(history)))
         }
     }
 
-    /** Marks the episodes as seen like the updates screen does, then drops their cached video. */
-    fun markEpisodesSeen(animeId: Long, episodeIds: List<Long>) {
+    fun removeAllFromHistory(animeId: Long) {
+        val snapshot = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.animeId == animeId }
+            .orEmpty()
         viewModelScope.launchIO {
-            val episodes = episodeIds.mapNotNull { getEpisode.await(it) }
-            setSeenStatus.await(seen = true, episodes = episodes.toTypedArray())
-            val sourceId = getAnime.await(animeId)?.source ?: return@launchIO
-            VideoCacheProxy.clearFinishedEpisodes(context, sourceId, episodes.map { it.url })
+            removeHistory.await(animeId)
+            if (snapshot.isNotEmpty()) {
+                _events.send(Event.HistoryRemoved(snapshot))
+            }
         }
     }
 
-    /** Hides the rows right away; [commitRemoval] or [restoreHistory] settles them once the snackbar closes. */
-    fun removeFromHistory(historyIds: List<Long>) {
-        if (historyIds.isEmpty()) return
-        pendingRemoval.hide(historyIds)
-        _events.trySend(Event.EntriesRemoved(historyIds))
-    }
-
-    fun removeTitleFromHistory(animeId: Long) {
-        val historyIds = history.value.orEmpty().filter { it.titleId == animeId }.map { it.historyId }
-        removeFromHistory(historyIds)
-    }
-
-    fun restoreHistory(historyIds: List<Long>) {
-        pendingRemoval.release(historyIds)
-    }
-
-    fun commitRemoval(historyIds: List<Long>) {
+    fun restoreHistory(items: List<AnimeHistoryWithRelations>) {
+        if (items.isEmpty()) return
         viewModelScope.launchIO {
-            removeHistory.awaitEntries(historyIds)
-            pendingRemoval.release(historyIds)
+            items.forEach { item ->
+                upsertHistory.await(
+                    AnimeHistoryUpdate(
+                        episodeId = item.episodeId,
+                        seenAt = item.seenAt ?: Date(),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun toggleDateSelection(date: LocalDate) {
+        val ids = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.seenAt?.time?.toLocalDate() == date }
+            ?.map { it.id }
+            ?.toSet()
+            .orEmpty()
+        if (ids.isEmpty()) return
+        selectedIds.update { current ->
+            if (current.containsAll(ids)) current - ids else current + ids
+        }
+    }
+
+    fun toggleSelection(historyId: Long) {
+        selectedIds.update { current ->
+            if (historyId in current) current - historyId else current + historyId
+        }
+    }
+
+    fun toggleAllSelection() {
+        val allIds = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+            .orEmpty()
+        selectedIds.update { current ->
+            if (allIds.isNotEmpty() && current.containsAll(allIds)) emptySet() else allIds
+        }
+    }
+
+    fun invertSelection() {
+        val allIds = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+            .orEmpty()
+        selectedIds.update { current -> allIds - current }
+    }
+
+    fun clearSelection() {
+        selectedIds.value = emptySet()
+    }
+
+    fun markSelectedSeen() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        val targetSeen = items.any { !it.seen }
+        clearSelection()
+        viewModelScope.launchIO {
+            items.forEach { item ->
+                val episode = getEpisode.await(item.episodeId) ?: return@forEach
+                setSeenStatus.await(seen = targetSeen, episode)
+            }
+        }
+    }
+
+    fun removeSelectedFromHistory() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            items.forEach { removeHistory.await(it) }
+            _events.send(Event.HistoryRemoved(items))
+        }
+    }
+
+    fun toggleSelectedFavorites() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? AnimeHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            val previousStates = linkedMapOf<Long, Boolean>()
+            var skippedCount = 0
+            val categories = getCategories()
+            val defaultCategoryId = libraryPreferences.defaultAnimeCategory.get().toLong()
+            val defaultCategory = categories.find { it.id == defaultCategoryId }
+            items.map { it.animeId }.distinct().forEach { animeId ->
+                val anime = getAnime.await(animeId) ?: run {
+                    skippedCount++
+                    return@forEach
+                }
+                val targetFavorite = !anime.favorite
+                if (targetFavorite) {
+                    val duplicate = getDuplicateLibraryAnime.await(anime).getOrNull(0)
+                    if (duplicate != null) {
+                        skippedCount++
+                        return@forEach
+                    }
+                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) {
+                        skippedCount++
+                        return@forEach
+                    }
+                }
+                val updated = updateAnime.awaitUpdateFavorite(anime.id, targetFavorite)
+                if (!updated) {
+                    skippedCount++
+                    return@forEach
+                }
+                previousStates[anime.id] = anime.favorite
+                if (targetFavorite) {
+                    moveAnimeToCategory(anime.id, defaultCategory)
+                    addTracks.bindEnhancedTrackers(anime, sourceManager.getOrStub(anime.source))
+                }
+            }
+            if (previousStates.isNotEmpty() || skippedCount > 0) {
+                _events.send(Event.BulkFavoriteChanged(previousStates, skippedCount))
+            }
+        }
+    }
+
+    fun restoreFavorites(previousStates: Map<Long, Boolean>) {
+        viewModelScope.launchIO {
+            previousStates.forEach { (animeId, wasFavorite) ->
+                updateAnime.awaitUpdateFavorite(animeId, wasFavorite)
+            }
+        }
+    }
+
+    fun toggleFavorite(animeId: Long) {
+        viewModelScope.launchIO {
+            val anime = getAnime.await(animeId) ?: return@launchIO
+            if (anime.favorite) {
+                val result = updateAnime.awaitUpdateFavorite(anime.id, false)
+                if (result) _events.send(Event.FavoriteChanged(animeId = anime.id, title = anime.title, wasFavorite = true))
+            } else {
+                val duplicate = getDuplicateLibraryAnime.await(anime).getOrNull(0)
+                if (duplicate != null) {
+                    dialog.update { Dialog.DuplicateAnime(anime, duplicate) }
+                    return@launchIO
+                }
+                addFavorite(anime)
+            }
+        }
+    }
+
+    fun restoreFavorite(animeId: Long, favorite: Boolean) {
+        viewModelScope.launchIO {
+            updateAnime.awaitUpdateFavorite(animeId, favorite)
         }
     }
 
     fun removeAllHistory() {
+        if (clearingHistory.value) return
+        clearingHistory.value = true
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
+        additionalHistory.value = emptyList()
+        selectedIds.value = emptySet()
+        loadingMoreHistory.value = false
         viewModelScope.launchIO {
-            val result = removeHistory.awaitAll()
-            if (!result) return@launchIO
-            _events.send(Event.HistoryCleared)
+            try {
+                val result = removeHistory.awaitAll()
+                if (result) _events.send(Event.HistoryCleared)
+            } finally {
+                clearingHistory.value = false
+                retryTrigger.update { it + 1 }
+            }
         }
     }
 
@@ -225,7 +576,9 @@ class AnimeHistoryViewModel(
         if (anime.favorite) return
 
         viewModelScope.launchIO {
-            updateAnime.awaitUpdateFavorite(anime.id, true)
+            val result = updateAnime.awaitUpdateFavorite(anime.id, true)
+            if (!result) return@launchIO
+            _events.send(Event.FavoriteChanged(animeId = anime.id, title = anime.title, wasFavorite = false))
         }
     }
 
@@ -260,6 +613,7 @@ class AnimeHistoryViewModel(
                 defaultCategory != null -> {
                     val result = updateAnime.awaitUpdateFavorite(anime.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(animeId = anime.id, title = anime.title, wasFavorite = false))
                     moveAnimeToCategory(anime.id, defaultCategory)
                 }
 
@@ -267,6 +621,7 @@ class AnimeHistoryViewModel(
                 defaultCategoryId == 0L || categories.isEmpty() -> {
                     val result = updateAnime.awaitUpdateFavorite(anime.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(animeId = anime.id, title = anime.title, wasFavorite = false))
                     moveAnimeToCategory(anime.id, null)
                 }
 
@@ -281,6 +636,13 @@ class AnimeHistoryViewModel(
 
     fun showMigrateDialog(currentAnime: Anime, duplicate: Anime) {
         dialog.update { Dialog.Migrate(newAnime = currentAnime, oldAnime = duplicate) }
+    }
+
+    fun showChangeCategoryDialog(animeId: Long) {
+        viewModelScope.launchIO {
+            val anime = getAnime.await(animeId) ?: return@launchIO
+            showChangeCategoryDialog(anime)
+        }
     }
 
     fun showChangeCategoryDialog(anime: Anime) {
@@ -299,12 +661,24 @@ class AnimeHistoryViewModel(
     @Immutable
     data class State(
         val searchQuery: String? = null,
-        val list: HistoryContent? = null,
+        val list: List<AnimeHistoryUiModel>? = null,
         val dialog: Dialog? = null,
-    )
+        val sortMode: Int = 0,
+        val hasError: Boolean = false,
+        val selectedIds: Set<Long> = emptySet(),
+        val swipeRightAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val hideCompleted: Boolean = false,
+        val relativeDates: Boolean = true,
+        val groupingMode: Int = 0,
+        val collapsedGroups: Set<String> = emptySet(),
+    ) {
+        val selectionMode: Boolean get() = selectedIds.isNotEmpty()
+    }
 
     sealed interface Dialog {
         data object DeleteAll : Dialog
+        data class Delete(val history: AnimeHistoryWithRelations) : Dialog
         data class DuplicateAnime(val anime: Anime, val duplicate: Anime) : Dialog
         data class ChangeCategory(
             val anime: Anime,
@@ -314,10 +688,11 @@ class AnimeHistoryViewModel(
     }
 
     sealed interface Event {
-        data class EntriesRemoved(val historyIds: List<Long>) : Event
+        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>, val skippedCount: Int) : Event
         data class OpenEpisode(val episode: Episode?) : Event
-        data class CastEpisode(val episode: Episode) : Event
         data object InternalError : Event
         data object HistoryCleared : Event
+        data class HistoryRemoved(val items: List<AnimeHistoryWithRelations>) : Event
+        data class FavoriteChanged(val animeId: Long, val title: String, val wasFavorite: Boolean) : Event
     }
 }

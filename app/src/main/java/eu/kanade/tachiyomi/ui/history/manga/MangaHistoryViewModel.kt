@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.ui.history.manga
+﻿package eu.kanade.tachiyomi.ui.history.manga
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
@@ -9,13 +9,20 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
-import eu.kanade.domain.history.HistoryContent
-import eu.kanade.domain.history.HistoryEntry
-import eu.kanade.domain.history.toHistoryEntry
 import eu.kanade.domain.items.chapter.interactor.SetReadStatus
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
-import eu.kanade.tachiyomi.ui.history.PendingHistoryRemoval
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.HistorySwipeAction
+import eu.kanade.presentation.history.manga.MangaHistoryUiModel
+import eu.kanade.tachiyomi.util.lang.toLocalDate
+import eu.kanade.tachiyomi.ui.history.HistoryPageRequest
+import eu.kanade.tachiyomi.ui.history.isCurrentHistoryPageRequest
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -48,11 +56,23 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.manga.interactor.GetMangaHistory
 import tachiyomi.domain.history.manga.interactor.GetNextChapters
 import tachiyomi.domain.history.manga.interactor.RemoveMangaHistory
+import tachiyomi.domain.history.manga.interactor.UpsertMangaHistory
+import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
+import tachiyomi.domain.history.manga.model.MangaHistoryWithRelations
 import tachiyomi.domain.items.chapter.interactor.GetChapter
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.manga.service.MangaSourceManager
+import java.util.Date
 import kotlin.time.Duration.Companion.seconds
+
+private const val HISTORY_PAGE_SIZE = 200
+
+private fun LocalDate.historyGroupDate(mode: Int): LocalDate = when (mode) {
+    1 -> minus(DatePeriod(days = dayOfWeek.ordinal))
+    2 -> LocalDate(year, monthNumber, 1)
+    else -> this
+}
 
 @Inject
 @ViewModelKey
@@ -62,13 +82,15 @@ class MangaHistoryViewModel(
     private val getCategories: GetMangaCategories,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getHistory: GetMangaHistory,
-    private val getChapter: GetChapter,
     private val getManga: GetManga,
     private val getNextChapters: GetNextChapters,
     private val libraryPreferences: LibraryPreferences,
     private val removeHistory: RemoveMangaHistory,
-    private val setMangaCategories: SetMangaCategories,
+    private val upsertHistory: UpsertMangaHistory,
+    private val getChapter: GetChapter,
     private val setReadStatus: SetReadStatus,
+    private val uiPreferences: UiPreferences,
+    private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
     private val sourceManager: MangaSourceManager,
 ) : ViewModel() {
@@ -82,37 +104,213 @@ class MangaHistoryViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
-    private val pendingRemoval = PendingHistoryRemoval()
+    /** 0 = newest, 1 = oldest, 2 = title A–Z. */
+    private val sortMode = MutableStateFlow(uiPreferences.historySortMode.get())
+    private val historyPageRequest = MutableStateFlow(HistoryPageRequest("", sortMode.value, 0L))
 
-    private val history = searchQuery
-        .flatMapLatest { query ->
-            getHistory.subscribeEntries(query ?: "")
+    private val retryTrigger = MutableStateFlow(0)
+    private val hasError = MutableStateFlow(false)
+    private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+
+    private val additionalHistory = MutableStateFlow<List<MangaHistoryWithRelations>>(emptyList())
+    private val baseHistoryCount = MutableStateFlow(0)
+    private val hasMoreHistory = MutableStateFlow(true)
+    private val loadingMoreHistory = MutableStateFlow(false)
+    private val clearingHistory = MutableStateFlow(false)
+
+    private val history = combine(
+        searchQuery.debounce(250),
+        sortMode,
+        retryTrigger,
+        uiPreferences.historyGroupingMode.changes(),
+    ) { query, sort, _, groupingMode -> Triple(query, sort, groupingMode) }
+        .flatMapLatest { (query, sort, groupingMode) ->
+            val request = HistoryPageRequest(query.orEmpty(), sort, historyPageRequest.value.generation + 1L)
+            historyPageRequest.value = request
+            additionalHistory.value = emptyList()
+            baseHistoryCount.value = 0
+            hasMoreHistory.value = sort < 2
+            loadingMoreHistory.value = false
+            hasError.value = false
+            val pageLimit = if (sort >= 2) 100_000L else HISTORY_PAGE_SIZE.toLong()
+            combine(
+                getHistory.subscribePaged(query.orEmpty(), sort.toLong(), pageLimit, 0L),
+                additionalHistory,
+            ) { firstPage, extra ->
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    emptyList()
+                } else {
+                    baseHistoryCount.value = firstPage.size
+                    hasMoreHistory.value = sort < 2 && firstPage.size >= HISTORY_PAGE_SIZE
+                    (firstPage + extra).distinctBy { it.id }
+                }
+            }
                 .distinctUntilChanged()
+                .map<List<MangaHistoryWithRelations>, List<MangaHistoryUiModel>?> {
+                    hasError.value = false
+                    it.toHistoryUiModels(sort, groupingMode)
+                }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
+                    hasError.value = true
                     _events.send(Event.InternalError)
-                }
-                .map { entries ->
-                    entries.map { it.toHistoryEntry(sourceManager.getOrStub(it.coverData.sourceId).name) }
                 }
                 .flowOn(Dispatchers.IO)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    private val swipeActions = combine(
+        uiPreferences.historySwipeGesturesEnabled.changes(),
+        uiPreferences.historySwipeRightAction.changes(),
+        uiPreferences.historySwipeLeftAction.changes(),
+    ) { enabled, right, left ->
+        if (enabled) right to left else HistorySwipeAction.DISABLED to HistorySwipeAction.DISABLED
+    }
+
     val state: StateFlow<State> = combine(
-        searchQuery,
-        history,
-        pendingRemoval.hiddenIds,
-        dialog,
-    ) { searchQuery, history, hiddenIds, dialog ->
-        State(searchQuery = searchQuery, list = history?.toContent(hiddenIds, searchQuery), dialog = dialog)
+        combine(searchQuery, history, dialog, sortMode, hasError) { query, list, dlg, sort, err ->
+            Triple(query, list, dlg) to (sort to err)
+        },
+        selectedIds,
+        swipeActions,
+        combine(
+            uiPreferences.historyHideCompleted.changes(),
+            uiPreferences.historyRelativeDates.changes(),
+            ::Pair,
+        ),
+        combine(
+            uiPreferences.historyGroupingMode.changes(),
+            uiPreferences.mangaHistoryCollapsedGroups.changes(),
+        ) { grouping, collapsed -> grouping to collapsed },
+    ) { (triple, sortAndErr), selected, (swipeRight, swipeLeft), (hideCompleted, relativeDates), (groupingMode, collapsedGroupsStorage) ->
+        val validIds = triple.second
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+        val prunedSelected = if (validIds != null) selected.intersect(validIds) else selected
+        State(
+            searchQuery = triple.first,
+            list = triple.second,
+            dialog = triple.third,
+            sortMode = sortAndErr.first,
+            hasError = sortAndErr.second,
+            selectedIds = prunedSelected,
+            swipeRightAction = swipeRight,
+            swipeLeftAction = swipeLeft,
+            hideCompleted = hideCompleted,
+            relativeDates = relativeDates,
+            groupingMode = groupingMode.coerceIn(0, 2),
+            collapsedGroups = collapsedGroupsStorage.split('\n').filter { it.isNotBlank() }.toSet(),
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
-    private fun List<HistoryEntry>.toContent(hiddenIds: Set<Long>, searchQuery: String?): HistoryContent {
-        val content = HistoryContent.from(filterNot { it.historyId in hiddenIds })
-        // Searching narrows the list down, so a carousel of unrelated titles would only get in the way.
-        return if (searchQuery.isNullOrBlank()) content else content.copy(continueEntries = emptyList())
+    fun retry() {
+        hasError.value = false
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
+        retryTrigger.update { it + 1 }
+    }
+
+    fun loadMore() {
+        val request = historyPageRequest.value
+        if (!hasMoreHistory.value || loadingMoreHistory.value || request.sortMode >= 2) return
+        val offset = baseHistoryCount.value + additionalHistory.value.size
+        loadingMoreHistory.value = true
+        viewModelScope.launchIO {
+            try {
+                val page = getHistory.awaitPage(
+                    request.query,
+                    request.sortMode.toLong(),
+                    HISTORY_PAGE_SIZE.toLong(),
+                    offset.toLong(),
+                )
+                if (!isCurrentHistoryPageRequest(request, historyPageRequest.value)) return@launchIO
+                if (page.size < HISTORY_PAGE_SIZE) hasMoreHistory.value = false
+                if (page.isNotEmpty()) {
+                    additionalHistory.update { current -> (current + page).distinctBy { it.id } }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    logcat(LogPriority.ERROR, error)
+                    hasMoreHistory.value = false
+                    hasError.value = true
+                }
+            } finally {
+                if (isCurrentHistoryPageRequest(request, historyPageRequest.value)) {
+                    loadingMoreHistory.value = false
+                }
+            }
+        }
+    }
+
+    fun setHideCompleted(hidden: Boolean) {
+        uiPreferences.historyHideCompleted.set(hidden)
+    }
+
+    fun setRelativeDates(relative: Boolean) {
+        uiPreferences.historyRelativeDates.set(relative)
+    }
+
+    fun setGroupingMode(mode: Int) {
+        uiPreferences.historyGroupingMode.set(mode.coerceIn(0, 2))
+    }
+
+    fun setCollapsedGroups(groups: Set<String>) {
+        uiPreferences.mangaHistoryCollapsedGroups.set(groups.sorted().joinToString("\n"))
+    }
+
+    fun setSortMode(mode: Int) {
+        val coerced = mode.coerceIn(0, 3)
+        uiPreferences.historySortMode.set(coerced)
+        historyPageRequest.update {
+            HistoryPageRequest(it.query, coerced, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
+        sortMode.update { coerced }
+    }
+
+    private fun List<MangaHistoryWithRelations>.toHistoryUiModels(sortMode: Int, groupingMode: Int): List<MangaHistoryUiModel> {
+        val sorted = when (sortMode) {
+            1 -> sortedBy { it.readAt?.time ?: Long.MIN_VALUE }
+            2 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.chapterNumber },
+            )
+            3 -> eu.kanade.tachiyomi.rust.RustCoreEngine.naturalSortedBy(
+                items = this,
+                titleSelector = { it.title },
+                secondaryNumberSelector = { it.chapterNumber },
+            ).asReversed()
+
+            else -> this // SQL already returns newest-first
+        }
+        if (sortMode >= 2) {
+            return sorted.map { MangaHistoryUiModel.Item(it) }
+        }
+        return sorted.map { MangaHistoryUiModel.Item(it) }
+            .insertSeparators { before, after ->
+                val beforeDate = before?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                val afterDate = after?.item?.readAt?.time?.toLocalDate()?.historyGroupDate(groupingMode)
+                when {
+                    beforeDate != afterDate && afterDate != null -> MangaHistoryUiModel.Header(afterDate, groupingMode)
+
+                    // Return null to avoid adding a separator between two items.
+                    else -> null
+                }
+            }
+    }
+
+    /**
+     * Marks the given history entry's chapter read/unread; the library update
+     * pipeline runs as usual via [SetReadStatus].
+     */
+    fun markChapterRead(history: MangaHistoryWithRelations, read: Boolean) {
+        viewModelScope.launchIO {
+            val chapter = getChapter.await(history.chapterId) ?: return@launchIO
+            setReadStatus.await(read = read, chapter)
+        }
     }
 
     suspend fun getNextChapter(): Chapter? {
@@ -130,45 +328,217 @@ class MangaHistoryViewModel(
         _events.send(Event.OpenChapter(chapter))
     }
 
-    fun markChaptersRead(chapterIds: List<Long>) {
+    fun removeFromHistory(history: MangaHistoryWithRelations) {
         viewModelScope.launchIO {
-            val chapters = chapterIds.mapNotNull { getChapter.await(it) }
-            setReadStatus.await(read = true, chapters = chapters.toTypedArray())
+            removeHistory.await(history)
+            _events.send(Event.HistoryRemoved(listOf(history)))
         }
     }
 
-    /** Hides the rows right away; [commitRemoval] or [restoreHistory] settles them once the snackbar closes. */
-    fun removeFromHistory(historyIds: List<Long>) {
-        if (historyIds.isEmpty()) return
-        pendingRemoval.hide(historyIds)
-        _events.trySend(Event.EntriesRemoved(historyIds))
-    }
-
-    fun removeTitleFromHistory(mangaId: Long) {
-        val historyIds = history.value.orEmpty().filter { it.titleId == mangaId }.map { it.historyId }
-        removeFromHistory(historyIds)
-    }
-
-    fun restoreHistory(historyIds: List<Long>) {
-        pendingRemoval.release(historyIds)
-    }
-
-    fun commitRemoval(historyIds: List<Long>) {
+    fun removeAllFromHistory(mangaId: Long) {
+        val snapshot = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.mangaId == mangaId }
+            .orEmpty()
         viewModelScope.launchIO {
-            removeHistory.awaitEntries(historyIds)
-            pendingRemoval.release(historyIds)
+            removeHistory.await(mangaId)
+            if (snapshot.isNotEmpty()) {
+                _events.send(Event.HistoryRemoved(snapshot))
+            }
+        }
+    }
+
+    fun restoreHistory(items: List<MangaHistoryWithRelations>) {
+        if (items.isEmpty()) return
+        viewModelScope.launchIO {
+            items.forEach { item ->
+                upsertHistory.await(
+                    MangaHistoryUpdate(
+                        chapterId = item.chapterId,
+                        readAt = item.readAt ?: Date(),
+                        sessionReadDuration = 0L,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun toggleDateSelection(date: LocalDate) {
+        val ids = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.readAt?.time?.toLocalDate() == date }
+            ?.map { it.id }
+            ?.toSet()
+            .orEmpty()
+        if (ids.isEmpty()) return
+        selectedIds.update { current ->
+            if (current.containsAll(ids)) current - ids else current + ids
+        }
+    }
+
+    fun toggleSelection(historyId: Long) {
+        selectedIds.update { current ->
+            if (historyId in current) current - historyId else current + historyId
+        }
+    }
+
+    fun toggleAllSelection() {
+        val allIds = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+            .orEmpty()
+        selectedIds.update { current ->
+            if (allIds.isNotEmpty() && current.containsAll(allIds)) emptySet() else allIds
+        }
+    }
+
+    fun invertSelection() {
+        val allIds = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item?.id }
+            ?.toSet()
+            .orEmpty()
+        selectedIds.update { current -> allIds - current }
+    }
+
+    fun clearSelection() {
+        selectedIds.value = emptySet()
+    }
+
+    fun markSelectedRead() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        val targetRead = items.any { !it.isRead }
+        clearSelection()
+        viewModelScope.launchIO {
+            items.forEach { item ->
+                val chapter = getChapter.await(item.chapterId) ?: return@forEach
+                setReadStatus.await(read = targetRead, chapter)
+            }
+        }
+    }
+
+    fun removeSelectedFromHistory() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            items.forEach { removeHistory.await(it) }
+            _events.send(Event.HistoryRemoved(items))
+        }
+    }
+
+    fun toggleSelectedFavorites() {
+        val selected = selectedIds.value
+        val items = state.value.list
+            ?.mapNotNull { (it as? MangaHistoryUiModel.Item)?.item }
+            ?.filter { it.id in selected }
+            .orEmpty()
+        if (items.isEmpty()) return
+        clearSelection()
+        viewModelScope.launchIO {
+            val previousStates = linkedMapOf<Long, Boolean>()
+            var skippedCount = 0
+            val categories = getCategories()
+            val defaultCategoryId = libraryPreferences.defaultCategory.get().toLong()
+            val defaultCategory = categories.find { it.id == defaultCategoryId }
+            items.map { it.mangaId }.distinct().forEach { mangaId ->
+                val manga = getManga.await(mangaId) ?: run {
+                    skippedCount++
+                    return@forEach
+                }
+                val targetFavorite = !manga.favorite
+                if (targetFavorite) {
+                    val duplicate = getDuplicateLibraryManga.await(manga).getOrNull(0)
+                    if (duplicate != null) {
+                        skippedCount++
+                        return@forEach
+                    }
+                    if (defaultCategoryId != 0L && defaultCategory == null && categories.isNotEmpty()) {
+                        skippedCount++
+                        return@forEach
+                    }
+                }
+                val updated = updateManga.awaitUpdateFavorite(manga.id, targetFavorite)
+                if (!updated) {
+                    skippedCount++
+                    return@forEach
+                }
+                previousStates[manga.id] = manga.favorite
+                if (targetFavorite) {
+                    moveMangaToCategory(manga.id, defaultCategory)
+                    addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
+                }
+            }
+            if (previousStates.isNotEmpty() || skippedCount > 0) {
+                _events.send(Event.BulkFavoriteChanged(previousStates, skippedCount))
+            }
+        }
+    }
+
+    fun restoreFavorites(previousStates: Map<Long, Boolean>) {
+        viewModelScope.launchIO {
+            previousStates.forEach { (mangaId, wasFavorite) ->
+                updateManga.awaitUpdateFavorite(mangaId, wasFavorite)
+            }
+        }
+    }
+
+    fun toggleFavorite(mangaId: Long) {
+        viewModelScope.launchIO {
+            val manga = getManga.await(mangaId) ?: return@launchIO
+            if (manga.favorite) {
+                val result = updateManga.awaitUpdateFavorite(manga.id, false)
+                if (result) _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = true))
+            } else {
+                val duplicate = getDuplicateLibraryManga.await(manga).getOrNull(0)
+                if (duplicate != null) {
+                    dialog.update { Dialog.DuplicateManga(manga, duplicate) }
+                    return@launchIO
+                }
+                addFavorite(manga)
+            }
+        }
+    }
+
+    fun restoreFavorite(mangaId: Long, favorite: Boolean) {
+        viewModelScope.launchIO {
+            updateManga.awaitUpdateFavorite(mangaId, favorite)
         }
     }
 
     fun removeAllHistory() {
+        if (clearingHistory.value) return
+        clearingHistory.value = true
+        historyPageRequest.update { it.copy(generation = it.generation + 1L) }
+        additionalHistory.value = emptyList()
+        selectedIds.value = emptySet()
+        loadingMoreHistory.value = false
         viewModelScope.launchIO {
-            val result = removeHistory.awaitAll()
-            if (!result) return@launchIO
-            _events.send(Event.HistoryCleared)
+            try {
+                val result = removeHistory.awaitAll()
+                if (result) _events.send(Event.HistoryCleared)
+            } finally {
+                clearingHistory.value = false
+                retryTrigger.update { it + 1 }
+            }
         }
     }
 
+    fun getSourceName(sourceId: Long): String = sourceManager.getOrStub(sourceId).name
+
     fun updateSearchQuery(query: String?) {
+        historyPageRequest.update {
+            HistoryPageRequest(query.orEmpty(), sortMode.value, it.generation + 1L)
+        }
+        additionalHistory.value = emptyList()
         searchQuery.update { query }
     }
 
@@ -202,7 +572,9 @@ class MangaHistoryViewModel(
         if (manga.favorite) return
 
         viewModelScope.launchIO {
-            updateManga.awaitUpdateFavorite(manga.id, true)
+            val result = updateManga.awaitUpdateFavorite(manga.id, true)
+            if (!result) return@launchIO
+            _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
         }
     }
 
@@ -237,6 +609,7 @@ class MangaHistoryViewModel(
                 defaultCategory != null -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
                     moveMangaToCategory(manga.id, defaultCategory)
                 }
 
@@ -244,6 +617,7 @@ class MangaHistoryViewModel(
                 defaultCategoryId == 0L || categories.isEmpty() -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launchIO
+                    _events.send(Event.FavoriteChanged(mangaId = manga.id, title = manga.title, wasFavorite = false))
                     moveMangaToCategory(manga.id, null)
                 }
 
@@ -258,6 +632,13 @@ class MangaHistoryViewModel(
 
     fun showMigrateDialog(currentManga: Manga, duplicate: Manga) {
         dialog.update { Dialog.Migrate(newManga = currentManga, oldManga = duplicate) }
+    }
+
+    fun showChangeCategoryDialog(mangaId: Long) {
+        viewModelScope.launchIO {
+            val manga = getManga.await(mangaId) ?: return@launchIO
+            showChangeCategoryDialog(manga)
+        }
     }
 
     fun showChangeCategoryDialog(manga: Manga) {
@@ -276,12 +657,24 @@ class MangaHistoryViewModel(
     @Immutable
     data class State(
         val searchQuery: String? = null,
-        val list: HistoryContent? = null,
+        val list: List<MangaHistoryUiModel>? = null,
         val dialog: Dialog? = null,
-    )
+        val sortMode: Int = 0,
+        val hasError: Boolean = false,
+        val selectedIds: Set<Long> = emptySet(),
+        val swipeRightAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val swipeLeftAction: HistorySwipeAction = HistorySwipeAction.DISABLED,
+        val hideCompleted: Boolean = false,
+        val relativeDates: Boolean = true,
+        val groupingMode: Int = 0,
+        val collapsedGroups: Set<String> = emptySet(),
+    ) {
+        val selectionMode: Boolean get() = selectedIds.isNotEmpty()
+    }
 
     sealed interface Dialog {
         data object DeleteAll : Dialog
+        data class Delete(val history: MangaHistoryWithRelations) : Dialog
         data class DuplicateManga(val manga: Manga, val duplicate: Manga) : Dialog
         data class ChangeCategory(
             val manga: Manga,
@@ -291,9 +684,11 @@ class MangaHistoryViewModel(
     }
 
     sealed interface Event {
-        data class EntriesRemoved(val historyIds: List<Long>) : Event
+        data class BulkFavoriteChanged(val previousStates: Map<Long, Boolean>, val skippedCount: Int) : Event
         data class OpenChapter(val chapter: Chapter?) : Event
         data object InternalError : Event
         data object HistoryCleared : Event
+        data class HistoryRemoved(val items: List<MangaHistoryWithRelations>) : Event
+        data class FavoriteChanged(val mangaId: Long, val title: String, val wasFavorite: Boolean) : Event
     }
 }

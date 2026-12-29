@@ -11,6 +11,7 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -42,8 +43,8 @@ fun Card(
         shape = shape,
         color = containerColor,
         contentColor = contentColor,
-        tonalElevation = elevation.defaultElevation,
-        shadowElevation = elevation.defaultElevation,
+        tonalElevation = elevation.elevationValue("defaultElevation"),
+        shadowElevation = elevation.elevationValue("defaultElevation"),
         border = border,
         category = category,
         content = { Column { content() } },
@@ -71,12 +72,12 @@ fun Card(
     val isFocused by source.collectIsFocusedAsState()
     val isDragged by source.collectIsDraggedAsState()
     val targetElevation = when {
-        !enabled -> elevation.disabledElevation
-        isDragged -> elevation.draggedElevation
-        isPressed -> elevation.pressedElevation
-        isHovered -> elevation.hoveredElevation
-        isFocused -> elevation.focusedElevation
-        else -> elevation.defaultElevation
+        !enabled -> elevation.elevationValue("disabledElevation")
+        isDragged -> elevation.elevationValue("draggedElevation")
+        isPressed -> elevation.elevationValue("pressedElevation")
+        isHovered -> elevation.elevationValue("hoveredElevation")
+        isFocused -> elevation.elevationValue("focusedElevation")
+        else -> elevation.elevationValue("defaultElevation")
     }
     val animatedElevation by animateDpAsState(
         targetValue = targetElevation,
@@ -186,3 +187,10 @@ fun OutlinedCard(
     category = category,
     content = content,
 )
+
+@Suppress("UNCHECKED_CAST")
+private fun CardElevation.elevationValue(name: String): Dp {
+    val field = CardElevation::class.java.getDeclaredField(name)
+    field.isAccessible = true
+    return field.get(this) as Dp
+}

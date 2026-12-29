@@ -23,6 +23,7 @@
 - UI: add a frosted-glass colour source setting (auto per surface, or primary, secondary, tertiary, surface, accent) so glass colours can be tuned as well as tint intensity.
 - UI: make clickable shared cards animate Material 3 pressed, hovered, focused, and disabled elevation instead of always using the default elevation, while retaining frosted-glass coverage.
 - UI: give non-clickable shared surfaces the same frosted-glass rim as clickable surfaces in frosted mode.
+- Fixed: compile the shared Material 3 surface and card wrappers against the current Compose APIs.
 - Navigation: floating pill styles are now distinct and selectable in Appearance: Expanding pill (selected item shows icon + label, others are icon-only), Glass icon + label (dark translucent capsule, icon above label for every item, inner highlight on the selected item), and Compact inner pill (dark capsule, inner pill on the selected item, compact labels on the other items).
 - Navigation: floating pill animation now runs in the draw phase with stable bar height, so the indicator no longer re-measures the bar or recomposes the Home content. Removed the unthemed ripple from pill items to stop the white flash on tab change. Pill labels no longer show an ellipsis, and bar margins and item padding are balanced.
 - Navigation: the floating pill now sits over the page content again instead of over an empty bottom strip. The bottom bar container has no background in floating or standard mode, so no extra strip or divider shows behind the bar.

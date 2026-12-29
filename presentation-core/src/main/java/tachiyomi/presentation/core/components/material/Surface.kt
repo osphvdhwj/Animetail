@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -67,7 +69,7 @@ fun Surface(
             shape = shape,
             containerColor = backgroundColor,
             accentTint = if (color != MaterialTheme.colorScheme.surface) color else MaterialTheme.colorScheme.primary,
-            borderColor = border?.color ?: DS.Surface.outline(alpha = 0.34f),
+            borderColor = (border?.brush as? SolidColor)?.value ?: DS.Surface.outline(alpha = 0.34f),
             borderWidth = border?.width ?: if (frosted) DS.strokeGlass else 0.dp,
             shadowElevation = shadowElevation,
             category = category,
@@ -127,7 +129,7 @@ fun Surface(
             shape = shape,
             containerColor = backgroundColor,
             accentTint = if (color != MaterialTheme.colorScheme.surface) color else MaterialTheme.colorScheme.primary,
-            borderColor = border?.color ?: DS.Surface.outline(alpha = 0.34f),
+            borderColor = (border?.brush as? SolidColor)?.value ?: DS.Surface.outline(alpha = 0.34f),
             borderWidth = border?.width ?: if (frosted) DS.strokeGlass else DS.strokeNone,
             shadowElevation = shadowElevation,
             category = category,

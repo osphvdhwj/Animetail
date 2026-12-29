@@ -6,6 +6,7 @@
 
 - Updates: port the new preview Updates UI, including compact and grid layouts, calendar view, quick filters, group selection, display options, and new updates preferences. The existing Anime/Manga pill stays.
 - Library update errors: record failed library update entries and show them on a new Library update errors screen from More.
+- History: port the upstream History screen and its supporting infrastructure (history strings, overlay-tab height, 24-hour time format, time format preference, history layout). Cast and Discord integration were intentionally left out.
 
 ### Changed
 

@@ -50,7 +50,7 @@ fun mangaHistoryTab(
 ): TabContent {
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val navigator = LocalNavigator.current
+    val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -129,7 +129,7 @@ fun mangaHistoryTab(
                     MigrateMangaDialog(
                         oldManga = dialog.oldManga,
                         newManga = dialog.newManga,
-                        screenModel = rememberScreenModel { MigrateMangaDialogScreenModel() },
+                        screenModel = remember { MigrateMangaDialogScreenModel() },
                         onDismissRequest = onDismissRequest,
                         onClickTitle = { navigator.push(MangaScreen(dialog.oldManga.id)) },
                         onPopScreen = { navigator.replace(MangaScreen(dialog.newManga.id)) },

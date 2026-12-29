@@ -54,7 +54,7 @@ fun animeHistoryTab(
 ): TabContent {
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val navigator = LocalNavigator.current
+    val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<AnimeHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
@@ -156,7 +156,7 @@ fun animeHistoryTab(
                     MigrateAnimeDialog(
                         oldAnime = dialog.oldAnime,
                         newAnime = dialog.newAnime,
-                        screenModel = rememberScreenModel { MigrateAnimeDialogScreenModel() },
+                        screenModel = remember { MigrateAnimeDialogScreenModel() },
                         onDismissRequest = onDismissRequest,
                         onClickTitle = { navigator.push(AnimeScreen(dialog.oldAnime.id)) },
                         onClickSeasons = {

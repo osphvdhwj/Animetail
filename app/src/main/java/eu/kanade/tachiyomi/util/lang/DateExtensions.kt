@@ -14,6 +14,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import java.text.DateFormat
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
@@ -28,8 +29,8 @@ fun LocalDateTime.toDateTimestampString(dateTimeFormatter: DateTimeFormatter): S
     return "$date $time"
 }
 
-fun Date.toTimestampString(): String {
-    return DateFormat.getTimeInstance(DateFormat.SHORT).format(this)
+fun Date.toTimestampString(timeFormatter: DateTimeFormatter): String {
+    return timeFormatter.format(toInstant().atZone(ZoneId.systemDefault()))
 }
 
 fun Long.convertEpochMillisZone(

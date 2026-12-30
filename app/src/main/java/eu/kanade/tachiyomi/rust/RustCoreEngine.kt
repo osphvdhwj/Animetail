@@ -45,57 +45,57 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeContinuousProgress(entryNumbers: DoubleArray, seenFlags: IntArray): Double
+    external fun nativeContinuousProgress(entryNumbers: DoubleArray, seenFlags: IntArray): Double
 
     @Keep
     @JvmStatic
-    internal external fun nativePlanEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray
+    external fun nativePlanEligibleTrackerIndices(loggedInFlags: IntArray, currentProgress: DoubleArray, targetProgress: Double): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativePlanTrackProgressUpdates(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray
+    external fun nativePlanTrackProgressUpdates(entryNumbers: DoubleArray, seenFlags: IntArray, remoteProgress: Double): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseTrackerStatus(trackerId: Long, status: Long): Int
+    external fun nativeParseTrackerStatus(trackerId: Long, status: Long): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativeNormalizeLocalMediaPlaylistName(name: String): String
+    external fun nativeNormalizeLocalMediaPlaylistName(name: String): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeRemoveLocalMediaQueueItem(uris: Array<String>, index: Int): Array<String>
+    external fun nativeRemoveLocalMediaQueueItem(uris: Array<String>, index: Int): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeMoveLocalMediaQueueItem(uris: Array<String>, from: Int, to: Int): Array<String>
+    external fun nativeMoveLocalMediaQueueItem(uris: Array<String>, from: Int, to: Int): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseEpubMetadata(packageDocumentXml: String): String?
+    external fun nativeParseEpubMetadata(packageDocumentXml: String): String?
 
     @Keep
     @JvmStatic
-    internal external fun nativeClassifyLocalFormat(
+    external fun nativeClassifyLocalFormat(
         isDirectory: Boolean,
         extension: String?,
         magicPrefix: ByteArray?,
     ): Int
 
-    internal external fun nativeEngineVersion(): String
+    external fun nativeEngineVersion(): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeFuzzyScore(query: String, candidate: String): Float
+    external fun nativeFuzzyScore(query: String, candidate: String): Float
 
     @Keep
     @JvmStatic
-    internal external fun nativeBatchFuzzyScores(query: String, candidates: Array<String>): FloatArray
+    external fun nativeBatchFuzzyScores(query: String, candidates: Array<String>): FloatArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeRankIndices(
+    external fun nativeRankIndices(
         query: String,
         candidates: Array<String>,
         minScore: Float,
@@ -103,27 +103,27 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeCanonicalTitle(raw: String): String
+    external fun nativeCanonicalTitle(raw: String): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeFastHash64(input: String): Long
+    external fun nativeFastHash64(input: String): Long
 
     @Keep
     @JvmStatic
-    internal external fun nativeExtractMediaNumber(raw: String): Float
+    external fun nativeExtractMediaNumber(raw: String): Float
 
     @Keep
     @JvmStatic
-    internal external fun nativeNaturalSortIndices(items: Array<String>): IntArray
+    external fun nativeNaturalSortIndices(items: Array<String>): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseSeasonNumber(animeTitle: String, seasonName: String, existingNumber: Double): Double
+    external fun nativeParseSeasonNumber(animeTitle: String, seasonName: String, existingNumber: Double): Double
 
     @Keep
     @JvmStatic
-    internal external fun nativeBatchParseSeasonNumbers(
+    external fun nativeBatchParseSeasonNumbers(
         animeTitle: String,
         seasonNames: Array<String>,
         existingNumbers: DoubleArray,
@@ -131,7 +131,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeBatchParseEntryNumbers(
+    external fun nativeBatchParseEntryNumbers(
         mediaTitle: String,
         entryNames: Array<String>,
         existingNumbers: DoubleArray,
@@ -140,18 +140,18 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeRankByGenreAffinity(
+    external fun nativeRankByGenreAffinity(
         targetGenres: String,
         candidateGenres: Array<String>,
     ): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeClassifyLibraryFormats(values: Array<String>, mediaType: Int): IntArray
+    external fun nativeClassifyLibraryFormats(values: Array<String>, mediaType: Int): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeTopTagCounts(
+    external fun nativeTopTagCounts(
         rawTagLists: Array<String>,
         topN: Int,
     ): Array<String>
@@ -159,23 +159,23 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeTopValueCounts(values: Array<String>, topN: Int): Array<String>
+    external fun nativeTopValueCounts(values: Array<String>, topN: Int): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeScoreHistogram10(
+    external fun nativeScoreHistogram10(
         scores: DoubleArray,
     ): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeClassifyChapterTypes(
+    external fun nativeClassifyChapterTypes(
         titles: Array<String>,
     ): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativePickPreferredTrackIndex(
+    external fun nativePickPreferredTrackIndex(
         trackNames: Array<String>,
         trackLangs: Array<String>,
         prefLangSpecs: Array<String>,
@@ -185,7 +185,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeClassifyMediaKind(
+    external fun nativeClassifyMediaKind(
         title: String,
         genres: String,
         sourceName: String,
@@ -194,7 +194,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeMergeTimelineChapters(
+    external fun nativeMergeTimelineChapters(
         playerNames: Array<String>,
         playerStarts: FloatArray,
         playerTypes: IntArray,
@@ -208,7 +208,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluatePlaybackTick(
+    external fun nativeEvaluatePlaybackTick(
         positionSec: Float,
         durationSec: Float,
         chapterStarts: FloatArray,
@@ -223,43 +223,43 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerCreateSession(episodeId: Long): Long
+    external fun nativePlayerCreateSession(episodeId: Long): Long
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerDestroySession(sessionId: Long): Boolean
+    external fun nativePlayerDestroySession(sessionId: Long): Boolean
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerStepSleepTimer(sessionId: Long, setSeconds: Int): Int
+    external fun nativePlayerStepSleepTimer(sessionId: Long, setSeconds: Int): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerToggleABLoopSession(sessionId: Long, currentPos: Double): DoubleArray
+    external fun nativePlayerToggleABLoopSession(sessionId: Long, currentPos: Double): DoubleArray
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerClearABLoopSession(sessionId: Long)
+    external fun nativePlayerClearABLoopSession(sessionId: Long)
 
     @Keep
     @JvmStatic
-    internal external fun nativePlayerEvaluateABLoop(pointA: Double, pointB: Double, currentPos: Double): DoubleArray
+    external fun nativePlayerEvaluateABLoop(pointA: Double, pointB: Double, currentPos: Double): DoubleArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseMpvConfOptionNames(conf: String): Array<String>
+    external fun nativeParseMpvConfOptionNames(conf: String): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeComputeVideoOutAspect(aspect: Double, rotateDeg: Int): Double
+    external fun nativeComputeVideoOutAspect(aspect: Double, rotateDeg: Int): Double
 
     @Keep
     @JvmStatic
-    internal external fun nativeComputeVideoAspectOverride(aspectMode: Int, widthPx: Int, heightPx: Int): DoubleArray
+    external fun nativeComputeVideoAspectOverride(aspectMode: Int, widthPx: Int, heightPx: Int): DoubleArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateHorizontalSeekDrag(
+    external fun nativeEvaluateHorizontalSeekDrag(
         startPosSec: Int,
         currentPosSec: Float,
         durationSec: Float,
@@ -271,7 +271,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateHoldSpeedDrag(
+    external fun nativeEvaluateHoldSpeedDrag(
         startSpeedIdx: Int,
         startX: Float,
         curX: Float,
@@ -280,7 +280,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateVerticalDrag(
+    external fun nativeEvaluateVerticalDrag(
         isBrightness: Boolean,
         origBrightness: Float,
         origVol: Int,
@@ -298,11 +298,11 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeComputePinchZoomLog2(currentZoomLog2: Double, zoomFactor: Float): Double
+    external fun nativeComputePinchZoomLog2(currentZoomLog2: Double, zoomFactor: Float): Double
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateSeekAccumulation(
+    external fun nativeEvaluateSeekAccumulation(
         posSec: Float,
         durationSec: Float,
         currentAccum: Int,
@@ -312,11 +312,11 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFindThumbnailTileIndex(sortedTimesMs: LongArray, targetMs: Long): Int
+    external fun nativeFindThumbnailTileIndex(sortedTimesMs: LongArray, targetMs: Long): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativeSelectBestHosterVideo(
+    external fun nativeSelectBestHosterVideo(
         hosterIndices: IntArray,
         videoIndices: IntArray,
         preferred: IntArray,
@@ -326,7 +326,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterPlaylistIndices(
+    external fun nativeFilterPlaylistIndices(
         episodeIds: LongArray,
         flagsBitmask: IntArray,
         selectedEpisodeId: Long,
@@ -338,7 +338,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluatePostCompleteDecisions(
+    external fun nativeEvaluatePostCompleteDecisions(
         currentEpIdx: Int,
         playlistLen: Int,
         removeAfterSeenSlots: Int,
@@ -352,7 +352,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeComputeSkipIntroLength(
+    external fun nativeComputeSkipIntroLength(
         defaultLen: Int,
         animeLen: Int,
         disableSkip: Boolean,
@@ -360,11 +360,11 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseLuaInvocation(property: String, value: String): Array<String>
+    external fun nativeParseLuaInvocation(property: String, value: String): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeSortBackupEntryIndices(
+    external fun nativeSortBackupEntryIndices(
         backupSourceIds: LongArray,
         backupUrls: Array<String>,
         backupModifiedAt: LongArray,
@@ -374,15 +374,15 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterLibraryStringIndices(values: Array<String>, selectedValue: String): IntArray
+    external fun nativeFilterLibraryStringIndices(values: Array<String>, selectedValue: String): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterLibraryValueIndices(values: LongArray, selectedValue: Long): IntArray
+    external fun nativeFilterLibraryValueIndices(values: LongArray, selectedValue: Long): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterLibraryCategoryIndices(
+    external fun nativeFilterLibraryCategoryIndices(
         categoryIds: LongArray,
         selectedCategoryId: Long,
         includedCategoryIds: LongArray,
@@ -391,7 +391,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterLibraryIndices(
+    external fun nativeFilterLibraryIndices(
         flagsBitmask: IntArray,
         filterModes: IntArray,
         itemTrackMasks: LongArray,
@@ -401,7 +401,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeSortLibraryIndices(
+    external fun nativeSortLibraryIndices(
         titles: Array<String>,
         lastViewed: LongArray,
         lastUpdate: LongArray,
@@ -418,14 +418,14 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateLibraryUpdateFilters(
+    external fun nativeEvaluateLibraryUpdateFilters(
         flagsBitmask: IntArray,
         restrictionsMask: Int,
     ): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterReaderChapterIndices(
+    external fun nativeFilterReaderChapterIndices(
         chapterIds: LongArray,
         flagsBitmask: IntArray,
         selectedChapterId: Long,
@@ -439,7 +439,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateReaderPageTick(
+    external fun nativeEvaluateReaderPageTick(
         pageIndex: Int,
         pageNumber: Int,
         totalPages: Int,
@@ -455,40 +455,40 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
+    external fun nativeAnilistScoreToApi(score: Double, scoreType: String): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeFormatIntegerTrackerScore(score: Double): String
+    external fun nativeFormatIntegerTrackerScore(score: Double): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeAnilistIndexToScore(index: Int, scoreType: String): Double
+    external fun nativeAnilistIndexToScore(index: Int, scoreType: String): Double
 
     @Keep
     @JvmStatic
-    internal external fun nativeAnilistDisplayScore(score: Double, scoreType: String): String?
+    external fun nativeAnilistDisplayScore(score: Double, scoreType: String): String?
 
     @Keep
     @JvmStatic
-    internal external fun nativeKitsuIndexToScore(index: Int, ratingType: String): Int
+    external fun nativeKitsuIndexToScore(index: Int, ratingType: String): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativeKitsuDisplayScoreIndex(score: Double, ratingType: String): Int
+    external fun nativeKitsuDisplayScoreIndex(score: Double, ratingType: String): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseLibrarySearchTokens(query: String): Array<String>
+    external fun nativeParseLibrarySearchTokens(query: String): Array<String>
 
 
     @Keep
     @JvmStatic
-    internal external fun nativeFindNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int
+    external fun nativeFindNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int
 
     @Keep
     @JvmStatic
-    internal external fun nativeSelectActiveDownloadIndices(
+    external fun nativeSelectActiveDownloadIndices(
         sourceIds: LongArray,
         statuses: IntArray,
         maxActiveStatus: Int,
@@ -498,7 +498,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeComputeShiftSelectionRange(
+    external fun nativeComputeShiftSelectionRange(
         itemIds: LongArray,
         selectedIds: LongArray,
         selectedIndex: Int,
@@ -510,7 +510,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterAndSortMediaItems(
+    external fun nativeFilterAndSortMediaItems(
         flagsBitmask: IntArray,
         filterModes: IntArray,
         sortType: Int,
@@ -523,7 +523,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeRemoveDuplicateChapterIndices(
+    external fun nativeRemoveDuplicateChapterIndices(
         chapterNumbers: DoubleArray,
         chapterIds: LongArray,
         scanlators: Array<String>,
@@ -533,7 +533,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterAndSortFeedSources(
+    external fun nativeFilterAndSortFeedSources(
         sourceIds: LongArray,
         names: Array<String>,
         langs: Array<String>,
@@ -544,7 +544,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativePlanRelatedAnimeGroups(
+    external fun nativePlanRelatedAnimeGroups(
         groupSizes: IntArray,
         urls: Array<String>,
         currentUrl: String,
@@ -553,7 +553,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativePlanChapterSync(
+    external fun nativePlanChapterSync(
         matchSourceUrls: Array<String>,
         retainedSourceUrls: Array<String>,
         dbUrls: Array<String>,
@@ -561,14 +561,14 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativePlanSeasonSync(
+    external fun nativePlanSeasonSync(
         sourceUrls: Array<String>,
         dbUrls: Array<String>,
     ): IntArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeMergeVersionedKeyPairs(
+    external fun nativeMergeVersionedKeyPairs(
         localKeys: Array<String>,
         localVersions: LongArray,
         remoteKeys: Array<String>,
@@ -578,7 +578,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeResolveRestoreItemStates(
+    external fun nativeResolveRestoreItemStates(
         localUrls: Array<String>,
         localFlags: IntArray,
         localCompHashes: LongArray,
@@ -590,15 +590,15 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeParseAniSkipResponse(jsonBody: String): Array<String>
+    external fun nativeParseAniSkipResponse(jsonBody: String): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeExtractAnilistMalId(jsonBody: String): Long
+    external fun nativeExtractAnilistMalId(jsonBody: String): Long
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateStartupPlan(
+    external fun nativeEvaluateStartupPlan(
         sdkInt: Int,
         packageName: String,
         processName: String,
@@ -610,7 +610,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateImageLoaderConfig(
+    external fun nativeEvaluateImageLoaderConfig(
         animatorDurationScale: Float,
         isLowRam: Boolean,
         verboseLogging: Boolean,
@@ -618,14 +618,14 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeShouldSpoofChromiumPackageName(
+    external fun nativeShouldSpoofChromiumPackageName(
         classNames: Array<String>,
         methodNames: Array<String>,
     ): Boolean
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateLifecycleSyncTrigger(
+    external fun nativeEvaluateLifecycleSyncTrigger(
         isStart: Boolean,
         syncEnabled: Boolean,
         syncOnAppResume: Boolean,
@@ -634,14 +634,14 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeEvaluateSplashKeepOnScreen(
+    external fun nativeEvaluateSplashKeepOnScreen(
         elapsedMs: Long,
         ready: Boolean,
     ): Boolean
 
     @Keep
     @JvmStatic
-    internal external fun nativeResolveMainIntent(
+    external fun nativeResolveMainIntent(
         action: String,
         mimeType: String,
         dataScheme: String,
@@ -658,14 +658,14 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeShouldShowChangelog(
+    external fun nativeShouldShowChangelog(
         didMigration: Boolean,
         isDebug: Boolean,
     ): Boolean
 
     @Keep
     @JvmStatic
-    internal external fun nativeBuildValidFilename(
+    external fun nativeBuildValidFilename(
         origName: String,
         maxBytes: Int,
         disallowNonAscii: Boolean,
@@ -673,7 +673,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeGetMediaItemDirName(
+    external fun nativeGetMediaItemDirName(
         itemName: String,
         hasScanlator: Boolean,
         scanlator: String,
@@ -685,7 +685,7 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeGetValidMediaDirNames(
+    external fun nativeGetValidMediaDirNames(
         itemName: String,
         hasScanlator: Boolean,
         scanlator: String,
@@ -697,23 +697,23 @@ object RustCoreEngine {
 
     @Keep
     @JvmStatic
-    internal external fun nativeCleanDeepSearchTitle(title: String): String
+    external fun nativeCleanDeepSearchTitle(title: String): String
 
     @Keep
     @JvmStatic
-    internal external fun nativeBuildDeepSearchQueries(cleanedTitle: String): Array<String>
+    external fun nativeBuildDeepSearchQueries(cleanedTitle: String): Array<String>
 
     @Keep
     @JvmStatic
-    internal external fun nativeBatchCanonicalHashes(titles: Array<String>): LongArray
+    external fun nativeBatchCanonicalHashes(titles: Array<String>): LongArray
 
     @Keep
     @JvmStatic
-    internal external fun nativeFilterHistoryIndices(headerEpochDays: LongArray, minEpochDay: Long): IntArray
+    external fun nativeFilterHistoryIndices(headerEpochDays: LongArray, minEpochDay: Long): IntArray
 
 
-    internal external fun nativeNormalizeLocalMediaPlaylists(encoded: String): String
-    internal external fun nativeOrderLocalMediaPlaylistUris(uris: Array<String>): Array<String>
+    external fun nativeNormalizeLocalMediaPlaylists(encoded: String): String
+    external fun nativeOrderLocalMediaPlaylistUris(uris: Array<String>): Array<String>
 
     /** Finds the next unread/unseen item after platform-backed filters have been applied. */
     fun findNextUnseenIndex(seenFlags: IntArray, descending: Boolean): Int = RustLibraryEngine.findNextUnseenIndex(seenFlags, descending)

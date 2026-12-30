@@ -22,6 +22,7 @@
 ### Fixed
 
 - Downloads: restore item selection and long-press selection in the Compose download queue list so the top bar selection actions work again. Removed the unused RecyclerView adapters, view holders, items, layouts, and the flexible-adapter dependency.
+- Startup: fix a crash (`UnsatisfiedLinkError`) after install. Kotlin `internal` name mangling changed Rust JNI method names, so the native engine methods are now non-internal and their names match the Rust exports.
 - Downloads: localize the Downloading and Queued labels on the anime queue summary card through the existing tail string resources.
 - Library: show the cover placeholder icon when an entry has no usable cover instead of a blank placeholder; image fetchers now fail into Coil's error state instead of returning a transparent image.
 - Library: make the Play/Read button on every Anime and Manga card use the same cover-based color scheme as the tap-to-open detail screen. Card palette extraction now copies the bitmap to a software bitmap and shares the detail screen's extractor; the buttons use the scheme's primary container colors, so they match the detail screen's cover accent and no longer stay on the theme fallback color.

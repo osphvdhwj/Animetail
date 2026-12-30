@@ -2,8 +2,10 @@ package eu.kanade.presentation.library.components
 
 import eu.kanade.presentation.design.DS
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.entries.components.ItemCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.design.iosPressScale
+import tachiyomi.presentation.core.design.rememberIosHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.EntryCover as EntryCoverModel
@@ -314,12 +318,20 @@ private fun GridItemSelectable(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberIosHaptics()
     Box(
         modifier = modifier
+            .iosPressScale(interactionSource = interactionSource, pressedScale = DS.Motion.pressScale)
             .clip(MaterialTheme.shapes.small)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = {
+                    haptics.toggle()
+                    onLongClick()
+                },
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
             .padding(DS.Spacing.xs),

@@ -42,6 +42,7 @@ import eu.kanade.domain.history.swipeRemoves
 import eu.kanade.presentation.history.LocalHistoryRowSwipe
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.design.iosStandardSpec
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -67,6 +68,8 @@ fun HistorySwipeToRemove(
     var rowWidth by remember { mutableIntStateOf(0) }
     var dragging by remember { mutableStateOf(false) }
     val removes by remember { derivedStateOf { swipeRemoves(dragged, rowWidth) } }
+    // iOS Mode returns the row with a critically damped spring; the base curve stays otherwise.
+    val settleSpec = iosStandardSpec<Float>()
 
     val reportSwiping by rememberUpdatedState(LocalHistoryRowSwipe.current)
     // Cleared on dispose too, so a row that leaves the list mid-swipe can't leave the pager locked.
@@ -100,7 +103,11 @@ fun HistorySwipeToRemove(
                         dragging = false
                         val removing = swipeRemoves(dragged, rowWidth)
                         settling = scope.launch {
-                            animate(dragged, if (removing) rowWidth.toFloat() else 0f) { value, _ -> dragged = value }
+                            animate(
+                                initialValue = dragged,
+                                targetValue = if (removing) rowWidth.toFloat() else 0f,
+                                animationSpec = settleSpec,
+                            ) { value, _ -> dragged = value }
                             if (removing) onRemove()
                         }
                     },

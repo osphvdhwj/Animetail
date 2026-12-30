@@ -15,6 +15,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -98,6 +100,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -139,6 +142,9 @@ object HomeScreen : Screen() {
         val navBarStyle by uiPreferences.navBarStyle.collectAsState()
         val navPillStyle by uiPreferences.navPillStyle.collectAsState()
         val startScreenPref by uiPreferences.startScreen.collectAsState()
+        val iosConfig = LocalIosMode.current
+        val iosMotionActive = iosConfig.motionActive
+        val iosSpeed = iosConfig.motionSpeed
         val lastUsedTabName = remember { uiPreferences.lastUsedTabName.get() }
 
         val enabledTabs = navStyle.tabs.filter { it.isEnabled() }
@@ -321,11 +327,43 @@ object HomeScreen : Screen() {
                             AnimatedContent(
                                 targetState = tabNavigator.current,
                                 transitionSpec = {
-                                    materialFadeThroughIn(
-                                        initialScale = 0.96f,
-                                        durationMillis = TAB_FADE_DURATION,
-                                    ) togetherWith
-                                        materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                    if (iosMotionActive) {
+                                        // Shared-axis slide by tab order with a short fade.
+                                        val fromIndex = navStyle.tabs.indexOfFirst { it::class == initialState::class }
+                                        val toIndex = navStyle.tabs.indexOfFirst { it::class == targetState::class }
+                                        val forward = toIndex >= fromIndex
+                                        val enter = slideInHorizontally(
+                                            animationSpec = tween(
+                                                durationMillis = (DS.Motion.durationStandard / iosSpeed).toInt(),
+                                                easing = DS.Motion.easingIos,
+                                            ),
+                                        ) { width -> if (forward) width / 4 else -width / 4 } +
+                                            fadeIn(
+                                                animationSpec = tween(
+                                                    durationMillis = (DS.Motion.durationTap / iosSpeed).toInt(),
+                                                    easing = DS.Motion.easingIos,
+                                                ),
+                                            )
+                                        val exit = slideOutHorizontally(
+                                            animationSpec = tween(
+                                                durationMillis = (DS.Motion.durationStandard / iosSpeed).toInt(),
+                                                easing = DS.Motion.easingIos,
+                                            ),
+                                        ) { width -> if (forward) -width / 4 else width / 4 } +
+                                            fadeOut(
+                                                animationSpec = tween(
+                                                    durationMillis = (DS.Motion.durationTap / iosSpeed).toInt(),
+                                                    easing = DS.Motion.easingIos,
+                                                ),
+                                            )
+                                        enter togetherWith exit
+                                    } else {
+                                        materialFadeThroughIn(
+                                            initialScale = 0.96f,
+                                            durationMillis = TAB_FADE_DURATION,
+                                        ) togetherWith
+                                            materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)
+                                    }
                                 },
                                 label = "tabContent",
                             ) {

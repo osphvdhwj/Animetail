@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +54,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.appearanceSurface
+import tachiyomi.presentation.core.design.iosStandardSpec
 import kotlin.math.roundToInt
 
 @Composable
@@ -67,11 +70,19 @@ fun AdaptiveSheet(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val overlayColor = DS.Surface.raised()
+    val iosConfig = LocalIosMode.current
+    // iOS Mode uses a critically damped spring for sheet open, settle, and velocity dismiss.
+    // The old curve stays active when iOS Mode is off.
+    val sheetSpec: AnimationSpec<Float> = if (iosConfig.motionActive) {
+        iosStandardSpec()
+    } else {
+        sheetAnimationSpec
+    }
     if (isTabletUi) {
         var targetAlpha by remember { mutableFloatStateOf(0f) }
         val alpha by animateFloatAsState(
             targetValue = targetAlpha,
-            animationSpec = sheetAnimationSpec,
+            animationSpec = sheetSpec,
             label = "alpha",
         )
         val internalOnDismissRequest: () -> Unit = {
@@ -134,7 +145,7 @@ fun AdaptiveSheet(
         val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
             state = anchoredDraggableState,
             positionalThreshold = { _: Float -> with(density) { DS.Size.touchTarget.toPx() } },
-            animationSpec = sheetAnimationSpec,
+            animationSpec = sheetSpec,
         )
         val internalOnDismissRequest = {
             if (anchoredDraggableState.settledValue == 0) {
@@ -171,7 +182,7 @@ fun AdaptiveSheet(
                             Modifier.nestedScroll(
                                 remember(anchoredDraggableState) {
                                     anchoredDraggableState.preUpPostDownNestedScrollConnection {
-                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                                        scope.launch { anchoredDraggableState.settle(sheetSpec) }
                                     }
                                 },
                             )

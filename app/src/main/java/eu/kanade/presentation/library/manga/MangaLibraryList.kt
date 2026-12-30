@@ -1,9 +1,10 @@
-﻿package eu.kanade.presentation.library.manga
+package eu.kanade.presentation.library.manga
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,8 @@ import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import tachiyomi.domain.entries.manga.model.MangaCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.util.plus
@@ -47,10 +50,17 @@ internal fun MangaLibraryList(
             }
         }
 
-        items(
+        itemsIndexed(
             items = items,
-            contentType = { "manga_library_list_item" },
-        ) { libraryItem ->
+            key = { _, item -> item.libraryManga.id },
+            contentType = { _, _ -> "manga_library_list_item" },
+        ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val manga = libraryItem.libraryManga.manga
             EntryListItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
@@ -81,6 +91,7 @@ internal fun MangaLibraryList(
                 entries = entries,
                 containerHeight = containerHeight,
             )
+            }
         }
     }
 }

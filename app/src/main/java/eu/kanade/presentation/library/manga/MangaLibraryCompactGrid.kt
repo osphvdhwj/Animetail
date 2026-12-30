@@ -1,8 +1,9 @@
-﻿package eu.kanade.presentation.library.manga
+package eu.kanade.presentation.library.manga
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.util.fastAny
@@ -14,6 +15,8 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import tachiyomi.domain.entries.manga.model.MangaCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.manga.LibraryManga
 
 @Composable
@@ -36,10 +39,17 @@ internal fun MangaLibraryCompactGrid(
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
-        items(
+        itemsIndexed(
             items = items,
-            contentType = { "manga_library_compact_grid_item" },
-        ) { libraryItem ->
+            key = { _, item -> item.libraryManga.id },
+            contentType = { _, _ -> "manga_library_compact_grid_item" },
+        ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val manga = libraryItem.libraryManga.manga
             EntryCompactGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
@@ -70,6 +80,7 @@ internal fun MangaLibraryCompactGrid(
                 },
                 continueViewingIsRead = true,
             )
+            }
         }
     }
 }

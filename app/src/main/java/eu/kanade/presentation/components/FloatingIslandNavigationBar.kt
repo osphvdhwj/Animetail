@@ -50,6 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.NavPillStyle
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStandardSpec
+import tachiyomi.presentation.core.design.iosTapSpec
+import tachiyomi.presentation.core.design.iosThumbSpec
+import tachiyomi.presentation.core.design.rememberIosHaptics
 
 private val FloatingBarHorizontalPadding = 16.dp
 private val FloatingBarTopPadding = 8.dp
@@ -141,6 +146,7 @@ fun FloatingIslandNavigationBar(
 ) {
     val palette = floatingPillPalette(style)
     val barHeight = floatingBarHeight(style)
+    val iosConfig = LocalIosMode.current
     val safeItemCount = itemCount.coerceAtLeast(1)
     val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
 
@@ -172,7 +178,11 @@ fun FloatingIslandNavigationBar(
                 if (style == NavPillStyle.GLASS_STACKED) {
                     val indicatorProgress = animateFloatAsState(
                         targetValue = safeSelectedIndex.toFloat(),
-                        animationSpec = DS.Motion.slide(),
+                        animationSpec = if (iosConfig.motionActive) {
+                            iosThumbSpec()
+                        } else {
+                            DS.Motion.slide()
+                        },
                         label = "floating_nav_indicator",
                     )
                     Box(
@@ -243,20 +253,22 @@ fun RowScope.FloatingIslandNavItem(
     val palette = floatingPillPalette(style)
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
+    val iosConfig = LocalIosMode.current
+    val iosHaptics = rememberIosHaptics()
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale = animateFloatAsState(
         targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = DS.Motion.pop(),
+        animationSpec = if (iosConfig.motionActive) iosTapSpec() else DS.Motion.pop(),
         label = "island_item_press_scale",
     )
     val iconScale = animateFloatAsState(
         targetValue = if (selected) 1.08f else 1f,
-        animationSpec = DS.Motion.pop(),
+        animationSpec = if (iosConfig.motionActive) iosThumbSpec() else DS.Motion.pop(),
         label = "island_icon_scale",
     )
     val highlightProgress = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = DS.Motion.pop(),
+        animationSpec = if (iosConfig.motionActive) iosStandardSpec() else DS.Motion.pop(),
         label = "island_item_highlight",
     )
 
@@ -319,7 +331,10 @@ fun RowScope.FloatingIslandNavItem(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick,
+                onClick = {
+                    iosHaptics.tap()
+                    onClick()
+                },
                 onLongClick = onLongClick?.let { handler ->
                     {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

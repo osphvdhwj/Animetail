@@ -1,8 +1,9 @@
-﻿package eu.kanade.presentation.library.anime
+package eu.kanade.presentation.library.anime
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.util.fastAny
@@ -14,6 +15,8 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.entries.anime.model.AnimeCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.anime.LibraryAnime
 
 @Composable
@@ -35,10 +38,17 @@ internal fun AnimeLibraryComfortableGrid(
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
-        items(
+        itemsIndexed(
             items = items,
-            contentType = { "anime_library_comfortable_grid_item" },
-        ) { libraryItem ->
+            key = { _, item -> item.libraryAnime.id },
+            contentType = { _, _ -> "anime_library_comfortable_grid_item" },
+        ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val anime = libraryItem.libraryAnime.anime
             EntryComfortableGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryAnime.id },
@@ -68,6 +78,7 @@ internal fun AnimeLibraryComfortableGrid(
                     null
                 },
             )
+            }
         }
     }
 }

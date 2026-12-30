@@ -1,5 +1,6 @@
 # Build files
 .gradle
+.gradle-home-ios/
 .kotlin
 build
 app/release/

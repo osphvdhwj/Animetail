@@ -3,13 +3,14 @@ package eu.kanade.presentation.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import tachiyomi.presentation.core.components.material.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,11 +25,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
-import tachiyomi.presentation.core.design.appearanceSurface
+import tachiyomi.presentation.core.components.material.Surface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.appearanceSurface
 
 @Immutable
 data class SegmentedPillOption(
@@ -38,9 +39,52 @@ data class SegmentedPillOption(
 )
 
 /**
+ * Shared compact count badge used by media switchers and category tabs so both
+ * read as the same shaped pill. Counts above 999 clamp to "999+".
+ */
+@Composable
+fun PillCountBadge(
+    count: Int,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    contentColor: Color = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    },
+) {
+    Surface(
+        shape = CircleShape,
+        color = contentColor.copy(alpha = if (selected) 0.24f else 0.12f),
+        contentColor = contentColor,
+        tonalElevation = DS.elevationNone,
+        modifier = modifier.defaultMinSize(
+            minWidth = DS.Size.countBadgeMinSize,
+            minHeight = DS.Size.countBadgeMinSize,
+        ),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = if (count > 999) "999+" else count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(
+                    horizontal = DS.Spacing.compact,
+                    vertical = DS.Spacing.badgeVertical,
+                ),
+            )
+        }
+    }
+}
+
+/**
  * Shared Material 3 segmented pill switcher used across top-level dual-mode toolbars
  * (Anime/Manga switchers and Home/Tracker switcher) for uniform typography, spacing,
  * dimensions, and selected states.
+ *
+ * The container is kept visually compact; each option still keeps a 48dp touch target.
  */
 @Composable
 fun SegmentedPillSwitcher(
@@ -62,6 +106,7 @@ fun SegmentedPillSwitcher(
             borderColor = DS.Surface.outline(),
             borderWidth = DS.strokeHairline,
             shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.TOP_BAR,
         ),
     ) {
         Row(
@@ -89,6 +134,7 @@ fun SegmentedPillSwitcher(
                     color = containerColor,
                     contentColor = contentColor,
                     interactionSource = interactionSource,
+                    tonalElevation = DS.elevationNone,
                     modifier = Modifier
                         .bouncyPress(interactionSource = interactionSource)
                         .semantics {
@@ -98,8 +144,8 @@ fun SegmentedPillSwitcher(
                 ) {
                     Row(
                         modifier = Modifier.padding(
-                            horizontal = DS.Spacing.segmentedHorizontal,
-                            vertical = DS.Spacing.segmentedVertical,
+                            horizontal = DS.Spacing.md,
+                            vertical = DS.Spacing.xs,
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
@@ -107,23 +153,20 @@ fun SegmentedPillSwitcher(
                         Icon(
                             imageVector = option.icon,
                             contentDescription = null,
-                            modifier = Modifier.size(DS.Size.iconSmall),
+                            modifier = Modifier.size(DS.Size.iconMedium),
                         )
                         Text(
                             text = option.label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
                         )
-                        if (option.count != null && option.count > 0) {
-                            Text(
-                                text = option.count.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = contentColor.copy(alpha = 0.85f),
-                                maxLines = 1,
-                                softWrap = false,
+                        option.count?.takeIf { it > 0 }?.let { count ->
+                            PillCountBadge(
+                                count = count,
+                                selected = selected,
+                                contentColor = contentColor,
                             )
                         }
                     }

@@ -8,10 +8,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FlipToBack
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -19,16 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
-import eu.kanade.presentation.components.SegmentedPillOption
-import eu.kanade.presentation.components.SegmentedPillSwitcher
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.Pill
@@ -204,36 +198,3 @@ data class LibraryToolbarTitle(
     val text: String,
     val numberOfEntries: Int? = null,
 )
-
-@Composable
-fun LibraryMediaSwitcher(
-    isAnime: Boolean,
-    onSelectAnime: () -> Unit,
-    onSelectManga: () -> Unit,
-    animeCount: Int? = null,
-    mangaCount: Int? = null,
-    modifier: Modifier = Modifier,
-) {
-    val options = remember(isAnime, animeCount, mangaCount) {
-        listOf(
-            SegmentedPillOption(
-                label = "Anime",
-                icon = Icons.Rounded.Movie,
-                count = if (isAnime) animeCount?.takeIf { it > 0 } else null,
-            ),
-            SegmentedPillOption(
-                label = "Manga",
-                icon = Icons.Rounded.AutoStories,
-                count = if (!isAnime) mangaCount?.takeIf { it > 0 } else null,
-            ),
-        )
-    }
-    SegmentedPillSwitcher(
-        selectedIndex = if (isAnime) 0 else 1,
-        options = options,
-        onSelect = { index ->
-            if (index == 0) onSelectAnime() else onSelectManga()
-        },
-        modifier = modifier,
-    )
-}

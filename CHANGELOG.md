@@ -10,6 +10,7 @@
 
 ### Changed
 
+- UI: flatten the shared top header backdrop to straight edges with no rounded corners. The Anime/Manga switcher uses larger labels and icons, keeps a 48dp touch target, and shows both counts in shared shaped badges. Category pills are wider and thinner, have no full-width capsule track, keep a 12dp gap under the switcher, and scroll the selected pill to the center with edge clamping. History now shows the shared Anime/Manga switcher in its top bar instead of a "History" title, and the switcher labels use localized string resources.
 - UI: sit the top Anime/Manga switcher and the tab strip below it on one shared frosted header backdrop, so content blurs behind both with a single blur pass. The switcher and tab pills are thinner, the tab pills are wider, and their labels and icons are white. The tab strip now lives inside the header, so the gap between the two rows is smaller and tab content padding comes from the header height.
 - Downloads: replace the two RecyclerView download queue screens with a shared Compose queue list with drag reorder, per-item move and cancel menus, and an anime queue summary card.
 - Categories: share one category screen model between the Categories switcher and the Anime and Manga category tabs so they use the same state.

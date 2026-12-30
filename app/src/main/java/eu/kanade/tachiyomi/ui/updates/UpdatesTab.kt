@@ -16,8 +16,8 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.components.LibraryMediaSwitcher
 import eu.kanade.presentation.components.TabbedScreen
-import eu.kanade.presentation.library.components.LibraryMediaSwitcher
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel

@@ -17,7 +17,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.presentation.library.components.LibraryMediaSwitcher
+import eu.kanade.presentation.components.LibraryMediaSwitcher
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
@@ -101,8 +101,8 @@ data object LibraryTab : Tab {
                 isAnime = isAnime,
                 onSelectAnime = { selectedMediaType = LibraryMediaType.ANIME },
                 onSelectManga = { selectedMediaType = LibraryMediaType.MANGA },
-                animeCount = if (isAnime && !animeState.isLoading) animeState.libraryCount else null,
-                mangaCount = if (!isAnime && !mangaState.isLoading) mangaState.libraryCount else null,
+                animeCount = if (!animeState.isLoading) animeState.libraryCount else null,
+                mangaCount = if (!mangaState.isLoading) mangaState.libraryCount else null,
             )
         }
 

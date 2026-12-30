@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -251,18 +253,21 @@ fun TopBarBackdrop(
     val backdropModifier = modifier
         .fillMaxWidth()
         .appearanceSurface(
-            shape = DS.radiusHeader,
+            shape = DS.radiusHeaderFlat,
             containerColor = DS.Surface.raised(),
             accentTint = MaterialTheme.colorScheme.primary,
             borderColor = DS.Surface.outline(),
-            borderWidth = DS.strokeHairline,
+            borderWidth = DS.strokeNone,
             shadowElevation = DS.elevationNone,
             category = AppearanceSurfaceCategory.TOP_BAR,
         )
     CompositionLocalProvider(LocalAppearanceBackdropBlur provides true) {
         Column(modifier = backdropModifier) {
             content()
-            tabs?.invoke()
+            if (tabs != null) {
+                Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap))
+                tabs.invoke()
+            }
         }
     }
 }

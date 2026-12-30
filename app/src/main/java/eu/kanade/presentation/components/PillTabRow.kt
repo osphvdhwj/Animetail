@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,11 +31,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
-import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
-import tachiyomi.presentation.core.design.appearanceSurface
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.mapNotNull
+import kotlin.math.abs
 
 @Immutable
 data class PillTab(
@@ -59,11 +60,12 @@ internal fun pillUnselectedContentColor(): Color =
     }
 
 /**
- * Shared Telegram-style scrollable pill tab row used for every tab/pager strip
+ * Shared scrollable pill tab row used for every tab/pager strip
  * (Library categories, Browse pager, History, Tracker, Stats, Updates, dialogs, and future screens).
  *
- * All tabs sit inside one rounded track. The selected tab is a tonal primary pill, and
- * optional counts render in a small pill badge, so the whole app has one tab-strip look.
+ * The row has no full-width capsule track. Each tab is a wide, thin pill, optional counts use the
+ * shared [PillCountBadge], and the selected pill scrolls to the horizontal center of the row with
+ * clamping at the start and end of the list.
  */
 @Composable
 fun PillTabRow(
@@ -80,47 +82,40 @@ fun PillTabRow(
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
     val listState = rememberLazyListState()
 
+    // Center the selected pill. animateScrollToItem clamps at the list edges, so the first and last
+    // tabs stay fully visible while the middle ones glide to the viewport center.
     LaunchedEffect(selected, tabs.size) {
-        val layout = listState.layoutInfo
-        val visible = layout.visibleItemsInfo.firstOrNull { it.index == selected }
-        val fullyVisible = visible != null &&
-            visible.offset >= layout.viewportStartOffset &&
-            visible.offset + visible.size <= layout.viewportEndOffset
-        if (!fullyVisible) {
-            listState.animateScrollToItem(selected)
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == selected }) {
+            listState.scrollToItem(selected)
+        }
+        val (layout, item) = snapshotFlow { listState.layoutInfo }
+            .mapNotNull { info ->
+                info.visibleItemsInfo.firstOrNull { it.index == selected }?.let { info to it }
+            }
+            .firstOrNull { (info, _) -> info.viewportSize > 0 }
+            ?: return@LaunchedEffect
+        val targetOffset = (layout.viewportSize - item.size) / 2
+        val currentOffset = item.offset - layout.viewportStartOffset
+        if (abs(currentOffset - targetOffset) > 1) {
+            listState.animateScrollToItem(selected, scrollOffset = currentOffset - targetOffset)
         }
     }
 
-    Surface(
-        shape = CircleShape,
-        color = Color.Transparent,
-        tonalElevation = DS.elevationNone,
+    LazyRow(
+        state = listState,
         modifier = modifier
-            .padding(contentPadding)
-            .appearanceSurface(
-                shape = CircleShape,
-                containerColor = DS.Surface.raised(),
-                accentTint = MaterialTheme.colorScheme.primary,
-                borderColor = DS.Surface.outline(),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationNone,
-                category = AppearanceSurfaceCategory.CONTROL,
-            ),
+            .fillMaxWidth()
+            .padding(contentPadding),
+        contentPadding = PaddingValues(vertical = DS.Spacing.segmentedInset),
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(DS.Spacing.segmentedInset),
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            itemsIndexed(tabs) { index, tab ->
-                PillTabItem(
-                    tab = tab,
-                    selected = index == selected,
-                    onClick = { onSelect(index) },
-                )
-            }
+        itemsIndexed(tabs) { index, tab ->
+            PillTabItem(
+                tab = tab,
+                selected = index == selected,
+                onClick = { onSelect(index) },
+            )
         }
     }
 }
@@ -171,31 +166,17 @@ private fun PillTabItem(
         ) {
             Text(
                 text = tab.label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
             )
-            val badgeCount = tab.badgeCount
-            if (badgeCount != null && badgeCount > 0) {
-                Surface(
-                    shape = CircleShape,
-                    color = contentColor.copy(alpha = if (selected) 0.24f else 0.12f),
+            tab.badgeCount?.takeIf { it > 0 }?.let { count ->
+                PillCountBadge(
+                    count = count,
+                    selected = selected,
                     contentColor = contentColor,
-                    tonalElevation = DS.elevationNone,
-                ) {
-                    Text(
-                        text = if (badgeCount > 999) "999+" else badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(
-                            horizontal = DS.Spacing.compact,
-                            vertical = 1.dp,
-                        ),
-                    )
-                }
+                )
             }
         }
     }

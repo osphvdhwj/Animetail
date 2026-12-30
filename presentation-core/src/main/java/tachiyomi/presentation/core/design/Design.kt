@@ -135,6 +135,7 @@ object DS {
         val segmentedInset = 2.dp
         val segmentedHorizontal = 8.dp
         val segmentedVertical = 3.dp
+        val switcherTabsGap = 12.dp
         val navigationBarHorizontal = 16.dp
         val navigationBarVertical = 10.dp
         val navigationContentHorizontal = 6.dp
@@ -214,7 +215,8 @@ object DS {
         val listRowMinimum = 56.dp
         val toolbar = 56.dp
         val toolbarCompact = 48.dp
-        val pillTabMinWidth = 72.dp
+        val pillTabMinWidth = 96.dp
+        val countBadgeMinSize = 20.dp
         val logoHeaderIcon = 64.dp
         val navigationItem = 64.dp
         val navigationBarHeight = 80.dp
@@ -410,6 +412,9 @@ object DS {
 
     /** Full-width frosted header behind the top bar and its tab strip. */
     val radiusHeader = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+
+    /** Flat, straight-edged top header surface with zero corner radius. */
+    val radiusHeaderFlat: Shape = androidx.compose.ui.graphics.RectangleShape
 
     /** Pill capsules, floating islands, and active indicators. */
     val radiusPill = RoundedCornerShape(100.dp)

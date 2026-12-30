@@ -103,6 +103,7 @@ object DS {
         val segmentedInset get() = CoreDS.Spacing.segmentedInset
         val segmentedHorizontal get() = CoreDS.Spacing.segmentedHorizontal
         val segmentedVertical get() = CoreDS.Spacing.segmentedVertical
+        val switcherTabsGap get() = CoreDS.Spacing.switcherTabsGap
         val navigationBarHorizontal get() = CoreDS.Spacing.navigationBarHorizontal
         val navigationBarVertical get() = CoreDS.Spacing.navigationBarVertical
         val navigationContentHorizontal get() = CoreDS.Spacing.navigationContentHorizontal
@@ -182,6 +183,7 @@ object DS {
         val toolbar get() = CoreDS.Size.toolbar
         val toolbarCompact get() = CoreDS.Size.toolbarCompact
         val pillTabMinWidth get() = CoreDS.Size.pillTabMinWidth
+        val countBadgeMinSize get() = CoreDS.Size.countBadgeMinSize
         val logoHeaderIcon get() = CoreDS.Size.logoHeaderIcon
         val navigationItem get() = CoreDS.Size.navigationItem
         val navigationBarHeight get() = CoreDS.Size.navigationBarHeight
@@ -359,6 +361,7 @@ object DS {
     val radiusBento get() = CoreDS.radiusBento
     val radiusSheetTop get() = CoreDS.radiusSheetTop
     val radiusHeader get() = CoreDS.radiusHeader
+    val radiusHeaderFlat get() = CoreDS.radiusHeaderFlat
     val radiusPill get() = CoreDS.radiusPill
     val radiusIconButton get() = CoreDS.radiusIconButton
     val navIslandBottomClearance get() = CoreDS.navIslandBottomClearance

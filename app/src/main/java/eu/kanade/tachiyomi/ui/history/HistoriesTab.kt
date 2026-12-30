@@ -23,6 +23,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.components.LibraryMediaSwitcher
 import eu.kanade.presentation.history.LocalHistoryRowSwipe
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.history.anime.AnimeHistoryViewModel
@@ -32,6 +33,7 @@ import eu.kanade.tachiyomi.ui.history.manga.MangaHistoryViewModel
 import eu.kanade.tachiyomi.ui.history.manga.mangaHistoryTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -82,6 +84,13 @@ data object HistoriesTab : eu.kanade.presentation.util.Tab {
         var rowSwiping by remember { mutableStateOf(false) }
         val onRowSwipe = remember { { swiping: Boolean -> rowSwiping = swiping } }
         val pagerState = androidx.compose.foundation.pager.rememberPagerState { 2 }
+        val scope = rememberCoroutineScope()
+        val animeHistoryCount = animeHistoryState.list?.let { content ->
+            content.days.sumOf { day -> day.rows.sumOf { it.entries.size } }
+        }
+        val mangaHistoryCount = mangaHistoryState.list?.let { content ->
+            content.days.sumOf { day -> day.rows.sumOf { it.entries.size } }
+        }
 
         CompositionLocalProvider(
             LocalHistoryRowSwipe provides onRowSwipe,
@@ -99,6 +108,16 @@ data object HistoriesTab : eu.kanade.presentation.util.Tab {
                 onChangeAnimeSearchQuery = animeHistoryViewModel::search,
                 animeExtensionsTabIndex = 0,
                 mangaExtensionsTabIndex = 1,
+                titleContent = { _ ->
+                    LibraryMediaSwitcher(
+                        isAnime = pagerState.currentPage == 0,
+                        onSelectAnime = { scope.launch { pagerState.animateScrollToPage(0) } },
+                        onSelectManga = { scope.launch { pagerState.animateScrollToPage(1) } },
+                        animeCount = animeHistoryCount,
+                        mangaCount = mangaHistoryCount,
+                    )
+                },
+                titleSurface = false,
             )
         }
 

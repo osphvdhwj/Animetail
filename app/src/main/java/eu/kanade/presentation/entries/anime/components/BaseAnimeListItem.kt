@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +36,7 @@ fun BaseAnimeListItem(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )
-            .height(DS.Size.entryListRowHeight)
+            .heightIn(min = DS.Size.entryListRowHeight)
             .padding(horizontal = DS.Spacing.lg, vertical = DS.Size.entryListVerticalInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {

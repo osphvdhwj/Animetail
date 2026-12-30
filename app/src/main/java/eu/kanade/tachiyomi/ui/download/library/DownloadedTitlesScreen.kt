@@ -78,6 +78,8 @@ import java.text.Collator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tachiyomi.presentation.core.components.FilterChipRow
+import tachiyomi.presentation.core.components.SearchField
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
@@ -183,18 +185,11 @@ internal fun DownloadedTitlesScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                singleLine = true,
-                label = { Text("Search titles and sources") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        TextButton(onClick = { query = "" }) { Text("Clear") }
-                    }
-                },
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
+                modifier = Modifier.padding(horizontal = 16.dp),
+                placeholder = "Search titles and sources",
             )
 
             Row(
@@ -311,25 +306,28 @@ private fun DownloadedTitleCatalog(
     val occupied = remember(catalog.titles) { occupiedBytes(catalog.titles) }
     var showStorageDetails by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
+        FilterChipRow(
+            options = listOf("All downloads", "In library", "Not in library"),
+            selected = when (inLibrary) {
+                null -> "All downloads"
+                true -> "In library"
+                false -> "Not in library"
+            },
+            onSelected = { label ->
+                onLibraryFilter(
+                    when (label) {
+                        "In library" -> true
+                        "Not in library" -> false
+                        else -> null
+                    },
+                )
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
-                selected = inLibrary == null,
-                onClick = { onLibraryFilter(null) },
-                label = { Text("All downloads") },
-            )
-            FilterChip(
-                selected = inLibrary == true,
-                onClick = { onLibraryFilter(if (inLibrary == true) null else true) },
-                label = { Text("In library") },
-            )
-            FilterChip(
-                selected = inLibrary == false,
-                onClick = { onLibraryFilter(if (inLibrary == false) null else false) },
-                label = { Text("Not in library") },
-            )
             Box {
                 FilterChip(
                     selected = sourceId != null,

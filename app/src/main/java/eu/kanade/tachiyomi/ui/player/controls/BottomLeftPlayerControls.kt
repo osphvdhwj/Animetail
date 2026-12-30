@@ -79,6 +79,7 @@ fun BottomLeftPlayerControls(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
+        horizontalSpacing = DS.Spacing.xs,
     ) {
         if (showLockButton) {
             ControlsButton(

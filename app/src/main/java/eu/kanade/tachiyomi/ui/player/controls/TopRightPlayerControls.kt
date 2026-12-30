@@ -60,7 +60,10 @@ fun TopRightPlayerControls(
 ) {
     val isCompactPortrait = isPortrait && compactPortraitControls
 
-    ControlsGroup(modifier = modifier) {
+    ControlsGroup(
+        modifier = modifier,
+        horizontalSpacing = if (isCompactPortrait) DS.Spacing.xxs else DS.Spacing.xs,
+    ) {
         if (!isCompactPortrait && showDecoderButton && !decoderTitle.isNullOrBlank()) {
             ControlsButton(
                 text = decoderTitle,

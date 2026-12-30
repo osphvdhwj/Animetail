@@ -50,11 +50,10 @@ sealed class Preference {
             val preference: PreferenceData<Boolean>,
             override val title: String,
             override val subtitle: String? = null,
+            override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: Boolean) -> Boolean = { true },
-        ) : PreferenceItem<Boolean>() {
-            override val icon: ImageVector? = null
-        }
+        ) : PreferenceItem<Boolean>()
 
         /**
          * A [PreferenceItem] that provides a slider to select an integer number.
@@ -65,11 +64,10 @@ sealed class Preference {
             val valueRange: IntProgression = 0..1,
             @IntRange(from = 0) val steps: Int = with(valueRange) { (last - first) - 1 },
             override val subtitle: String? = null,
+            override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: Int) -> Boolean = { true },
-        ) : PreferenceItem<Int>() {
-            override val icon: ImageVector? = null
-        }
+        ) : PreferenceItem<Int>()
 
         /**
          * A [PreferenceItem] that displays a list of entries as a dialog.
@@ -148,11 +146,10 @@ sealed class Preference {
             val preference: PreferenceData<String>,
             override val title: String,
             override val subtitle: String? = "%s",
+            override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: String) -> Boolean = { true },
-        ) : PreferenceItem<String>() {
-            override val icon: ImageVector? = null
-        }
+        ) : PreferenceItem<String>()
 
         /**
          * A [PreferenceItem] that shows a multi-line EditText in the dialog.
@@ -259,6 +256,7 @@ sealed class Preference {
     data class PreferenceGroup(
         override val title: String,
         override val enabled: Boolean = true,
+        val icon: ImageVector? = null,
 
         val preferenceItems: List<PreferenceItem<out Any>>,
 

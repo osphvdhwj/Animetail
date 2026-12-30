@@ -142,7 +142,7 @@ fun MangaHistoryScreen(
                 onMarkSelected = onMarkSelected,
                 onRemoveSelected = onRemoveSelected,
                 onClearSelection = onClearSelection,
-                contentPadding = contentPadding + PaddingValues(top = DS.Spacing.xs),
+                contentPadding = contentPadding,
                 onClickCover = { history -> onClickCover(history.mangaId) },
                 onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
                 onClickDelete = { item -> onDialogChange(MangaHistoryViewModel.Dialog.Delete(item)) },

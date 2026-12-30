@@ -84,7 +84,6 @@ class CastManager(
     private val playerPreferences: PlayerPreferences by lazy {
         viewModel?.playerPreferences ?: PlayerPreferences(preferenceStore)
     }
-    private val autoplayEnabled = playerPreferences.autoplayEnabled().get()
     private val subtitlePreferences = CastSubtitlePreferences(preferenceStore)
     private val mediaBuilder by lazy {
         viewModel?.let { CastMediaBuilder(it, activity as PlayerActivity) }
@@ -289,6 +288,7 @@ class CastManager(
 
                 updateQueueItems()
                 if (remoteMediaClient.mediaQueue.itemCount > 0) {
+                    val autoplayEnabled = playerPreferences.autoplayEnabled().get()
                     val queueItem = MediaQueueItem.Builder(mediaInfo)
                         .setAutoplay(autoplayEnabled)
                         .build()
@@ -301,7 +301,7 @@ class CastManager(
                     remoteMediaClient.load(
                         MediaLoadRequestData.Builder()
                             .setMediaInfo(mediaInfo)
-                            .setAutoplay(autoplayEnabled)
+                            .setAutoplay(playerPreferences.autoplayEnabled().get())
                             .setCurrentTime(currentLocalPosition * 1000)
                             .build(),
                     )

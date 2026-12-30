@@ -21,6 +21,7 @@ import eu.kanade.presentation.design.bouncyPress
 
 import eu.kanade.presentation.design.DS
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,17 +32,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -99,7 +104,12 @@ fun SeekPlayerUpdate(
     val deltaInt = delta.toInt()
     val sign = if (deltaInt >= 0) "+" else "-"
     val deltaText = "$sign${prettyTime(abs(deltaInt))}"
-    val fraction = if (duration > 1f) (targetSec / duration).coerceIn(0f, 1f) else null
+    val targetFraction = if (duration > 1f) (targetSec / duration).coerceIn(0f, 1f) else null
+    val fraction by animateFloatAsState(
+        targetValue = targetFraction ?: 0f,
+        animationSpec = DS.Motion.fast(),
+        label = "seek_update_fraction",
+    )
 
     ControlsSurface(
         modifier = modifier.animateContentSize(),
@@ -140,7 +150,7 @@ fun SeekPlayerUpdate(
                     )
                 }
             }
-            if (fraction != null) {
+            if (targetFraction != null) {
                 Box(
                     modifier = Modifier
                         .width(148.dp)
@@ -172,26 +182,40 @@ fun SpeedPlayerUpdate(
         .stripTrailingZeros()
         .toPlainString() + "×"
 
-    Text(
-        text = speedText,
+    ControlsSurface(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .bouncyPress()
             .clickable(
                 onClickLabel = if (isLocked) "Unlock playback speed" else "Lock playback speed",
                 onClick = onToggleLock,
             )
-            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
-        color = Color.White,
-        style = MaterialTheme.typography.headlineMedium.copy(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.9f),
-                offset = Offset(0f, 2f),
-                blurRadius = 8f,
-            ),
-        ),
-    )
+            .animateContentSize(),
+        shape = RoundedCornerShape(50),
+        hideBackground = false,
+        alpha = 0.78f,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+        ) {
+            Icon(
+                imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                contentDescription = if (isLocked) "Speed locked" else "Speed unlocked",
+                tint = if (isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(DS.Size.iconMedium),
+            )
+            Text(
+                text = speedText,
+                color = if (isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
+    }
 }
 
 

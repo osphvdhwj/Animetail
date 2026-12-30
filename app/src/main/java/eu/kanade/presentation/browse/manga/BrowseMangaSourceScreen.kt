@@ -38,6 +38,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.ErrorScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 
@@ -81,7 +82,7 @@ fun BrowseSourceContent(
     }
 
     if (mangaList.itemCount <= 0 && errorState != null && errorState is LoadState.Error) {
-        EmptyScreen(
+        ErrorScreen(
             modifier = Modifier.padding(contentPadding),
             message = getErrorMessage(errorState),
             actions = if (source is LocalMangaSource) {

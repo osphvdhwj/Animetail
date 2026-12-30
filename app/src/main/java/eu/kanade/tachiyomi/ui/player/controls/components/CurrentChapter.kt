@@ -39,9 +39,11 @@ import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,12 +58,17 @@ fun CurrentChapter(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
-    ControlsSurface(
+    Box(
         modifier = modifier
-            .height(DS.Size.playerControlButton)
+            .minimumInteractiveComponentSize()
+            .clip(DS.radiusPill)
             .bouncyClickable(shape = DS.radiusPill, onClick = onClick),
-        shape = DS.radiusPill,
+        contentAlignment = Alignment.Center,
     ) {
+        ControlsSurface(
+            modifier = Modifier.height(DS.Size.playerControlButton),
+            shape = DS.radiusPill,
+        ) {
         Box(
             modifier = Modifier.padding(horizontal = DS.Spacing.lg),
             contentAlignment = Alignment.Center,
@@ -124,4 +131,5 @@ fun CurrentChapter(
             }
         }
     }
+}
 }

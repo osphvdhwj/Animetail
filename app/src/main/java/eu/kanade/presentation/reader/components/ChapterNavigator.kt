@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
@@ -174,18 +176,29 @@ fun HorizontalChapterNavigator(
                 .padding(horizontal = mainAxisPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilledIconButton(
-                enabled = if (isRtl) enabledNext else enabledPrevious,
-                onClick = if (isRtl) onNextChapter else onPreviousChapter,
-                shape = CircleShape,
-                colors = buttonColor,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.SkipPrevious,
-                    contentDescription = stringResource(
-                        if (isRtl) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(CircleShape)
+                    .clickable(
+                        enabled = if (isRtl) enabledNext else enabledPrevious,
+                        onClick = if (isRtl) onNextChapter else onPreviousChapter,
                     ),
-                )
+                contentAlignment = Alignment.Center,
+            ) {
+                FilledIconButton(
+                    enabled = if (isRtl) enabledNext else enabledPrevious,
+                    onClick = if (isRtl) onNextChapter else onPreviousChapter,
+                    shape = CircleShape,
+                    colors = buttonColor,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipPrevious,
+                        contentDescription = stringResource(
+                            if (isRtl) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
+                        ),
+                    )
+                }
             }
 
             if (totalPages > 1) {
@@ -222,18 +235,29 @@ fun HorizontalChapterNavigator(
                 Spacer(Modifier.weight(1f))
             }
 
-            FilledIconButton(
-                enabled = if (isRtl) enabledPrevious else enabledNext,
-                onClick = if (isRtl) onPreviousChapter else onNextChapter,
-                shape = CircleShape,
-                colors = buttonColor,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.SkipNext,
-                    contentDescription = stringResource(
-                        if (isRtl) MR.strings.action_previous_chapter else MR.strings.action_next_chapter,
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(CircleShape)
+                    .clickable(
+                        enabled = if (isRtl) enabledPrevious else enabledNext,
+                        onClick = if (isRtl) onPreviousChapter else onNextChapter,
                     ),
-                )
+                contentAlignment = Alignment.Center,
+            ) {
+                FilledIconButton(
+                    enabled = if (isRtl) enabledPrevious else enabledNext,
+                    onClick = if (isRtl) onPreviousChapter else onNextChapter,
+                    shape = CircleShape,
+                    colors = buttonColor,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipNext,
+                        contentDescription = stringResource(
+                            if (isRtl) MR.strings.action_previous_chapter else MR.strings.action_next_chapter,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -261,17 +285,25 @@ fun VerticalChapterNavigator(
             .padding(vertical = mainAxisPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        FilledIconButton(
-            enabled = enabledPrevious,
-            onClick = onPreviousChapter,
-            shape = CircleShape,
-            colors = buttonColor,
+        Box(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(CircleShape)
+                .clickable(enabled = enabledPrevious, onClick = onPreviousChapter),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.SkipPrevious,
-                contentDescription = stringResource(MR.strings.action_previous_chapter),
-                modifier = Modifier.rotate(90f),
-            )
+            FilledIconButton(
+                enabled = enabledPrevious,
+                onClick = onPreviousChapter,
+                shape = CircleShape,
+                colors = buttonColor,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipPrevious,
+                    contentDescription = stringResource(MR.strings.action_previous_chapter),
+                    modifier = Modifier.rotate(90f),
+                )
+            }
         }
 
         if (totalPages > 1) {
@@ -300,17 +332,25 @@ fun VerticalChapterNavigator(
             Spacer(Modifier.weight(1f))
         }
 
-        FilledIconButton(
-            enabled = enabledNext,
-            onClick = onNextChapter,
-            shape = CircleShape,
-            colors = buttonColor,
+        Box(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(CircleShape)
+                .clickable(enabled = enabledNext, onClick = onNextChapter),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.SkipNext,
-                contentDescription = stringResource(MR.strings.action_next_chapter),
-                modifier = Modifier.rotate(90f),
-            )
+            FilledIconButton(
+                enabled = enabledNext,
+                onClick = onNextChapter,
+                shape = CircleShape,
+                colors = buttonColor,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipNext,
+                    contentDescription = stringResource(MR.strings.action_next_chapter),
+                    modifier = Modifier.rotate(90f),
+                )
+            }
         }
     }
 }

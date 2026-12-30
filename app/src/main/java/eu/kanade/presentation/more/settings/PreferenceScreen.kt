@@ -58,7 +58,7 @@ fun PreferenceScreen(
                         contentType = "group_header",
                     ) {
                         Column {
-                            PreferenceGroupHeader(title = preference.title)
+                            PreferenceGroupHeader(title = preference.title, icon = preference.icon)
                         }
                     }
                     val lastGroupIdx = preference.preferenceItems.lastIndex

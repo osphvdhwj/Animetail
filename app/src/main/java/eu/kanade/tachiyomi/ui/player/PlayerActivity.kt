@@ -108,6 +108,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlin.math.roundToInt
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
@@ -607,6 +608,9 @@ class PlayerActivity : BaseActivity() {
                 playerPreferences.playerBrightnessValue().set(it)
             }
         }
+        if (playerPreferences.rememberPlayerVolume().get()) {
+            playerPreferences.playerVolumeValue().set(viewModel.currentVolume.value.toFloat())
+        }
 
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
@@ -687,6 +691,13 @@ class PlayerActivity : BaseActivity() {
         if (playerPreferences.rememberPlayerBrightness().get()) {
             playerPreferences.playerBrightnessValue().get().let {
                 if (it != -1f) viewModel.changeBrightnessTo(it)
+            }
+        }
+        if (playerPreferences.rememberPlayerVolume().get()) {
+            playerPreferences.playerVolumeValue().get().let { savedVolume ->
+                if (savedVolume >= 0f) {
+                    viewModel.changeVolumeTo(savedVolume.roundToInt().coerceIn(0, viewModel.maxVolume))
+                }
             }
         }
         

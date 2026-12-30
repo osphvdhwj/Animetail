@@ -31,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -114,21 +115,28 @@ fun HeroMediaCarousel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onToggleAutoScroll != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.58f),
+                    Box(
                         modifier = Modifier
-                            .size(DS.Size.homeCarouselControlSize)
+                            .minimumInteractiveComponentSize()
                             .clip(CircleShape)
                             .bouncyClickable(onClick = onToggleAutoScroll),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (autoScrollHero) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (autoScrollHero) "Pause auto-scroll" else "Resume auto-scroll",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp),
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.58f),
+                            modifier = Modifier
+                                .size(DS.Size.homeCarouselControlSize)
+                                .clip(CircleShape),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (autoScrollHero) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (autoScrollHero) "Pause auto-scroll" else "Resume auto-scroll",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
                     }
                 }

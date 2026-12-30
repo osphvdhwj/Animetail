@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import tachiyomi.presentation.core.components.OnboardingTip
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.i18n.MR
@@ -66,6 +67,11 @@ fun OnboardingScreen(
             }
         },
     ) {
+        OnboardingTip(
+            title = stringResource(MR.strings.onboarding_heading),
+            message = stringResource(MR.strings.onboarding_description),
+            modifier = Modifier.padding(bottom = DS.Spacing.sm),
+        )
         Surface(
             modifier = Modifier
                 .padding(vertical = MaterialTheme.padding.small)

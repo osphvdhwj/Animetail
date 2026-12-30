@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2024 Abdallah Mehiz
  * https://github.com/abdallahmehiz/mpvKt
  *
@@ -60,6 +60,7 @@ import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
+import androidx.compose.material3.minimumInteractiveComponentSize
 
 /** Whether player control buttons should hide their translucent circular/pill background. */
 @Suppress("CompositionLocalAllowlist")
@@ -130,23 +131,10 @@ fun ControlsButton(
         label = "controls_button_tint",
     )
 
-    val content: @Composable () -> Unit = {
+    val visualContent: @Composable () -> Unit = {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(buttonSize)
-                .clip(CircleShape)
-                .bouncyPress(interactionSource = interactionSource)
-                .combinedClickable(
-                    enabled = enabled,
-                    onClick = {
-                        clickEvent()
-                        onClick()
-                    },
-                    onLongClick = onLongClick,
-                    interactionSource = interactionSource,
-                    indication = ripple(),
-                ),
+            modifier = Modifier.size(buttonSize).clip(CircleShape),
         ) {
             Icon(
                 icon,
@@ -157,22 +145,39 @@ fun ControlsButton(
         }
     }
 
-    if (useSurface) {
-        ControlsSurface(
-            modifier = modifier
-                .padding(horizontal = horizontalSpacing)
-                .alpha(if (enabled) 1f else DS.Opacity.disabled),
-            shape = CircleShape,
-            hideBackground = hideBackground,
-            content = content,
-        )
-    } else {
-        Box(
-            modifier = modifier.padding(horizontal = horizontalSpacing),
-            contentAlignment = Alignment.Center,
-        ) {
-            content()
+    val visual: @Composable () -> Unit = if (useSurface) {
+        {
+            ControlsSurface(
+                modifier = Modifier,
+                shape = CircleShape,
+                hideBackground = hideBackground,
+                content = visualContent,
+            )
         }
+    } else {
+        visualContent
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .padding(horizontal = horizontalSpacing)
+            .alpha(if (enabled) 1f else DS.Opacity.disabled)
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .bouncyPress(interactionSource = interactionSource)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = {
+                    clickEvent()
+                    onClick()
+                },
+                onLongClick = onLongClick,
+                interactionSource = interactionSource,
+                indication = ripple(),
+            ),
+    ) {
+        visual()
     }
 }
 
@@ -192,23 +197,10 @@ fun ControlsButton(
     val clickEvent = LocalPlayerButtonsClickEvent.current
     val resolvedColor = color ?: MaterialTheme.colorScheme.onSurface
 
-    val innerContent: @Composable () -> Unit = {
+    val visualContent: @Composable () -> Unit = {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .height(buttonHeight)
-                .clip(RoundedCornerShape(50))
-                .bouncyPress(interactionSource = interactionSource)
-                .combinedClickable(
-                    onClick = {
-                        clickEvent()
-                        onClick()
-                    },
-                    onLongClick = onLongClick,
-                    interactionSource = interactionSource,
-                    indication = ripple(),
-                )
-                .padding(horizontal = DS.Spacing.lg),
+            modifier = Modifier.height(buttonHeight).clip(RoundedCornerShape(50)).padding(horizontal = DS.Spacing.lg),
         ) {
             Text(
                 text = text,
@@ -221,20 +213,36 @@ fun ControlsButton(
         }
     }
 
-    if (useSurface) {
-        ControlsSurface(
-            modifier = modifier,
-            shape = RoundedCornerShape(50),
-            hideBackground = hideBackground,
-            content = innerContent,
-        )
-    } else {
-        Box(
-            modifier = modifier,
-            contentAlignment = Alignment.Center,
-        ) {
-            innerContent()
+    val visual: @Composable () -> Unit = if (useSurface) {
+        {
+            ControlsSurface(
+                modifier = Modifier,
+                shape = RoundedCornerShape(50),
+                hideBackground = hideBackground,
+                content = visualContent,
+            )
         }
+    } else {
+        visualContent
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(50))
+            .bouncyPress(interactionSource = interactionSource)
+            .combinedClickable(
+                onClick = {
+                    clickEvent()
+                    onClick()
+                },
+                onLongClick = onLongClick,
+                interactionSource = interactionSource,
+                indication = ripple(),
+            ),
+    ) {
+        visual()
     }
 }
 

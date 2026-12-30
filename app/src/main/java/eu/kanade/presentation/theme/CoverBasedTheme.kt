@@ -103,6 +103,7 @@ private fun CoverBasedThemeImpl(
     if (colorScheme != null) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
+            typography = MaterialTheme.typography,
             content = content,
         )
     } else {

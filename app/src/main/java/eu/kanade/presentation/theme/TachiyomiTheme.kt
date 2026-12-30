@@ -13,6 +13,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +28,18 @@ import dev.chrisbanes.haze.rememberHazeState
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
+import tachiyomi.presentation.core.design.AppearanceFontFamily
+import tachiyomi.presentation.core.design.AppearanceFontWeight
+import tachiyomi.presentation.core.design.AppearanceMotionSpeed
+import tachiyomi.presentation.core.design.LocalAppearanceFontFamily
+import tachiyomi.presentation.core.design.LocalAppearanceFontWeight
+import tachiyomi.presentation.core.design.LocalAppearanceGlassBorder
+import tachiyomi.presentation.core.design.LocalAppearanceGlassGloss
+import tachiyomi.presentation.core.design.LocalAppearanceGlassShadow
+import tachiyomi.presentation.core.design.LocalAppearanceHighContrast
+import tachiyomi.presentation.core.design.LocalAppearanceMotionSpeed
+import tachiyomi.presentation.core.design.LocalAppearancePressBounce
+import tachiyomi.presentation.core.design.withAppearanceFont
 import tachiyomi.presentation.core.design.LocalAppearanceStyle
 import tachiyomi.presentation.core.design.LocalAppearanceBlurIntensity
 import tachiyomi.presentation.core.design.LocalAppearanceBlurQuality
@@ -35,6 +48,10 @@ import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyNavigation
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyTopBar
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyCards
 import tachiyomi.presentation.core.design.LocalAppearanceBlurApplyControls
+import tachiyomi.presentation.core.design.LocalAppearanceCompactChips
+import tachiyomi.presentation.core.design.LocalAppearanceMotionEnabled
+import tachiyomi.presentation.core.design.LocalAppearanceRoundedTabs
+import tachiyomi.presentation.core.design.LocalAppearanceSearchAnimation
 import tachiyomi.presentation.core.design.LocalHazeState
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
@@ -78,6 +95,19 @@ fun TachiyomiTheme(
     val blurApplyTopBar by uiPreferences.blurApplyTopBar.collectAsState()
     val blurApplyCards by uiPreferences.blurApplyCards.collectAsState()
     val blurApplyControls by uiPreferences.blurApplyControls.collectAsState()
+    val roundedTabs by uiPreferences.appearanceRoundedTabs.collectAsState()
+    val compactChips by uiPreferences.appearanceCompactChips.collectAsState()
+    val motionEffects by uiPreferences.appearanceMotionEffects.collectAsState()
+    val searchAnimation by uiPreferences.appearanceSearchAnimation.collectAsState()
+    val blurEnabled by uiPreferences.blurEnabled.collectAsState()
+    val glassGloss by uiPreferences.appearanceGlassGloss.collectAsState()
+    val glassBorder by uiPreferences.appearanceGlassBorder.collectAsState()
+    val glassShadow by uiPreferences.appearanceGlassShadow.collectAsState()
+    val highContrast by uiPreferences.appearanceHighContrast.collectAsState()
+    val pressBounce by uiPreferences.appearancePressBounce.collectAsState()
+    val motionSpeed by uiPreferences.appearanceMotionSpeed.collectAsState()
+    val fontFamily by uiPreferences.appearanceFontFamily.collectAsState()
+    val fontWeight by uiPreferences.appearanceFontWeight.collectAsState()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
@@ -89,6 +119,19 @@ fun TachiyomiTheme(
         blurApplyTopBar = blurApplyTopBar,
         blurApplyCards = blurApplyCards,
         blurApplyControls = blurApplyControls,
+        roundedTabs = roundedTabs,
+        compactChips = compactChips,
+        motionEffects = motionEffects,
+        searchAnimation = searchAnimation,
+        blurEnabled = blurEnabled,
+        glassGloss = glassGloss,
+        glassBorder = glassBorder,
+        glassShadow = glassShadow,
+        highContrast = highContrast,
+        pressBounce = pressBounce,
+        motionSpeed = motionSpeed,
+        fontFamily = fontFamily,
+        fontWeight = fontWeight,
         content = content,
     )
 }
@@ -117,6 +160,19 @@ private fun BaseTachiyomiTheme(
     blurApplyTopBar: Boolean = true,
     blurApplyCards: Boolean = true,
     blurApplyControls: Boolean = true,
+    roundedTabs: Boolean = true,
+    compactChips: Boolean = true,
+    motionEffects: Boolean = true,
+    searchAnimation: Boolean = true,
+    blurEnabled: Boolean = true,
+    glassGloss: Boolean = true,
+    glassBorder: Boolean = true,
+    glassShadow: Boolean = true,
+    highContrast: Boolean = false,
+    pressBounce: Boolean = true,
+    motionSpeed: AppearanceMotionSpeed = AppearanceMotionSpeed.NORMAL,
+    fontFamily: AppearanceFontFamily = AppearanceFontFamily.DEFAULT,
+    fontWeight: AppearanceFontWeight = AppearanceFontWeight.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -145,12 +201,16 @@ private fun BaseTachiyomiTheme(
     val effectiveBlurIntensity = when {
         // Haze needs RenderEffect (API 31+). The system "Remove animations" setting and the
         // reduced-transparency/blur signals below fall back to the existing translucent surfaces.
+        !blurEnabled -> 0
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !animationsEnabled || reduceTransparency.value -> 0
         blurQuality == AppearanceBlurQuality.AUTO && (memoryClass < 192 || powerSaveMode) ->
             appearanceBlurIntensity.coerceAtMost(if (powerSaveMode) 8 else 16)
         else -> appearanceBlurIntensity
     }
     val isDark = isSystemInDarkTheme()
+    val typography = remember(fontFamily, fontWeight) {
+        Typography().withAppearanceFont(fontFamily, fontWeight)
+    }
     MaterialExpressiveTheme(
         colorScheme = remember(appTheme, isDark, isAmoled) {
             getThemeColorScheme(
@@ -160,6 +220,7 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
+        typography = typography,
         content = {
             CompositionLocalProvider(
                 LocalAppearanceStyle provides appearanceStyle,
@@ -170,6 +231,18 @@ private fun BaseTachiyomiTheme(
                 LocalAppearanceBlurApplyTopBar provides blurApplyTopBar,
                 LocalAppearanceBlurApplyCards provides blurApplyCards,
                 LocalAppearanceBlurApplyControls provides blurApplyControls,
+                LocalAppearanceRoundedTabs provides roundedTabs,
+                LocalAppearanceCompactChips provides compactChips,
+                LocalAppearanceMotionEnabled provides motionEffects,
+                LocalAppearanceSearchAnimation provides searchAnimation,
+                LocalAppearanceGlassGloss provides glassGloss,
+                LocalAppearanceGlassBorder provides glassBorder,
+                LocalAppearanceGlassShadow provides glassShadow,
+                LocalAppearanceHighContrast provides highContrast,
+                LocalAppearancePressBounce provides pressBounce,
+                LocalAppearanceMotionSpeed provides motionSpeed,
+                LocalAppearanceFontFamily provides fontFamily,
+                LocalAppearanceFontWeight provides fontWeight,
                 LocalHazeState provides hazeState,
             ) {
                 content()

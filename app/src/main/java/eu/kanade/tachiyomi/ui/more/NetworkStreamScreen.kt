@@ -14,7 +14,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -87,11 +92,50 @@ object NetworkStreamScreen : Screen() {
         var userAgent by rememberSaveable { mutableStateOf("") }
         var headersRaw by rememberSaveable { mutableStateOf("") }
 
+        val clipboardManager = LocalClipboardManager.current
+        var showAdvanced by rememberSaveable { mutableStateOf(false) }
+
         val isUrlValid = remember(url) { url.isValidStreamUrl() }
         val isSubtitleValid = remember(subtitleUrl) {
             subtitleUrl.isBlank() || subtitleUrl.isValidStreamUrl()
         }
         val canPlay = isUrlValid && isSubtitleValid
+
+        val playStream: () -> Unit = playStream@{
+            focusManager.clearFocus()
+            keyboardController?.hide()
+            val validationResult = parseHeaderLines(headersRaw)
+            val customHeaders = validationResult.fold(
+                onSuccess = { it.toMutableList() },
+                onFailure = { error ->
+                    val message = if (error is HeaderFormatException) {
+                        context.coreStringResource(
+                            TLMR.strings.network_stream_header_error,
+                            error.lineIndex + 1,
+                        )
+                    } else {
+                        error.message ?: context.coreStringResource(MR.strings.internal_error)
+                    }
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(message)
+                    }
+                    return@fold null
+                },
+            ) ?: return@playStream
+            referer.trimOrNull()?.let { customHeaders.add(NetworkHeader("Referer", it)) }
+            userAgent.trimOrNull()?.let { customHeaders.add(NetworkHeader("User-Agent", it)) }
+
+            val trimmedUrl = url.trim()
+            val request = NetworkStreamRequest(
+                url = trimmedUrl,
+                title = title.ifBlank { trimmedUrl },
+                subtitleUrl = subtitleUrl.trimOrNull(),
+                subtitleLabel = subtitleLabel.trimOrNull(),
+                headers = customHeaders,
+            )
+            context.startActivity(PlayerActivity.newStreamIntent(context, request))
+            navigator.pop()
+        }
 
         val localVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
             contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
@@ -175,9 +219,47 @@ object NetworkStreamScreen : Screen() {
                     )
                 }
 
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
 
-                OutlinedTextField(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            clipboardManager.getText()?.text?.let { url = it.trim() }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Paste")
+                    }
+                    Button(
+                        onClick = playStream,
+                        enabled = canPlay,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = stringResource(TLMR.strings.network_stream_play))
+                    }
+                }
+
+                TextButton(
+                    onClick = { showAdvanced = !showAdvanced },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (showAdvanced) "Hide advanced options" else "Advanced options")
+                }
+
+                if (showAdvanced) {
+                    OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(stringResource(TLMR.strings.network_stream_title_label)) },
@@ -258,51 +340,9 @@ object NetworkStreamScreen : Screen() {
                     textStyle = MaterialTheme.typography.bodyMedium,
                 )
 
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
-
-                Button(
-                    onClick = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        val validationResult = parseHeaderLines(headersRaw)
-                        val customHeaders = validationResult.fold(
-                            onSuccess = { it.toMutableList() },
-                            onFailure = { error ->
-                                val message = if (error is HeaderFormatException) {
-                                    context.coreStringResource(
-                                        TLMR.strings.network_stream_header_error,
-                                        error.lineIndex + 1,
-                                    )
-                                } else {
-                                    error.message ?: context.coreStringResource(MR.strings.internal_error)
-                                }
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar(message)
-                                }
-                                return@Button
-                            },
-                        )
-
-                        referer.trimOrNull()?.let { customHeaders.add(NetworkHeader("Referer", it)) }
-                        userAgent.trimOrNull()?.let { customHeaders.add(NetworkHeader("User-Agent", it)) }
-
-                        val trimmedUrl = url.trim()
-                        val request = NetworkStreamRequest(
-                            url = trimmedUrl,
-                            title = title.ifBlank { trimmedUrl },
-                            subtitleUrl = subtitleUrl.trimOrNull(),
-                            subtitleLabel = subtitleLabel.trimOrNull(),
-                            headers = customHeaders,
-                        )
-
-                        context.startActivity(PlayerActivity.newStreamIntent(context, request))
-                        navigator.pop()
-                    },
-                    enabled = canPlay,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(TLMR.strings.network_stream_play))
                 }
+
+                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
 
                 Text(
                     text = stringResource(TLMR.strings.network_stream_summary),

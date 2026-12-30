@@ -157,6 +157,7 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.design.ReduceMotionProvider
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.time.Clock
@@ -257,8 +258,12 @@ class MainActivity : BaseActivity() {
                 }
             }
 
-            Navigator(
-                screen = HomeScreen,
+            val reduceMotion = remember {
+                android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) == 0f
+            }
+            ReduceMotionProvider(reduceMotion = reduceMotion) {
+                Navigator(
+                    screen = HomeScreen,
                 disposeBehavior = NavigatorDisposeBehavior(
                     disposeNestedNavigators = false,
                     disposeSteps = true,
@@ -364,6 +369,7 @@ class MainActivity : BaseActivity() {
                 }
                 ShowOnboarding()
                 ShowDonationCampaign()
+            }
             }
 
             var showChangelog by remember {

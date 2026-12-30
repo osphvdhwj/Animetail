@@ -1,5 +1,10 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -39,6 +44,7 @@ object PlayerSettingsAudioScreen : Screen(), SearchableSettings {
                 preference = prefLangs,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_audio_lang_info),
                 title = stringResource(AYMR.strings.pref_player_audio_lang),
+                icon = Icons.Outlined.Language,
                 validate = { pref ->
                     val langs = pref.split(",").filter(String::isNotEmpty).map(String::trim)
                     langs.forEach {
@@ -80,6 +86,7 @@ object PlayerSettingsAudioScreen : Screen(), SearchableSettings {
                 preference = pitchCorrection,
                 title = stringResource(AYMR.strings.pref_player_audio_pitch_correction),
                 subtitle = stringResource(AYMR.strings.pref_player_audio_pitch_correction_summary),
+                icon = Icons.Outlined.Audiotrack,
             ),
             Preference.PreferenceItem.ListPreference(
                 preference = audioChannels,
@@ -87,12 +94,14 @@ object PlayerSettingsAudioScreen : Screen(), SearchableSettings {
                     stringResource(it.titleRes)
                 }.toImmutableMap(),
                 title = stringResource(AYMR.strings.pref_player_audio_channels),
+                icon = Icons.Outlined.Tune,
             ),
             Preference.PreferenceItem.SliderPreference(
                 value = boostCap,
                 valueRange = 0..200,
                 title = stringResource(AYMR.strings.pref_player_audio_boost_cap),
                 subtitle = boostCap.toString(),
+                icon = Icons.Outlined.VolumeUp,
                 onValueChanged = {
                     boostCapPref.set(it)
                     true

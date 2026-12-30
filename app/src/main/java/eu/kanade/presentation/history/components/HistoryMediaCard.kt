@@ -3,6 +3,7 @@ package eu.kanade.presentation.history.components
 import androidx.compose.animation.core.animateFloatAsState
 import eu.kanade.presentation.design.bouncyClickable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -49,6 +50,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -222,20 +224,27 @@ internal fun HistoryQuickFilterBar(
         }
         items(HistoryTimeFilter.entries, key = { it.name }) { filter ->
             val selected = filter == selectedFilter
-            Surface(
-                shape = DS.radiusSmall,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-                border = if (selected) {
-                    null
-                } else {
-                    BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant)
-                },
-                onClick = { onSelectFilter(filter) },
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(DS.radiusSmall)
+                    .clickable { onSelectFilter(filter) },
+                contentAlignment = Alignment.Center,
             ) {
+                Surface(
+                    shape = DS.radiusSmall,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    border = if (selected) {
+                        null
+                    } else {
+                        BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    onClick = { onSelectFilter(filter) },
+                ) {
                 Text(
                     text = filter.label,
                     style = MaterialTheme.typography.labelLarge,
@@ -248,17 +257,25 @@ internal fun HistoryQuickFilterBar(
                     modifier = Modifier.padding(horizontal = DS.Spacing.md + DS.Spacing.xxs, vertical = DS.Spacing.compact),
                 )
             }
+            }
         }
 
         // Inline sort mode switcher (Newest / Oldest / A-Z)
         item(key = "history_sort_chip") {
             Box {
-                Surface(
-                    shape = DS.radiusSmall,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant),
-                    onClick = { showSortMenu = true },
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(DS.radiusSmall)
+                        .clickable { showSortMenu = true },
+                    contentAlignment = Alignment.Center,
                 ) {
+                    Surface(
+                        shape = DS.radiusSmall,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant),
+                        onClick = { showSortMenu = true },
+                    ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
@@ -303,35 +320,44 @@ internal fun HistoryQuickFilterBar(
                 }
             }
         }
+        }
 
         // Compact vs Comfortable density toggle
         item(key = "history_density_toggle") {
-            Surface(
-                shape = DS.radiusSmall,
-                color = if (compactMode) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-                border = if (compactMode) {
-                    null
-                } else {
-                    BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant)
-                },
-                onClick = onToggleCompactMode,
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(DS.radiusSmall)
+                    .clickable(onClick = onToggleCompactMode),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (compactMode) Icons.Outlined.ViewStream else Icons.Outlined.ViewAgenda,
-                    contentDescription = if (compactMode) "Compact density" else "Comfortable density",
-                    tint = if (compactMode) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                Surface(
+                    shape = DS.radiusSmall,
+                    color = if (compactMode) {
+                        MaterialTheme.colorScheme.secondaryContainer
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.surfaceContainerLow
                     },
-                    modifier = Modifier
-                        .padding(horizontal = DS.Spacing.md - DS.Spacing.xs, vertical = DS.Spacing.compact)
-                        .size(DS.Size.iconSmallPlus),
-                )
+                    border = if (compactMode) {
+                        null
+                    } else {
+                        BorderStroke(DS.strokeHairline, MaterialTheme.colorScheme.outlineVariant)
+                    },
+                    onClick = onToggleCompactMode,
+                ) {
+                    Icon(
+                        imageVector = if (compactMode) Icons.Outlined.ViewStream else Icons.Outlined.ViewAgenda,
+                        contentDescription = if (compactMode) "Compact density" else "Comfortable density",
+                        tint = if (compactMode) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier
+                            .padding(horizontal = DS.Spacing.md - DS.Spacing.xs, vertical = DS.Spacing.compact)
+                            .size(DS.Size.iconSmallPlus),
+                    )
+                }
             }
         }
 

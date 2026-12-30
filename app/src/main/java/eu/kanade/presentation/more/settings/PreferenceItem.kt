@@ -105,6 +105,7 @@ internal fun PreferenceItem(
                         valueText = item.subtitle.takeUnless { it.isNullOrEmpty() } ?: item.value.toString(),
                         steps = item.steps,
                         labelStyle = MaterialTheme.typography.bodyLarge,
+                        icon = item.icon,
                         onChange = {
                             scope.launch {
                                 item.onValueChanged(it)

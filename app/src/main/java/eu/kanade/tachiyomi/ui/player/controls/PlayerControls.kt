@@ -43,7 +43,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -90,7 +89,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -103,7 +101,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -182,11 +179,6 @@ fun PlayerControls(
     val audioPreferences = remember { Injekt.get<AudioPreferences>() }
     val subtitlePreferences = remember { Injekt.get<SubtitlePreferences>() }
     val interactionSource = remember { MutableInteractionSource() }
-    var gestureViewportSize by remember { mutableStateOf(IntSize.Zero) }
-    val viewportWidthPx = gestureViewportSize.width.toFloat()
-    val viewportHeightPx = gestureViewportSize.height.toFloat()
-    val panStep = viewportWidthPx * 0.1f
-    val hasGestureViewport = viewportWidthPx > 1f && viewportHeightPx > 1f
     val controlsShown by viewModel.controlsShown.collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekBarShown by viewModel.seekBarShown.collectAsState()
@@ -280,13 +272,6 @@ fun PlayerControls(
         nightMode = nightModeEnabled,
     )
 
-    // Match GestureHandler's safe-gesture-inset viewport so button pans use the same pixel basis.
-    Spacer(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeGestures)
-            .onSizeChanged { gestureViewportSize = it },
-    )
     GestureHandler(
         viewModel = viewModel,
         interactionSource = interactionSource,
@@ -340,7 +325,7 @@ fun PlayerControls(
                     .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.extraSmall),
             ) {
                 val (
-                    topLeftControls, topRightControls, castButton,
+                    topLeftControls, topRightControls,
                     volumeSlider, brightnessSlider,
                     unlockControlsButton,
                     bottomRightControls, bottomLeftControls,
@@ -386,9 +371,8 @@ fun PlayerControls(
                         slideInHorizontally(playerControlsEnterAnimationSpec()) {
                             if (swapVolumeAndBrightness) -it else it
                         } +
-                            fadeIn(
-                                playerControlsEnterAnimationSpec(),
-                            )
+                            fadeIn(playerControlsEnterAnimationSpec()) +
+                            scaleIn(initialScale = 0.88f, animationSpec = DS.Motion.emphasized())
                     } else {
                         fadeIn(playerControlsEnterAnimationSpec())
                     },
@@ -397,9 +381,8 @@ fun PlayerControls(
                         slideOutHorizontally(playerControlsExitAnimationSpec()) {
                             if (swapVolumeAndBrightness) -it else it
                         } +
-                            fadeOut(
-                                playerControlsExitAnimationSpec(),
-                            )
+                            fadeOut(playerControlsExitAnimationSpec()) +
+                            scaleOut(targetScale = 0.92f, animationSpec = playerControlsExitAnimationSpec())
                     } else {
                         fadeOut(playerControlsExitAnimationSpec())
                     },
@@ -428,9 +411,8 @@ fun PlayerControls(
                         slideInHorizontally(playerControlsEnterAnimationSpec()) {
                             if (swapVolumeAndBrightness) it else -it
                         } +
-                            fadeIn(
-                                playerControlsEnterAnimationSpec(),
-                            )
+                            fadeIn(playerControlsEnterAnimationSpec()) +
+                            scaleIn(initialScale = 0.88f, animationSpec = DS.Motion.emphasized())
                     } else {
                         fadeIn(playerControlsEnterAnimationSpec())
                     },
@@ -439,9 +421,8 @@ fun PlayerControls(
                         slideOutHorizontally(playerControlsExitAnimationSpec()) {
                             if (swapVolumeAndBrightness) it else -it
                         } +
-                            fadeOut(
-                                playerControlsExitAnimationSpec(),
-                            )
+                            fadeOut(playerControlsExitAnimationSpec()) +
+                            scaleOut(targetScale = 0.92f, animationSpec = playerControlsExitAnimationSpec())
                     } else {
                         fadeOut(playerControlsExitAnimationSpec())
                     },
@@ -600,9 +581,9 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(seekbar) {
-                        bottom.linkTo(parent.bottom, spacing.medium)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
+                        bottom.linkTo(parent.bottom, spacing.small)
+                        start.linkTo(parent.start, if (isPortrait) spacing.small else spacing.medium)
+                        end.linkTo(parent.end, if (isPortrait) spacing.small else spacing.medium)
                         width = Dimension.fillToConstraints
                     },
                 ) {
@@ -655,7 +636,7 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(topLeftControls) {
-                        top.linkTo(parent.top, spacing.medium)
+                        top.linkTo(parent.top, if (isPortrait) spacing.small else spacing.medium)
                         start.linkTo(parent.start)
                         width = Dimension.fillToConstraints
                         end.linkTo(topRightControls.start, spacing.small)
@@ -691,7 +672,7 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(topRightControls) {
-                        top.linkTo(parent.top, spacing.medium)
+                        top.linkTo(parent.top, if (isPortrait) spacing.small else spacing.medium)
                         end.linkTo(parent.end)
                     },
                 ) {
@@ -835,11 +816,12 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomRightControls) {
-                        bottom.linkTo(seekbar.top, DS.Spacing.compact)
                         end.linkTo(seekbar.end)
                         if (isPortrait) {
-                            start.linkTo(seekbar.start)
-                            width = Dimension.preferredWrapContent
+                            bottom.linkTo(bottomLeftControls.top, DS.Spacing.xs)
+                            width = Dimension.wrapContent
+                        } else {
+                            bottom.linkTo(seekbar.top, DS.Spacing.compact)
                         }
                     },
                 ) {
@@ -873,50 +855,6 @@ fun PlayerControls(
                             viewModel.resetVideoTransform()
                             viewModel.playerUpdate.update { PlayerUpdates.ShowText("Reset zoom & pan") }
                         },
-                        onZoomIn = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1.25f,
-                                    panDeltaX = 0f,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onZoomOut = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 0.8f,
-                                    panDeltaX = 0f,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onPanLeft = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1f,
-                                    panDeltaX = -panStep,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
-                        onPanRight = if (hasGestureViewport) {
-                            {
-                                viewModel.updateVideoPinchTransform(
-                                    zoomFactor = 1f,
-                                    panDeltaX = panStep,
-                                    panDeltaY = 0f,
-                                    viewportWidthPx = viewportWidthPx,
-                                    viewportHeightPx = viewportHeightPx,
-                                )
-                            }
-                        } else null,
                     )
                 }
 
@@ -941,7 +879,12 @@ fun PlayerControls(
                             },
                             margin = DS.Spacing.skipPillVertical,
                         )
-                        end.linkTo(parent.end)
+                        if (isPortrait) {
+                            start.linkTo(parent.start, spacing.small)
+                            end.linkTo(parent.end, spacing.small)
+                        } else {
+                            end.linkTo(parent.end)
+                        }
                     },
                 )
 
@@ -962,13 +905,11 @@ fun PlayerControls(
                         fadeOut(playerControlsExitAnimationSpec())
                     },
                     modifier = Modifier.constrainAs(bottomLeftControls) {
+                        bottom.linkTo(seekbar.top, DS.Spacing.compact)
+                        start.linkTo(seekbar.start)
                         if (isPortrait) {
-                            bottom.linkTo(bottomRightControls.top, DS.Spacing.compact)
-                            start.linkTo(seekbar.start)
                             end.linkTo(seekbar.end)
                         } else {
-                            bottom.linkTo(seekbar.top, DS.Spacing.compact)
-                            start.linkTo(seekbar.start)
                             end.linkTo(bottomRightControls.start, spacing.small)
                         }
                         width = Dimension.fillToConstraints
@@ -1014,7 +955,7 @@ fun PlayerControls(
                     durationS = duration.toLong(),
                     chapters = chapters,
                     modifier = Modifier.fillMaxWidth().constrainAs(thumbnail) {
-                        bottom.linkTo(seekbar.top, spacing.medium)
+                        bottom.linkTo(bottomRightControls.top, spacing.small)
                     },
                 )
             }

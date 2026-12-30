@@ -2,6 +2,16 @@
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Gesture
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -60,14 +70,17 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_player_sliders),
+            icon = Icons.Outlined.TouchApp,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableVolumeBrightnessGestures,
                     title = stringResource(AYMR.strings.enable_volume_brightness_gestures),
+                    icon = Icons.Outlined.TouchApp,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = swapVol,
                     title = stringResource(AYMR.strings.pref_controls_swap_vol_brightness),
+                    icon = Icons.Outlined.SwapHoriz,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.horizontalDragSensitivity(),
@@ -80,6 +93,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         200 to "200%",
                     ),
                     title = stringResource(TLMR.strings.pref_horizontal_drag_sensitivity_title),
+                    icon = Icons.Outlined.SwapHoriz,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.verticalDragSensitivity(),
@@ -92,16 +106,19 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         200 to "200%",
                     ),
                     title = stringResource(TLMR.strings.pref_vertical_drag_sensitivity_title),
+                    icon = Icons.Outlined.SwapHoriz,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = gesturePreferences.enablePinchToZoom(),
                     title = stringResource(TLMR.strings.pref_gesture_pinch_zoom_title),
                     subtitle = stringResource(TLMR.strings.pref_gesture_pinch_zoom_summary),
+                    icon = Icons.Outlined.ZoomIn,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = gesturePreferences.doubleBackUnlock(),
                     title = stringResource(TLMR.strings.pref_gesture_double_back_unlock_title),
                     subtitle = stringResource(TLMR.strings.pref_gesture_double_back_unlock_summary),
+                    icon = Icons.Outlined.ArrowBack,
                 ),
             ),
         )
@@ -174,19 +191,23 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_player_seeking),
+            icon = Icons.Outlined.Speed,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableHorizontalSeekGesture,
                     title = stringResource(AYMR.strings.enable_horizontal_seek_gesture),
                     subtitle = stringResource(AYMR.strings.enable_horizontal_seek_gesture_summary),
+                    icon = Icons.Outlined.SwapHoriz,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekbar,
                     title = stringResource(AYMR.strings.pref_show_seekbar),
+                    icon = Icons.Outlined.Visibility,
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(AYMR.strings.pref_default_intro_length),
                     subtitle = "${defaultSkipIntroLength}s",
+                    icon = Icons.Outlined.Timer,
                     onClick = { showDialog = true },
                 ),
                 Preference.PreferenceItem.ListPreference(
@@ -200,16 +221,19 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         0 to stringResource(AYMR.strings.pref_skip_disable),
                     ),
                     title = stringResource(AYMR.strings.pref_skip_length),
+                    icon = Icons.Outlined.Timer,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerSmoothSeek,
                     title = stringResource(AYMR.strings.pref_player_smooth_seek),
                     subtitle = stringResource(AYMR.strings.pref_player_smooth_seek_summary),
+                    icon = Icons.Outlined.Speed,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableHoldToSpeed,
                     title = stringResource(TLMR.strings.pref_gesture_hold_speed_title),
                     subtitle = "Hold to boost speed. Swipe left/right to adjust it, then swipe up/down to lock or unlock the selected speed.",
+                    icon = Icons.Outlined.PlayArrow,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = gesturePreferences.defaultHoldSpeed(),
@@ -227,11 +251,13 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         5.0f to "5.0x",
                     ),
                     title = stringResource(TLMR.strings.pref_hold_speed_title),
+                    icon = Icons.Outlined.Speed,
                     enabled = isHoldToSpeedEnabled,
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = "Custom hold + swipe speed steps",
                     subtitle = holdSpeedSteps.get(),
+                    icon = Icons.Outlined.Speed,
                     onClick = {
                         holdSpeedStepsDraft = holdSpeedSteps.get()
                         showHoldSpeedStepsDialog = true
@@ -242,6 +268,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                     preference = playerPreferences.holdSpeedSliderExpanded(),
                     title = "Expanded hold-to-speed slider",
                     subtitle = "Show the full speed slider card immediately on long-press instead of a compact speed pill",
+                    icon = Icons.Outlined.Visibility,
                     enabled = isHoldToSpeedEnabled,
                 ),
             ),
@@ -260,6 +287,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_double_tap),
+            icon = Icons.Outlined.Gesture,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = leftDoubleTap,
@@ -271,6 +299,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_left_double_tap),
+                    icon = Icons.Outlined.TouchApp,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = centerDoubleTap,
@@ -280,6 +309,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_center_double_tap),
+                    icon = Icons.Outlined.TouchApp,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = rightDoubleTap,
@@ -291,18 +321,22 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_right_double_tap),
+                    icon = Icons.Outlined.TouchApp,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showDoubleTapOvals,
                     title = stringResource(TLMR.strings.show_splash_ovals_on_double_tap_to_seek),
+                    icon = Icons.Outlined.Visibility,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekIcon,
                     title = stringResource(TLMR.strings.show_seek_icon),
+                    icon = Icons.Outlined.PlayArrow,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSeekTimeWhileSeeking,
                     title = stringResource(TLMR.strings.show_seek_time),
+                    icon = Icons.Outlined.Timer,
                 ),
                 Preference.PreferenceItem.InfoPreference(
                     title = stringResource(AYMR.strings.pref_double_tap_info),
@@ -319,6 +353,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_media_controls),
+            icon = Icons.Outlined.PlayArrow,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaPrevious,
@@ -330,6 +365,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_media_previous),
+                    icon = Icons.Outlined.ArrowBack,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaPlayPause,
@@ -339,6 +375,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_media_playpause),
+                    icon = Icons.Outlined.PlayArrow,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = mediaNext,
@@ -350,6 +387,7 @@ object PlayerSettingsGesturesScreen : Screen(), SearchableSettings {
                         SingleActionGesture.Custom,
                     ).associateWith { stringResource(it.stringRes) }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_media_next),
+                    icon = Icons.Outlined.PlayArrow,
                 ),
                 Preference.PreferenceItem.InfoPreference(
                     title = stringResource(AYMR.strings.pref_media_info),

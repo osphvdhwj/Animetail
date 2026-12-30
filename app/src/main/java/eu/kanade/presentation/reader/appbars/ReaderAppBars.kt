@@ -50,6 +50,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.GestureHint
 
 private val readerBarsSlideAnimationSpec = DS.Motion.slide<IntOffset>()
 private val readerBarsFadeAnimationSpec = DS.Motion.fast<Float>()
@@ -270,6 +271,11 @@ fun ReaderAppBars(
                     .then(if (fullscreen) Modifier.navigationBarsPadding() else Modifier)
                     .padding(bottom = DS.Spacing.md),
             ) {
+                GestureHint(
+                    text = "Swipe to turn pages",
+                    visible = visible,
+                    modifier = Modifier.padding(bottom = DS.Spacing.sm),
+                )
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,

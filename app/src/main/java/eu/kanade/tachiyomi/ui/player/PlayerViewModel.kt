@@ -2836,8 +2836,11 @@ class PlayerViewModel(
                 val hosters = EpisodeLoader.getHosters(nextEpisode, anime, source)
                 if (hosters.isNotEmpty()) {
                     EpisodeStreamCache.put(anime.id, nextId, anime.source, hosters)
+                } else {
+                    preloadedNextEpisodeId = -1L
                 }
             } catch (e: Exception) {
+                preloadedNextEpisodeId = -1L
                 if (e is CancellationException) throw e
                 logcat(LogPriority.WARN, e) { "Couldn't preload the next episode" }
             }

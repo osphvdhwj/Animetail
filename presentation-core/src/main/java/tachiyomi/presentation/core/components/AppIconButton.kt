@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.focusRing
 import tachiyomi.presentation.core.design.appearanceSurface
 import tachiyomi.presentation.core.design.bouncyPress
 
@@ -55,8 +56,10 @@ fun AppIconButton(
     val borderColor = if (colors == null) DS.Surface.outline() else Color.Transparent
     val shape = DS.radiusIconButton
 
+    val haptic = rememberHapticFeedback()
+
     Box(
-        modifier = modifier.size(DS.Size.touchTarget),
+        modifier = modifier.size(DS.Size.touchTarget).focusRing(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -75,7 +78,7 @@ fun AppIconButton(
                 .clickable(
                     enabled = enabled,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = { haptic.performClick(); onClick() },
                     interactionSource = source,
                     indication = ripple(bounded = true, color = contentColor),
                 ),

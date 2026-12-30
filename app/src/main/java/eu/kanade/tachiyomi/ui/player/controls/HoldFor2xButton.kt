@@ -8,8 +8,12 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -71,6 +76,18 @@ fun HoldFor2xButton(
     val latestOnHoldStart = rememberUpdatedState(onHoldStart)
     val latestOnHoldEnd = rememberUpdatedState(onHoldEnd)
 
+    val active = isHolding || accessibilityHolding
+    val iconTint by animateColorAsState(
+        targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = DS.Motion.fast(),
+        label = "hold2x_tint",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (active) 1.18f else 1f,
+        animationSpec = DS.Motion.emphasized(),
+        label = "hold2x_scale",
+    )
+
     LaunchedEffect(isHolding, reduceMotion) {
         if (isHolding) {
             showIndicator = true
@@ -86,8 +103,16 @@ fun HoldFor2xButton(
     ) {
         AnimatedVisibility(
             visible = showIndicator,
-            enter = if (reduceMotion) EnterTransition.None else fadeIn(DS.Motion.fast()),
-            exit = if (reduceMotion) ExitTransition.None else fadeOut(DS.Motion.fast()),
+            enter = if (reduceMotion) {
+                EnterTransition.None
+            } else {
+                fadeIn(DS.Motion.fast()) + scaleIn(initialScale = 0.72f, animationSpec = DS.Motion.emphasized())
+            },
+            exit = if (reduceMotion) {
+                ExitTransition.None
+            } else {
+                fadeOut(DS.Motion.fast()) + scaleOut(targetScale = 0.8f, animationSpec = DS.Motion.fast())
+            },
         ) {
             ControlsSurface(shape = RoundedCornerShape(50)) {
                 Box(
@@ -167,8 +192,10 @@ fun HoldFor2xButton(
                 Icon(
                     imageVector = Icons.Default.FastForward,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(DS.Size.playerControlIcon),
+                    tint = iconTint,
+                    modifier = Modifier
+                        .size(DS.Size.playerControlIcon)
+                        .scale(iconScale),
                 )
             }
         }

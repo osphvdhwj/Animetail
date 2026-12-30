@@ -1,5 +1,8 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -35,6 +38,7 @@ object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
                 preference = enableUserFiles,
                 title = stringResource(AYMR.strings.pref_mpv_user_files),
                 subtitle = stringResource(AYMR.strings.pref_mpv_user_files_summary),
+                icon = Icons.Outlined.FolderOpen,
             ),
             Preference.PreferenceItem.MPVConfPreference(
                 preference = mpvConf,
@@ -42,6 +46,7 @@ object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
                 context = context,
                 fileName = "mpv.conf",
                 title = stringResource(AYMR.strings.pref_mpv_conf),
+                icon = Icons.Outlined.Code,
             ),
             Preference.PreferenceItem.MPVConfPreference(
                 preference = mpvInput,
@@ -49,6 +54,7 @@ object PlayerSettingsAdvancedScreen : Screen(), SearchableSettings {
                 context = context,
                 fileName = "input.conf",
                 title = stringResource(AYMR.strings.pref_mpv_input),
+                icon = Icons.Outlined.Code,
             ),
         )
     }

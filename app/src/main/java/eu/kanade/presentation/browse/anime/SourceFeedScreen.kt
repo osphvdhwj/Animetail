@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.anime
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -36,7 +37,10 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.LoadingScreen
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.util.rememberIsOnline
+import tachiyomi.presentation.core.components.SkeletonList
+import tachiyomi.presentation.core.screens.OfflineBanner
 import tachiyomi.presentation.core.util.plus
 
 sealed class SourceFeedUI {
@@ -135,14 +139,16 @@ fun SourceFeedScreen(
             )
         },
     ) { paddingValues ->
-        Crossfade(targetState = isLoading, label = "source_feed") { state ->
-            when (state) {
-                true -> LoadingScreen()
+        Column(Modifier.fillMaxSize().padding(paddingValues)) {
+            OfflineBanner(isOnline = rememberIsOnline())
+            Crossfade(targetState = isLoading, label = "source_feed") { state ->
+                when (state) {
+                    true -> SkeletonList()
 
-                false -> {
-                    SourceFeedList(
-                        items = items,
-                        paddingValues = paddingValues,
+                    false -> {
+                        SourceFeedList(
+                            items = items,
+                            paddingValues = PaddingValues(0.dp),
                         getMangaState = getMangaState,
                         onClickBrowse = onClickBrowse,
                         onClickLatest = onClickLatest,
@@ -155,6 +161,7 @@ fun SourceFeedScreen(
                     )
                 }
             }
+        }
         }
     }
 }

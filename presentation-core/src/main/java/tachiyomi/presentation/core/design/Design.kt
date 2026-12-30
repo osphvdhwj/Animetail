@@ -1,5 +1,6 @@
 package tachiyomi.presentation.core.design
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
@@ -18,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -30,8 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -48,10 +53,25 @@ import androidx.compose.ui.unit.sp
 enum class AppearanceStyle {
     STANDARD,
     FROSTED_GLASS,
+    LIQUID_GLASS,
+    FROST_LIQUID,
+    ;
+
+    val hasBlur: Boolean get() = this == FROSTED_GLASS || this == FROST_LIQUID
+    val isLiquid: Boolean get() = this == LIQUID_GLASS || this == FROST_LIQUID
 }
 
 enum class AppearanceBlurQuality { AUTO, PERFORMANCE, QUALITY }
 enum class AppearanceSurfaceCategory { NAVIGATION, TOP_BAR, CARD, CONTROL }
+
+/** Strength of press and interactive motion feedback. */
+enum class AppearanceMotionSpeed { SUBTLE, NORMAL, EXPRESSIVE }
+
+/** Optional app-wide font family override. */
+enum class AppearanceFontFamily { DEFAULT, SANS_SERIF, SERIF, MONOSPACE }
+
+/** Optional app-wide font weight boost. */
+enum class AppearanceFontWeight { DEFAULT, MEDIUM, BOLD }
 
 /**
  * Optional category override for a component subtree. Top bars provide TOP_BAR so every
@@ -80,6 +100,26 @@ val LocalAppearanceBlurApplyNavigation = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyTopBar = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyCards = staticCompositionLocalOf { true }
 val LocalAppearanceBlurApplyControls = staticCompositionLocalOf { true }
+
+/** UI style toggles exposed in Appearance settings and consumed by shared components. */
+val LocalAppearanceRoundedTabs = staticCompositionLocalOf { true }
+val LocalAppearanceCompactChips = staticCompositionLocalOf { true }
+val LocalAppearanceMotionEnabled = staticCompositionLocalOf { true }
+val LocalAppearanceSearchAnimation = staticCompositionLocalOf { true }
+
+/** Glass effect toggles: gloss highlight, specular border, elevation shadows, stronger contrast. */
+val LocalAppearanceGlassGloss = staticCompositionLocalOf { true }
+val LocalAppearanceGlassBorder = staticCompositionLocalOf { true }
+val LocalAppearanceGlassShadow = staticCompositionLocalOf { true }
+val LocalAppearanceHighContrast = staticCompositionLocalOf { false }
+
+/** Press scale feedback and motion strength. */
+val LocalAppearancePressBounce = staticCompositionLocalOf { true }
+val LocalAppearanceMotionSpeed = staticCompositionLocalOf { AppearanceMotionSpeed.NORMAL }
+
+/** App-wide font overrides applied to the Material typography. */
+val LocalAppearanceFontFamily = staticCompositionLocalOf { AppearanceFontFamily.DEFAULT }
+val LocalAppearanceFontWeight = staticCompositionLocalOf { AppearanceFontWeight.DEFAULT }
 
 /**
  * Core Animetail design language, shared across `presentation-core` and `:app`.
@@ -570,25 +610,62 @@ fun Modifier.appearanceSurface(
         AppearanceSurfaceCategory.CONTROL -> LocalAppearanceBlurApplyControls.current
     }
     val hazeState = LocalHazeState.current
+    val glossEnabled = LocalAppearanceGlassGloss.current
+    val borderEnabled = LocalAppearanceGlassBorder.current
+    val shadowEnabled = LocalAppearanceGlassShadow.current
+    val highContrast = LocalAppearanceHighContrast.current
     val qualityScale = blurQuality.scale()
-    val blurModifier = if (style == AppearanceStyle.FROSTED_GLASS && categoryEnabled && blurIntensity > 0 && hazeState != null) {
+    val blurModifier = if (style.hasBlur && categoryEnabled && blurIntensity > 0 && hazeState != null) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = (blurIntensity * qualityScale).dp
             noiseFactor = 0f
         }
     } else Modifier
-    val surfaceColor = if (style == AppearanceStyle.FROSTED_GLASS) {
-        containerColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
+    val surfaceColor = if (style.hasBlur || style.isLiquid) {
+        val alpha = if (highContrast) minOf(1f, tintAlpha + 0.12f) else tintAlpha
+        containerColor.copy(alpha = minOf(containerColor.alpha, alpha))
     } else {
         containerColor
     }
     val surface = background(surfaceColor, shape)
+    val lightSurface = containerColor.luminance() > 0.5f
+    val liquidGloss = if (style.isLiquid && glossEnabled) {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (lightSurface) 0.55f else 0.16f),
+                    Color.Transparent,
+                    Color.White.copy(alpha = if (lightSurface) 0.0f else 0.05f),
+                ),
+            ),
+            shape,
+        )
+    } else {
+        Modifier
+    }
+    val liquidBorderColor = if (lightSurface) {
+        Color.White.copy(alpha = 0.7f)
+    } else {
+        Color.White.copy(alpha = 0.22f)
+    }
+    val liquidBorderActive = style.isLiquid && borderEnabled
+    val effectiveBorderColor = when {
+        liquidBorderActive -> liquidBorderColor
+        highContrast -> borderColor.copy(alpha = minOf(1f, borderColor.alpha + 0.25f))
+        else -> borderColor
+    }
+    val effectiveBorderWidth = when {
+        liquidBorderActive -> maxOf(borderWidth, if (highContrast) 1.25.dp else 0.75.dp)
+        highContrast && borderWidth > 0.dp -> maxOf(borderWidth, 1.25.dp)
+        else -> borderWidth
+    }
     return this
-        .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape) else Modifier)
+        .then(if (shadowElevation > 0.dp && shadowEnabled) Modifier.shadow(shadowElevation, shape) else Modifier)
         .clip(shape)
         .then(blurModifier)
         .then(surface)
-        .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, borderColor, shape) else Modifier)
+        .then(liquidGloss)
+        .then(if (effectiveBorderWidth > 0.dp) Modifier.border(effectiveBorderWidth, effectiveBorderColor, shape) else Modifier)
 }
 
 @Composable
@@ -637,6 +714,10 @@ fun Modifier.playerFrostedGlass(
     val controlsEnabled = LocalAppearanceBlurApplyControls.current
     val hazeState = LocalHazeState.current
     val activeHaze = hazeState.takeIf { controlsEnabled && blurIntensity > 0 }
+    val liquid = LocalAppearanceStyle.current.isLiquid
+    val glossEnabled = LocalAppearanceGlassGloss.current
+    val borderEnabled = LocalAppearanceGlassBorder.current
+    val highContrast = LocalAppearanceHighContrast.current
     // Lighten the scrim when blur is active so the backdrop blur stays visible.
     val scrimAlpha = if (activeHaze != null) alpha * 0.6f else alpha
     return this
@@ -652,6 +733,33 @@ fun Modifier.playerFrostedGlass(
             },
         )
         .background(Color(0xFF14121A).copy(alpha = scrimAlpha), shape)
+        .then(
+            if (liquid && glossEnabled) {
+                Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.05f),
+                        ),
+                    ),
+                    shape,
+                )
+            } else {
+                Modifier
+            },
+        )
+        .then(
+            if (liquid && borderEnabled) {
+                Modifier.border(
+                    if (highContrast) 1.25.dp else 0.75.dp,
+                    Color.White.copy(alpha = if (highContrast) 0.36f else 0.22f),
+                    shape,
+                )
+            } else {
+                Modifier
+            },
+        )
 }
 
 private fun AppearanceBlurQuality.scale(): Float = when (this) {
@@ -668,13 +776,27 @@ fun Modifier.bouncyPress(
     pressedScale: Float = 0.95f,
     interactionSource: MutableInteractionSource? = null,
 ): Modifier = composed {
-    if (!enabled) return@composed this
+    if (!enabled || !LocalAppearanceMotionEnabled.current || !LocalAppearancePressBounce.current) {
+        return@composed this
+    }
 
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val isPressed by source.collectIsPressedAsState()
+    val speed = LocalAppearanceMotionSpeed.current
+    val scaleDepth = when (speed) {
+        AppearanceMotionSpeed.SUBTLE -> 0.5f
+        AppearanceMotionSpeed.NORMAL -> 1f
+        AppearanceMotionSpeed.EXPRESSIVE -> 1.4f
+    }
+    val targetScale = if (isPressed) 1f - (1f - pressedScale) * scaleDepth else 1f
+    val spec: AnimationSpec<Float> = when (speed) {
+        AppearanceMotionSpeed.SUBTLE -> DS.Motion.gentle()
+        AppearanceMotionSpeed.NORMAL -> DS.Motion.pop()
+        AppearanceMotionSpeed.EXPRESSIVE -> DS.Motion.bouncy()
+    }
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = DS.Motion.pop(),
+        targetValue = targetScale,
+        animationSpec = spec,
         label = "designSystemPressScale",
     )
 
@@ -760,5 +882,66 @@ fun Modifier.glassPill(
         borderColor = borderColor,
         borderWidth = DS.strokeHairline,
         shadowElevation = 0.dp,
+    )
+}
+
+private val orderedFontWeights = listOf(
+    FontWeight.Thin,
+    FontWeight.ExtraLight,
+    FontWeight.Light,
+    FontWeight.Normal,
+    FontWeight.Medium,
+    FontWeight.SemiBold,
+    FontWeight.Bold,
+    FontWeight.ExtraBold,
+    FontWeight.Black,
+)
+
+private fun FontWeight.shift(steps: Int): FontWeight {
+    val index = orderedFontWeights.indexOf(this).takeIf { it >= 0 } ?: 3
+    return orderedFontWeights[(index + steps).coerceIn(0, orderedFontWeights.lastIndex)]
+}
+
+private fun TextStyle.applyAppearanceFont(family: FontFamily?, weightSteps: Int): TextStyle = copy(
+    fontFamily = family ?: fontFamily,
+    fontWeight = fontWeight?.shift(weightSteps) ?: fontWeight,
+)
+
+/**
+ * Applies the user-selected font family and weight boost to every Material type style.
+ * When both options are default, the original typography is returned unchanged.
+ */
+fun Typography.withAppearanceFont(
+    family: AppearanceFontFamily,
+    weight: AppearanceFontWeight,
+): Typography {
+    val resolvedFamily = when (family) {
+        AppearanceFontFamily.DEFAULT -> null
+        AppearanceFontFamily.SANS_SERIF -> FontFamily.SansSerif
+        AppearanceFontFamily.SERIF -> FontFamily.Serif
+        AppearanceFontFamily.MONOSPACE -> FontFamily.Monospace
+    }
+    val weightSteps = when (weight) {
+        AppearanceFontWeight.DEFAULT -> 0
+        AppearanceFontWeight.MEDIUM -> 1
+        AppearanceFontWeight.BOLD -> 2
+    }
+    if (resolvedFamily == null && weightSteps == 0) return this
+    return copy(
+        displayLarge = displayLarge.applyAppearanceFont(resolvedFamily, weightSteps),
+        displayMedium = displayMedium.applyAppearanceFont(resolvedFamily, weightSteps),
+        displaySmall = displaySmall.applyAppearanceFont(resolvedFamily, weightSteps),
+        headlineLarge = headlineLarge.applyAppearanceFont(resolvedFamily, weightSteps),
+        headlineMedium = headlineMedium.applyAppearanceFont(resolvedFamily, weightSteps),
+        headlineSmall = headlineSmall.applyAppearanceFont(resolvedFamily, weightSteps),
+        titleLarge = titleLarge.applyAppearanceFont(resolvedFamily, weightSteps),
+        titleMedium = titleMedium.applyAppearanceFont(resolvedFamily, weightSteps),
+        titleSmall = titleSmall.applyAppearanceFont(resolvedFamily, weightSteps),
+        bodyLarge = bodyLarge.applyAppearanceFont(resolvedFamily, weightSteps),
+        bodyMedium = bodyMedium.applyAppearanceFont(resolvedFamily, weightSteps),
+        bodySmall = bodySmall.applyAppearanceFont(resolvedFamily, weightSteps),
+        labelLarge = labelLarge.applyAppearanceFont(resolvedFamily, weightSteps),
+        labelMedium = labelMedium.applyAppearanceFont(resolvedFamily, weightSteps),
+        labelSmall = labelSmall.applyAppearanceFont(resolvedFamily, weightSteps),
     )
 }

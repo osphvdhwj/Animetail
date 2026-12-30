@@ -55,10 +55,12 @@ import eu.kanade.presentation.components.FloatingTopBarPill
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.screen.AppearanceGlassMotionsScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsDecoderScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsGesturesScreen
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsPlayerScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsSubtitleScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsTorrentScreen
@@ -343,6 +345,7 @@ private val playerSettingScreens: List<SearchableSettings> = listOf(
 
 private val settingScreens: List<SearchableSettings> = listOf(
     SettingsAppearanceScreen,
+    AppearanceGlassMotionsScreen,
     SettingsLibraryScreen,
     SettingsReaderScreen,
     SettingsDownloadScreen,
@@ -351,6 +354,7 @@ private val settingScreens: List<SearchableSettings> = listOf(
     SettingsDataScreen,
     SettingsSecurityScreen,
     SettingsAdvancedScreen,
+    PlayerSettingsLocalMediaScreen,
 )
 
 private data class SettingsData(

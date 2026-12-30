@@ -17,10 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
-import tachiyomi.presentation.core.i18n.stringResource
-
 import eu.kanade.presentation.design.DS
-import tachiyomi.i18n.MR
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -36,10 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PictureInPictureAlt
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.ZoomIn
-import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,10 +73,6 @@ fun BottomRightPlayerControls(
     onFrameStep: (Boolean) -> Unit = {},
     onSnapshotClick: () -> Unit = {},
     onAspectLongClick: () -> Unit = {},
-    onZoomIn: (() -> Unit)? = null,
-    onZoomOut: (() -> Unit)? = null,
-    onPanLeft: (() -> Unit)? = null,
-    onPanRight: (() -> Unit)? = null,
 ) {
     val playerPreferences = remember { Injekt.get<PlayerPreferences>() }
     val showSnapshotButton by playerPreferences.showSnapshotButton().collectAsState()
@@ -166,38 +155,6 @@ fun BottomRightPlayerControls(
                         icon = Icons.Default.PictureInPictureAlt,
                         title = "Picture-in-Picture",
                         onClick = onPipClick,
-                        buttonSize = buttonSize,
-                    )
-                }
-                if (onZoomIn != null) {
-                    ControlsButton(
-                        icon = Icons.Outlined.ZoomIn,
-                        title = stringResource(MR.strings.action_zoom_in),
-                        onClick = { onZoomIn?.invoke() },
-                        buttonSize = buttonSize,
-                    )
-                }
-                if (onZoomOut != null) {
-                    ControlsButton(
-                        icon = Icons.Outlined.ZoomOut,
-                        title = stringResource(MR.strings.action_zoom_out),
-                        onClick = { onZoomOut?.invoke() },
-                        buttonSize = buttonSize,
-                    )
-                }
-                if (onPanLeft != null) {
-                    ControlsButton(
-                        icon = Icons.Outlined.ChevronLeft,
-                        title = stringResource(MR.strings.action_pan_left),
-                        onClick = { onPanLeft?.invoke() },
-                        buttonSize = buttonSize,
-                    )
-                }
-                if (onPanRight != null) {
-                    ControlsButton(
-                        icon = Icons.Outlined.ChevronRight,
-                        title = stringResource(MR.strings.action_pan_right),
-                        onClick = { onPanRight?.invoke() },
                         buttonSize = buttonSize,
                     )
                 }

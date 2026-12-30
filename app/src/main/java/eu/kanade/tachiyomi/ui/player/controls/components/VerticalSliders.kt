@@ -162,7 +162,7 @@ private fun VerticalSliderInternal(
     ) {
         val targetHeight by animateFloatAsState(
             targetValue = percentage.coerceIn(0f, 1f),
-            animationSpec = DS.Motion.fast(),
+            animationSpec = DS.Motion.emphasized(),
             label = "vsliderheight",
         )
         Box(
@@ -171,11 +171,19 @@ private fun VerticalSliderInternal(
                 .fillMaxHeight(targetHeight)
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.primary),
-        )
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.55f)),
+            )
+        }
         if (overflowPercentage != null && overflowPercentage > 0f) {
             val overflowHeight by animateFloatAsState(
                 targetValue = overflowPercentage.coerceIn(0f, 1f),
-                animationSpec = DS.Motion.fast(),
+                animationSpec = DS.Motion.emphasized(),
                 label = "vslideroverflowheight",
             )
             Box(

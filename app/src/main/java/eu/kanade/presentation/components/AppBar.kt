@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceMotionEnabled
+import tachiyomi.presentation.core.design.LocalAppearanceSearchAnimation
 import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
@@ -490,8 +492,9 @@ fun SearchToolbar(
     AppBar(
         modifier = modifier,
         titleContent = {
-            if (searchQuery == null) return@AppBar titleContent()
-
+            val animateSearch = LocalAppearanceSearchAnimation.current &&
+                LocalAppearanceMotionEnabled.current
+            val searchContent: @Composable () -> Unit = {
             LaunchedEffect(shouldAutoFocus) {
                 if (shouldAutoFocus) {
                     shouldAutoFocus = false
@@ -568,6 +571,21 @@ fun SearchToolbar(
                     )
                 },
             )
+            }
+            if (!animateSearch) {
+                if (searchQuery == null) titleContent() else searchContent()
+            } else {
+                AnimatedContent(
+                    targetState = searchQuery != null,
+                    transitionSpec = {
+                        (scaleIn(initialScale = 0.96f, animationSpec = DS.Motion.pop()) + fadeIn(DS.Motion.fast()))
+                            .togetherWith(fadeOut(DS.Motion.fast()))
+                    },
+                    label = "search_bar_transition",
+                ) { searching ->
+                    if (searching) searchContent() else titleContent()
+                }
+            }
         },
         navigateUp = if (searchQuery == null) navigateUp else closeSearchAction,
         actions = {

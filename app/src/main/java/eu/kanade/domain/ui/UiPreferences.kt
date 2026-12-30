@@ -7,6 +7,9 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
+import tachiyomi.presentation.core.design.AppearanceFontFamily
+import tachiyomi.presentation.core.design.AppearanceFontWeight
+import tachiyomi.presentation.core.design.AppearanceMotionSpeed
 import eu.kanade.domain.ui.model.HistorySwipeAction
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -43,9 +46,6 @@ class UiPreferences(
     private val blurStrengthMigrated = preferenceStore.getBoolean("appearance_blur_strength_v2", false)
 
     init {
-        if (appearanceStyleStorage.get() == "LIQUID_GLASS") {
-            appearanceStyleStorage.set(AppearanceStyle.FROSTED_GLASS.name)
-        }
         if (!blurStrengthMigrated.get()) {
             if (appearanceBlurIntensity.isSet()) {
                 val boosted = (appearanceBlurIntensity.get() * 1.5f).roundToInt().coerceIn(0, 48)
@@ -63,6 +63,31 @@ class UiPreferences(
     val blurApplyTopBar: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_topbar", true)
     val blurApplyCards: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_cards", true)
     val blurApplyControls: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_controls", true)
+
+    val appearanceRoundedTabs: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_rounded_tabs", true)
+    val appearanceCompactChips: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_compact_chips", true)
+    val appearanceMotionEffects: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_motion_effects", true)
+    val appearanceSearchAnimation: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_search_animation", true)
+
+    /** Master blur switch; when off, all blur areas keep translucent surfaces without Haze. */
+    val blurEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_enabled", true)
+    val appearanceGlassGloss: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_glass_gloss", true)
+    val appearanceGlassBorder: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_glass_border", true)
+    val appearanceGlassShadow: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_glass_shadow", true)
+    val appearanceHighContrast: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_high_contrast", false)
+    val appearancePressBounce: Preference<Boolean> = preferenceStore.getBoolean("pref_appearance_press_bounce", true)
+    val appearanceMotionSpeed: Preference<AppearanceMotionSpeed> = preferenceStore.getEnum(
+        "pref_appearance_motion_speed",
+        AppearanceMotionSpeed.NORMAL,
+    )
+    val appearanceFontFamily: Preference<AppearanceFontFamily> = preferenceStore.getEnum(
+        "pref_appearance_font_family",
+        AppearanceFontFamily.DEFAULT,
+    )
+    val appearanceFontWeight: Preference<AppearanceFontWeight> = preferenceStore.getEnum(
+        "pref_appearance_font_weight",
+        AppearanceFontWeight.DEFAULT,
+    )
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
         "pref_app_theme",

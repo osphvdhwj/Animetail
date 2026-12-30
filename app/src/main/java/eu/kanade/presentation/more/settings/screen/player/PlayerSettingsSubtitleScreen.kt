@@ -1,5 +1,9 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -34,6 +38,7 @@ object PlayerSettingsSubtitleScreen : Screen(), SearchableSettings {
                 preference = langPref,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_subtitle_lang_info),
                 title = stringResource(AYMR.strings.pref_player_subtitle_lang),
+                icon = Icons.Outlined.Language,
                 validate = { pref ->
                     val langs = pref.split(",").filter(String::isNotEmpty).map(String::trim)
                     langs.forEach {
@@ -75,16 +80,19 @@ object PlayerSettingsSubtitleScreen : Screen(), SearchableSettings {
                 preference = whitelist,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_subtitle_whitelist_info),
                 title = stringResource(AYMR.strings.pref_player_subtitle_whitelist),
+                icon = Icons.Outlined.Subtitles,
             ),
             Preference.PreferenceItem.EditTextInfoPreference(
                 preference = blacklist,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_subtitle_blacklist_info),
                 title = stringResource(AYMR.strings.pref_player_subtitle_blacklist),
+                icon = Icons.Outlined.VisibilityOff,
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = blackBars,
                 title = stringResource(AYMR.strings.pref_player_subtitle_black_bars),
                 subtitle = stringResource(AYMR.strings.pref_player_subtitle_black_bars_summary),
+                icon = Icons.Outlined.Subtitles,
             ),
         )
     }

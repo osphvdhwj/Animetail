@@ -1,12 +1,43 @@
 ﻿package eu.kanade.presentation.more.settings.screen.player
 
 import android.os.Build
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.BrightnessMedium
+import androidx.compose.material.icons.outlined.Cast
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.FastForward
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Gesture
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Opacity
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PictureInPicture
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.RepeatOne
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
@@ -57,42 +88,80 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
         val localHttpServerHolder = remember { Injekt.get<LocalHttpServerHolder>() }
 
         return listOfNotNull(
-            Preference.PreferenceItem.ListPreference(
-                preference = playerPreferences.progressPreference(),
-                entries = persistentMapOf(
-                    1.00F to stringResource(AYMR.strings.pref_progress_100),
-                    0.95F to stringResource(AYMR.strings.pref_progress_95),
-                    0.90F to stringResource(AYMR.strings.pref_progress_90),
-                    0.85F to stringResource(AYMR.strings.pref_progress_85),
-                    0.80F to stringResource(AYMR.strings.pref_progress_80),
-                    0.75F to stringResource(AYMR.strings.pref_progress_75),
-                    0.70F to stringResource(AYMR.strings.pref_progress_70),
-                ),
-                title = stringResource(AYMR.strings.pref_progress_mark_as_seen),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = playerPreferences.preserveWatchingPosition(),
-                title = stringResource(AYMR.strings.pref_preserve_watching_position),
-            ),
-            getCastGroup(playerPreferences = playerPreferences),
-            Preference.PreferenceItem.ListPreference(
-                preference = playerPreferences.defaultPlayerOrientationType(),
-                entries = PlayerOrientation.entries.associateWith {
-                    stringResource(it.titleRes)
-                }.toPersistentMap(),
-                title = stringResource(AYMR.strings.pref_category_player_orientation),
-            ),
-            getControlsGroup(playerPreferences = playerPreferences),
-            getControlsAndButtonsGroup(playerPreferences = playerPreferences),
-            getHosterGroup(playerPreferences = playerPreferences),
-            getDisplayGroup(playerPreferences = playerPreferences),
-            getIntroSkipGroup(playerPreferences = playerPreferences),
-            if (deviceSupportsPip) getPipGroup(playerPreferences = playerPreferences) else null,
+            getPlaybackGroup(playerPreferences),
+            getControlsGroup(playerPreferences),
+            getControlsAndButtonsGroup(playerPreferences),
+            getDisplayGroup(playerPreferences),
+            getIntroSkipGroup(playerPreferences),
+            if (deviceSupportsPip) getPipGroup(playerPreferences) else null,
+            getHosterGroup(playerPreferences),
+            getCastGroup(playerPreferences),
+            geCastServerGroup(localHttpServerHolder),
             getExternalPlayerGroup(
                 playerPreferences = playerPreferences,
                 basePreferences = basePreferences,
             ),
-            geCastServerGroup(localHttpServerHolder),
+        )
+    }
+
+    @Composable
+    private fun getPlaybackGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = "Playback",
+            icon = Icons.Outlined.PlayCircle,
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = playerPreferences.progressPreference(),
+                    entries = persistentMapOf(
+                        1.00F to stringResource(AYMR.strings.pref_progress_100),
+                        0.95F to stringResource(AYMR.strings.pref_progress_95),
+                        0.90F to stringResource(AYMR.strings.pref_progress_90),
+                        0.85F to stringResource(AYMR.strings.pref_progress_85),
+                        0.80F to stringResource(AYMR.strings.pref_progress_80),
+                        0.75F to stringResource(AYMR.strings.pref_progress_75),
+                        0.70F to stringResource(AYMR.strings.pref_progress_70),
+                    ),
+                    title = stringResource(AYMR.strings.pref_progress_mark_as_seen),
+                    icon = Icons.Outlined.Timer,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.preserveWatchingPosition(),
+                    title = stringResource(AYMR.strings.pref_preserve_watching_position),
+                    icon = Icons.Outlined.History,
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = playerPreferences.defaultPlayerOrientationType(),
+                    entries = PlayerOrientation.entries.associateWith {
+                        stringResource(it.titleRes)
+                    }.toPersistentMap(),
+                    title = stringResource(AYMR.strings.pref_category_player_orientation),
+                    icon = Icons.Outlined.ScreenRotation,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.rememberLastVideo(),
+                    title = stringResource(TLMR.strings.pref_remember_last_video),
+                    subtitle = stringResource(TLMR.strings.pref_remember_last_video_summary),
+                    icon = Icons.Outlined.History,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.rememberTrackChoices(),
+                    title = stringResource(TLMR.strings.pref_remember_track_choices),
+                    subtitle = stringResource(TLMR.strings.pref_remember_track_choices_summary),
+                    icon = Icons.Outlined.Audiotrack,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.preloadNextEpisode(),
+                    title = stringResource(TLMR.strings.pref_preload_next_episode),
+                    subtitle = stringResource(TLMR.strings.pref_preload_next_episode_summary),
+                    icon = Icons.Outlined.PlayCircle,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.switchOnFailure(),
+                    title = "Auto-switch video on playback failure",
+                    subtitle = "Try the best remaining server or quality when playback fails.",
+                    icon = Icons.Outlined.Refresh,
+                ),
+            ),
         )
     }
 
@@ -106,27 +175,33 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_controls),
+            icon = Icons.Outlined.Tune,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = allowGestures,
                     title = stringResource(AYMR.strings.pref_controls_allow_gestures_in_panels),
+                    icon = Icons.Outlined.TouchApp,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showLoading,
                     title = stringResource(AYMR.strings.pref_controls_show_loading),
+                    icon = Icons.Outlined.Timer,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showChapter,
                     title = stringResource(AYMR.strings.pref_controls_show_chapter_indicator),
                     subtitle = stringResource(AYMR.strings.pref_controls_show_chapter_indicator_info),
+                    icon = Icons.Outlined.Subtitles,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = rememberPlayerBrightness,
                     title = stringResource(AYMR.strings.pref_remember_brightness),
+                    icon = Icons.Outlined.BrightnessMedium,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = rememberPlayerVolume,
                     title = stringResource(AYMR.strings.pref_remember_volume),
+                    icon = Icons.Outlined.VolumeUp,
                 ),
             ),
         )
@@ -136,52 +211,58 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
     private fun getControlsAndButtonsGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = "Controls & Buttons",
+            icon = Icons.Outlined.Gesture,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.compactPortraitControls(),
                     title = "Compact portrait controls",
                     subtitle = "Collapse secondary top-bar buttons in portrait so the title and primary controls stay clear",
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = playerPreferences.holdSpeedSliderExpanded(),
-                    title = "Expanded hold-to-speed slider",
-                    subtitle = "Show the full speed slider card immediately on long-press instead of a compact speed pill",
+                    icon = Icons.Outlined.Smartphone,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showDecoderButton(),
                     title = "Show decoder button",
+                    icon = Icons.Outlined.Memory,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showAutoPlayButton(),
                     title = "Show auto-play toggle",
+                    icon = Icons.Outlined.PlayCircle,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showLockButton(),
                     title = "Show lock controls button",
+                    icon = Icons.Outlined.Lock,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showRotateButton(),
                     title = "Show screen rotation button",
+                    icon = Icons.Outlined.ScreenRotation,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showSpeedButton(),
                     title = "Show playback speed button",
+                    icon = Icons.Outlined.Speed,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showRepeatButton(),
                     title = "Show repeat button",
+                    icon = Icons.Outlined.Repeat,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showAbLoopButton(),
                     title = "Show A-B loop button",
+                    icon = Icons.Outlined.RepeatOne,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showSnapshotButton(),
                     title = "Show snapshot button",
+                    icon = Icons.Outlined.PhotoCamera,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.showAspectButton(),
                     title = "Show aspect ratio button",
+                    icon = Icons.Outlined.AspectRatio,
                 ),
             ),
         )
@@ -194,14 +275,17 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_hosters),
+            icon = Icons.Outlined.Language,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showFailure,
                     title = stringResource(AYMR.strings.pref_hosters_show_failure),
+                    icon = Icons.Outlined.VisibilityOff,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showEmpty,
                     title = stringResource(AYMR.strings.pref_hosters_show_empty),
+                    icon = Icons.Outlined.Visibility,
                 ),
             ),
         )
@@ -222,37 +306,45 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
+            icon = Icons.Outlined.Visibility,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = fullScreen,
                     title = stringResource(AYMR.strings.pref_player_fullscreen),
                     enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
+                    icon = Icons.Outlined.Fullscreen,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = hideControls,
                     title = stringResource(AYMR.strings.pref_player_hide_controls),
+                    icon = Icons.Outlined.VisibilityOff,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = displayVol,
                     title = stringResource(AYMR.strings.pref_controls_display_volume_percentage),
+                    icon = Icons.Outlined.VolumeUp,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = showSystemBar,
                     title = stringResource(AYMR.strings.pref_show_system_bar),
+                    icon = Icons.Outlined.Tune,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = reduceMotion,
                     title = stringResource(AYMR.strings.pref_reduce_motion),
+                    icon = Icons.Outlined.Speed,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = playerPreferences.seekbarStyle(),
                     entries = SeekbarStyle.entries.associateWith { it.title }.toPersistentMap(),
                     title = "Seekbar style",
+                    icon = Icons.Outlined.Tune,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.hidePlayerButtonsBackground(),
                     title = "Hide player button backgrounds",
                     subtitle = "Remove the translucent circular background behind player overlay buttons",
+                    icon = Icons.Outlined.VisibilityOff,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = hideTime,
@@ -260,12 +352,14 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
                         stringResource(AYMR.strings.pref_player_time_to_disappear_summary, it)
                     }.toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_player_time_to_disappear),
+                    icon = Icons.Outlined.Timer,
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = panelOpacity,
                     valueRange = 0..100,
                     title = stringResource(AYMR.strings.pref_panel_opacity),
                     subtitle = numberFormat.format(panelOpacity / 100f),
+                    icon = Icons.Outlined.Opacity,
                     onValueChanged = {
                         panelOpacityPref.set(it)
                         true
@@ -291,20 +385,24 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_intro_skip),
+            icon = Icons.Outlined.SkipNext,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableSkipIntro,
                     title = stringResource(AYMR.strings.pref_enable_intro_skip),
+                    icon = Icons.Outlined.SkipNext,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableAutoAniSkip,
                     title = stringResource(AYMR.strings.pref_enable_auto_skip_ani_skip),
                     enabled = isIntroSkipEnabled,
+                    icon = Icons.Outlined.FastForward,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableNetflixAniSkip,
                     title = stringResource(AYMR.strings.pref_enable_netflix_style_aniskip),
                     enabled = isIntroSkipEnabled,
+                    icon = Icons.Outlined.FastForward,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = waitingTimeAniSkip,
@@ -318,16 +416,19 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
                     ),
                     title = stringResource(AYMR.strings.pref_waiting_time_aniskip),
                     enabled = isIntroSkipEnabled,
+                    icon = Icons.Outlined.Timer,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableAniSkip,
                     title = stringResource(AYMR.strings.pref_enable_aniskip),
                     enabled = isIntroSkipEnabled,
+                    icon = Icons.Outlined.SkipNext,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = disableAniSkipChapters,
                     title = stringResource(AYMR.strings.pref_disable_aniskip_chapter),
                     enabled = isIntroSkipEnabled && isAniSkipEnabled,
+                    icon = Icons.Outlined.Subtitles,
                 ),
                 Preference.PreferenceItem.InfoPreference(
                     title = stringResource(AYMR.strings.pref_category_player_aniskip_info),
@@ -348,40 +449,46 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_pip),
+            icon = Icons.Outlined.PictureInPicture,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enablePip,
                     title = stringResource(AYMR.strings.pref_enable_pip),
+                    icon = Icons.Outlined.PictureInPicture,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = pipEpisodeToasts,
                     title = stringResource(AYMR.strings.pref_pip_episode_toasts),
                     enabled = isPipEnabled,
+                    icon = Icons.Outlined.Subtitles,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = pipOnExit,
                     title = stringResource(AYMR.strings.pref_pip_on_exit),
                     enabled = isPipEnabled,
+                    icon = Icons.Outlined.PlayArrow,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = pipReplaceWithPrevious,
                     title = stringResource(AYMR.strings.pref_pip_replace_with_previous),
                     enabled = isPipEnabled,
+                    icon = Icons.Outlined.Repeat,
                 ),
             ),
         )
     }
 
-    // habilita o desabilita el uso de cast que habilitarlo o deshabilitarlo sea con switch
     @Composable
     private fun getCastGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
         val enableCast = playerPreferences.enableCast()
         return Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.pref_category_cast),
+            icon = Icons.Outlined.Cast,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableCast,
                     title = stringResource(TLMR.strings.pref_enable_cast),
+                    icon = Icons.Outlined.Cast,
                 ),
             ),
         )
@@ -409,15 +516,18 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_category_external_player),
+            icon = Icons.Outlined.OpenInNew,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = alwaysUseExternalPlayer,
                     title = stringResource(AYMR.strings.pref_always_use_external_player),
+                    icon = Icons.Outlined.OpenInNew,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = externalPlayerPreference,
                     entries = (mapOf("" to "None") + packageNamesMap).toPersistentMap(),
                     title = stringResource(AYMR.strings.pref_external_player_preference),
+                    icon = Icons.Outlined.PlayArrow,
                 ),
             ),
         )
@@ -429,10 +539,12 @@ object PlayerSettingsPlayerScreen : Screen(), SearchableSettings {
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.pref_category_castserver),
+            icon = Icons.Outlined.Dns,
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.EditTextPreference(
                     preference = localHttpServerHolder.port(),
                     title = stringResource(TLMR.strings.pref_cast_server_port),
+                    icon = Icons.Outlined.Dns,
                     onValueChanged = {
                         try {
                             Integer.parseInt(it)

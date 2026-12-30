@@ -1,6 +1,7 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -11,25 +12,25 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -363,8 +364,8 @@ fun EntryListItem(
     Row(
         modifier = modifier
             .selectedBackground(isSelected)
-            .height(
-                when (entries) {
+            .heightIn(
+                min = when (entries) {
                     0 -> 76.dp
 
                     else -> {
@@ -418,26 +419,29 @@ private fun ContinueViewingButton(
     coverKey: String,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val buttonColors = rememberCoverButtonColors(coverKey)
     val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
     val containerColor = buttonColors?.container ?: fallbackContainer
     val contentColor = buttonColors?.content ?: contentColorFor(fallbackContainer)
-    Box(modifier = modifier) {
-        FilledIconButton(
-            onClick = onClick,
-            interactionSource = interactionSource,
-            shape = MaterialTheme.shapes.small,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = containerColor.copy(alpha = 0.92f),
-                contentColor = contentColor,
-            ),
-            modifier = Modifier.size(size),
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(MaterialTheme.shapes.small)
+                .background(containerColor.copy(alpha = 0.92f)),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (isRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
                 contentDescription = if (isRead) "Read" else stringResource(MR.strings.action_resume),
                 modifier = Modifier.size(iconSize),
+                tint = contentColor,
             )
         }
     }

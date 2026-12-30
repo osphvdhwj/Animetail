@@ -4,6 +4,12 @@ import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +83,7 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
             Preference.PreferenceItem.SwitchPreference(
                 preference = torrentEnablePref,
                 title = stringResource(AYMR.strings.pref_player_torrents_enable),
+                icon = Icons.Outlined.Dns,
                 onValueChanged = {
                     if (it && !shownNotice) {
                         isDialogShown = true
@@ -92,6 +99,7 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
                 preference = portPref,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_torrents_port_summary),
                 title = stringResource(AYMR.strings.pref_player_torrents_port),
+                icon = Icons.Outlined.Dns,
                 validate = { pref ->
                     val port = pref.toIntOrNull()
                         ?: return@EditTextInfoPreference false
@@ -111,6 +119,7 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
             Preference.PreferenceItem.MultiLineEditTextPreference(
                 preference = trackersPref,
                 title = stringResource(AYMR.strings.pref_player_torrents_trackers),
+                icon = Icons.Outlined.Language,
                 subtitle = remember(trackers) {
                     trackers.lines().take(2)
                         .joinToString(
@@ -126,6 +135,7 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
             ),
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(AYMR.strings.pref_player_torrents_trackers_reset),
+                icon = Icons.Outlined.Refresh,
                 enabled = remember(torrentEnable, trackersPref) {
                     torrentEnable && trackersPref.get() != trackersPref.defaultValue()
                 },
@@ -145,11 +155,13 @@ object PlayerSettingsTorrentScreen : Screen(), SearchableSettings {
                     stringResource(titleRes)
                 }.toPersistentMap(),
                 title = stringResource(AYMR.strings.pref_player_torrents_proxy_mode),
+                icon = Icons.Outlined.SwapHoriz,
                 enabled = torrentEnable,
             ),
             Preference.PreferenceItem.EditTextInfoPreference(
                 preference = proxyUrlPref,
                 title = stringResource(AYMR.strings.pref_player_torrents_proxy_url),
+                icon = Icons.Outlined.Link,
                 dialogSubtitle = stringResource(AYMR.strings.pref_player_torrents_proxy_url_dialog),
                 validate = { pref ->
                     val uri = pref.toUri()

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceCompactChips
+import tachiyomi.presentation.core.design.LocalAppearanceRoundedTabs
 import tachiyomi.presentation.core.design.appearanceSurface
 
 @Immutable
@@ -60,6 +62,8 @@ fun PillTabRow(
     if (tabs.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
     val listState = rememberLazyListState()
+    val shape = if (LocalAppearanceRoundedTabs.current) CircleShape else DS.radiusMedium
+    val compact = LocalAppearanceCompactChips.current
 
     LaunchedEffect(selected, tabs.size) {
         val layout = listState.layoutInfo
@@ -73,13 +77,13 @@ fun PillTabRow(
     }
 
     Surface(
-        shape = CircleShape,
+        shape = shape,
         color = Color.Transparent,
         tonalElevation = DS.elevationNone,
         modifier = modifier
             .padding(contentPadding)
             .appearanceSurface(
-                shape = CircleShape,
+                shape = shape,
                 containerColor = DS.Surface.raised(),
                 accentTint = MaterialTheme.colorScheme.primary,
                 borderColor = DS.Surface.outline(),
@@ -99,6 +103,8 @@ fun PillTabRow(
                 PillTabItem(
                     tab = tab,
                     selected = index == selected,
+                    compact = compact,
+                    shape = shape,
                     onClick = { onSelect(index) },
                 )
             }
@@ -110,6 +116,8 @@ fun PillTabRow(
 private fun PillTabItem(
     tab: PillTab,
     selected: Boolean,
+    compact: Boolean,
+    shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -134,7 +142,7 @@ private fun PillTabItem(
 
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = shape,
         color = containerColor,
         contentColor = contentColor,
         interactionSource = interactionSource,
@@ -149,7 +157,7 @@ private fun PillTabItem(
         Row(
             modifier = Modifier.padding(
                 horizontal = DS.Spacing.segmentedHorizontal,
-                vertical = DS.Spacing.segmentedVertical,
+                vertical = if (compact) DS.Spacing.tight else DS.Spacing.segmentedVertical,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),

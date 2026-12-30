@@ -94,19 +94,11 @@ internal fun LocalVideoSortDialog(
     )
     val folderFieldOptions = listOf(
         "full_name" to stringResource(TLMR.strings.local_video_field_full_name),
-        "path" to stringResource(TLMR.strings.local_video_field_path),
         "total_videos" to stringResource(TLMR.strings.local_video_field_total_videos),
-        "total_duration" to stringResource(TLMR.strings.local_video_field_total_duration),
-        "folder_size" to stringResource(TLMR.strings.local_video_field_folder_size),
-        "date" to stringResource(TLMR.strings.local_video_field_date),
     )
     val videoFieldOptions = listOf(
         "full_name" to stringResource(TLMR.strings.local_video_field_full_name),
-        "path" to stringResource(TLMR.strings.local_video_field_path),
         "codec" to stringResource(TLMR.strings.local_video_field_codec),
-        "resolution" to stringResource(TLMR.strings.local_video_field_resolution),
-        "size" to stringResource(TLMR.strings.local_video_field_size),
-        "duration" to stringResource(TLMR.strings.local_video_field_duration),
     )
 
     AlertDialog(
@@ -114,8 +106,8 @@ internal fun LocalVideoSortDialog(
         title = { Text(stringResource(TLMR.strings.local_video_sort_view_options)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OptionSection(stringResource(TLMR.strings.local_video_sort_folders)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,29 +165,31 @@ internal fun LocalVideoSortDialog(
                         )
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(TLMR.strings.local_video_folder_grid_columns), style = MaterialTheme.typography.titleSmall)
-                        Text(folderGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (gridView) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(TLMR.strings.local_video_folder_grid_columns), style = MaterialTheme.typography.titleSmall)
+                            Text(folderGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Slider(
+                            value = folderGridColumns.toFloat(),
+                            onValueChange = { onFolderGridColumnsChange(it.toInt().coerceIn(1, 10)) },
+                            valueRange = 1f..10f,
+                            steps = 8,
+                        )
                     }
-                    Slider(
-                        value = folderGridColumns.toFloat(),
-                        onValueChange = { onFolderGridColumnsChange(it.toInt().coerceIn(1, 10)) },
-                        valueRange = 1f..10f,
-                        steps = 8,
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(TLMR.strings.local_video_video_grid_columns), style = MaterialTheme.typography.titleSmall)
-                        Text(videoGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(TLMR.strings.local_video_video_grid_columns), style = MaterialTheme.typography.titleSmall)
+                            Text(videoGridColumns.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Slider(
+                            value = videoGridColumns.toFloat(),
+                            onValueChange = { onVideoGridColumnsChange(it.toInt().coerceIn(1, 10)) },
+                            valueRange = 1f..10f,
+                            steps = 8,
+                        )
                     }
-                    Slider(
-                        value = videoGridColumns.toFloat(),
-                        onValueChange = { onVideoGridColumnsChange(it.toInt().coerceIn(1, 10)) },
-                        valueRange = 1f..10f,
-                        steps = 8,
-                    )
                 }
                 OptionSection(stringResource(TLMR.strings.local_video_folder_fields)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -219,6 +213,11 @@ internal fun LocalVideoSortDialog(
                         }
                     }
                 }
+                Text(
+                    text = "Duration, size, path, resolution, and date visibility follow the switches in Local media settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {

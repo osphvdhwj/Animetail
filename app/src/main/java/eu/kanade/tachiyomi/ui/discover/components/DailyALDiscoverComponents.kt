@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -429,7 +430,7 @@ fun DiscoverSectionBar(
             Box(
                 modifier = Modifier
                     .width(tabWidth)
-                    .height(38.dp)
+                    .heightIn(min = 38.dp)
                     .offset(x = indicatorOffset)
                     .clip(DS.radiusPill)
                     .background(MaterialTheme.colorScheme.primary),
@@ -444,7 +445,7 @@ fun DiscoverSectionBar(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
+                            .heightIn(min = 38.dp)
                             .clip(DS.radiusPill)
                             .clickable { onSelect(index) },
                         horizontalArrangement = Arrangement.Center,
@@ -986,7 +987,7 @@ fun DailyALRankingCategoryGrid(
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(76.dp)
+                        .heightIn(min = 76.dp)
                         .clip(DS.radiusCard)
                         .clickable { onCategoryClick(item.id) },
                 ) {

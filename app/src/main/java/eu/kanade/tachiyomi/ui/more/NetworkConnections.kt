@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
@@ -389,12 +391,28 @@ internal fun LocalNetworkConnectionsSection() {
 
         if (selected == null) {
             if (connections.isEmpty()) {
-                Text(
-                    text = stringResource(TLMR.strings.local_video_network_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.CloudOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Text(
+                        text = stringResource(TLMR.strings.local_video_network_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = { showAdd = true }) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(TLMR.strings.local_video_network_add))
+                    }
+                }
             } else {
                 connections.forEach { connection ->
                     Row(
@@ -427,9 +445,11 @@ internal fun LocalNetworkConnectionsSection() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(TLMR.strings.local_video_network_add))
+            if (connections.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(TLMR.strings.local_video_network_add))
+                }
             }
         } else {
             val connection = selected!!

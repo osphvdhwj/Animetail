@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /** MPV Extended-style compact file row shared by SAF browser entries. */
@@ -38,6 +42,7 @@ internal fun LocalMediaBrowserFileRow(
                 else MaterialTheme.colorScheme.surface,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics { this.selected = selected; role = Role.Button }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

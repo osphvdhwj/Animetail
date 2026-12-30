@@ -8,13 +8,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Panorama
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Tablet
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.VerticalAlignTop
+import androidx.compose.material.icons.outlined.ViewAgenda
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.design.AppearanceStyle
-import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import eu.kanade.domain.ui.model.NavPillStyle
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -26,7 +50,6 @@ import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColo
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
-import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -79,50 +102,18 @@ object SettingsAppearanceScreen : SearchableSettings {
 
         val amoledPref = uiPreferences.themeDarkAmoled
         val amoled by amoledPref.collectAsState()
-        val appearanceStylePref = uiPreferences.appearanceStyle
-        val appearanceStyle by appearanceStylePref.collectAsState()
-        val blurIntensity by uiPreferences.appearanceBlurIntensity.collectAsState()
-        val blurTintAlpha by uiPreferences.blurTintAlpha.collectAsState()
-
-        val blurPreferenceItem = if (appearanceStyle == AppearanceStyle.FROSTED_GLASS) {
-            listOf(
-                Preference.PreferenceItem.SliderPreference(
-                    value = blurIntensity,
-                    title = stringResource(MR.strings.pref_blur_intensity),
-                    valueRange = 0..48,
-                    steps = 47,
-                    subtitle = "$blurIntensity dp",
-                    onValueChanged = {
-                        uiPreferences.appearanceBlurIntensity.set(it)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.blurQuality,
-                    entries = mapOf(
-                        AppearanceBlurQuality.AUTO to stringResource(MR.strings.pref_blur_quality_auto),
-                        AppearanceBlurQuality.PERFORMANCE to stringResource(MR.strings.pref_blur_quality_performance),
-                        AppearanceBlurQuality.QUALITY to stringResource(MR.strings.pref_blur_quality_quality),
-                    ),
-                    title = stringResource(MR.strings.pref_blur_quality),
-                ),
-                Preference.PreferenceItem.SliderPreference(
-                    value = (blurTintAlpha * 100).toInt(),
-                    title = stringResource(MR.strings.pref_blur_tint_alpha),
-                    valueRange = 0..100,
-                    steps = 99,
-                    subtitle = "${(blurTintAlpha * 100).toInt()}%",
-                    onValueChanged = {
-                        uiPreferences.blurTintAlpha.set(it / 100f)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyTopBar, title = stringResource(MR.strings.pref_blur_apply_topbar)),
-                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyCards, title = stringResource(MR.strings.pref_blur_apply_cards)),
-                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyControls, title = stringResource(MR.strings.pref_blur_apply_controls)),
+        val appearanceStyle by uiPreferences.appearanceStyle.collectAsState()
+        val blurEnabled by uiPreferences.blurEnabled.collectAsState()
+        val glassLinkSubtitle = buildString {
+            append(
+                when (appearanceStyle) {
+                    AppearanceStyle.STANDARD -> "Standard"
+                    AppearanceStyle.FROSTED_GLASS -> "Frosted glass"
+                    AppearanceStyle.LIQUID_GLASS -> "Liquid glass"
+                    AppearanceStyle.FROST_LIQUID -> "Frost + Liquid glass"
+                },
             )
-        } else {
-            emptyList()
+            append(if (blurEnabled) " · Blur on" else " · Blur off")
         }
 
         val customPreferenceItem = if (appTheme == AppTheme.CUSTOM) {
@@ -149,20 +140,12 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_frost_glass),
-                ) {
-                    SwitchPreferenceWidget(
-                        title = stringResource(MR.strings.pref_frost_glass),
-                        checked = appearanceStyle == AppearanceStyle.FROSTED_GLASS,
-                        onCheckedChanged = { enabled ->
-                            appearanceStylePref.set(
-                                if (enabled) AppearanceStyle.FROSTED_GLASS else AppearanceStyle.STANDARD,
-                            )
-                        },
-                    )
-                },
-                *blurPreferenceItem.toTypedArray(),
+                Preference.PreferenceItem.TextPreference(
+                    title = "Liquid Glass & Motions",
+                    subtitle = glassLinkSubtitle,
+                    icon = Icons.Outlined.AutoAwesome,
+                    onClick = { navigator.push(AppearanceGlassMotionsScreen) },
+                ),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.pref_app_theme),
                 ) {
@@ -186,13 +169,13 @@ object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = amoledPref,
                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
+                    icon = Icons.Outlined.DarkMode,
                     enabled = themeMode != ThemeMode.LIGHT,
                     onValueChanged = {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
                 ),
-                Preference.PreferenceItem.SwitchPreference(preference = uiPreferences.blurApplyNavigation, title = stringResource(MR.strings.pref_blur_apply_nav)),
             ),
         )
     }
@@ -224,22 +207,26 @@ object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.themeCoverBased,
                     title = stringResource(TLMR.strings.pref_theme_cover_based),
+                    icon = Icons.Outlined.Style,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.themeCoverBasedStyle,
                     entries = paletteStyleEntries(),
                     title = stringResource(TLMR.strings.pref_theme_cover_based_style),
+                    icon = Icons.Outlined.Style,
                     enabled = themeCoverBased,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.usePanoramaCoverMangaInfo,
                     title = stringResource(TLMR.strings.pref_panorama_cover),
                     subtitle = stringResource(TLMR.strings.pref_panorama_cover_summary),
+                    icon = Icons.Outlined.Panorama,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.topAlignCover,
                     title = stringResource(TLMR.strings.pref_top_align_cover),
                     subtitle = stringResource(TLMR.strings.pref_top_align_cover_summary),
+                    icon = Icons.Outlined.VerticalAlignTop,
                 ),
             ),
         )
@@ -265,6 +252,7 @@ object SettingsAppearanceScreen : SearchableSettings {
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_app_language),
+                    icon = Icons.Outlined.Language,
                     onClick = { navigator.push(AppLanguageScreen()) },
                 ),
                 Preference.PreferenceItem.ListPreference(
@@ -272,6 +260,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     entries = TabletUiMode.entries
                         .associateWith { stringResource(it.titleRes) },
                     title = stringResource(MR.strings.pref_tablet_ui_mode),
+                    icon = Icons.Outlined.Tablet,
                     onValueChanged = {
                         context.toast(MR.strings.requires_app_restart)
                         true
@@ -283,6 +272,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                         .associateWith { it.titleRes?.let { res -> stringResource(res) } ?: it.fallbackTitle }
                         .toMap(),
                     title = stringResource(AYMR.strings.pref_start_screen),
+                    icon = Icons.Outlined.Home,
                     onValueChanged = {
                         context.toast(MR.strings.requires_app_restart)
                         true
@@ -294,11 +284,13 @@ object SettingsAppearanceScreen : SearchableSettings {
                         .associateWith { stringResource(it.titleRes) }
                         .toMap(),
                     title = stringResource(MR.strings.pref_navigation_style),
+                    icon = Icons.Outlined.Navigation,
                     onValueChanged = { true },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showHomeTab,
                     title = stringResource(MR.strings.pref_show_home_tab),
+                    icon = Icons.Outlined.Home,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.dateFormat,
@@ -308,10 +300,12 @@ object SettingsAppearanceScreen : SearchableSettings {
                             "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
                         },
                     title = stringResource(MR.strings.pref_date_format),
+                    icon = Icons.Outlined.CalendarMonth,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.relativeTime,
                     title = stringResource(MR.strings.pref_relative_format),
+                    icon = Icons.Outlined.Schedule,
                     subtitle = stringResource(
                         MR.strings.pref_relative_format_summary,
                         stringResource(MR.strings.relative_time_today),
@@ -322,15 +316,18 @@ object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.showEpisodeTimestamps,
                     title = stringResource(TLMR.strings.pref_show_episode_timestamp),
                     subtitle = stringResource(TLMR.strings.pref_show_episode_timestamp_summary),
+                    icon = Icons.Outlined.AccessTime,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showChapterTimestamps,
                     title = stringResource(TLMR.strings.pref_show_chapter_timestamp),
                     subtitle = stringResource(TLMR.strings.pref_show_chapter_timestamp_summary),
+                    icon = Icons.Outlined.AccessTime,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
+                    icon = Icons.Outlined.Image,
                 ),
             ),
         )
@@ -367,6 +364,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.expandRelatedAnimes,
                     title = stringResource(TLMR.strings.pref_expand_related_animes),
                     subtitle = stringResource(TLMR.strings.pref_expand_related_animes_summary),
+                    icon = Icons.Outlined.Link,
                     enabled = relatedAnimes,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
@@ -374,17 +372,20 @@ object SettingsAppearanceScreen : SearchableSettings {
                     enabled = !relatedMangasInOverflow,
                     title = stringResource(TLMR.strings.put_related_animes_in_overflow),
                     subtitle = stringResource(TLMR.strings.put_related_animes_in_overflow_summary),
+                    icon = Icons.Outlined.MoreHoriz,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showHomeOnRelatedAnimes,
                     title = stringResource(TLMR.strings.pref_show_home_on_related_animes),
                     subtitle = stringResource(TLMR.strings.pref_show_home_on_related_animes_summary),
+                    icon = Icons.Outlined.Home,
                     enabled = relatedAnimes,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showCast,
                     title = stringResource(TLMR.strings.pref_show_cast),
                     subtitle = stringResource(TLMR.strings.pref_show_cast_summary),
+                    icon = Icons.Outlined.People,
                 ),
                 // KMK <--
 //                Preference.PreferenceItem.SwitchPreference(
@@ -429,40 +430,49 @@ object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavAnime,
                     title = "Show Anime library button",
+                    icon = Icons.Outlined.Movie,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavManga,
                     title = "Show Manga library button",
+                    icon = Icons.AutoMirrored.Outlined.MenuBook,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavUpdates,
                     title = stringResource(TLMR.strings.pref_hide_updates_button),
+                    icon = Icons.Outlined.Update,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavHistory,
                     title = stringResource(TLMR.strings.pref_hide_history_button),
+                    icon = Icons.Outlined.History,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavDiscover,
                     title = "Show Tracking/Discover button",
+                    icon = Icons.Outlined.Explore,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavBrowse,
                     title = "Show Browse button",
+                    icon = Icons.Outlined.Search,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.bottomBarLabels,
                     title = stringResource(TLMR.strings.pref_show_bottom_bar_labels),
+                    icon = Icons.AutoMirrored.Outlined.Label,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navBarStyle,
                     entries = eu.kanade.domain.ui.model.NavBarStyle.entries.associateWith { it.label },
                     title = "Navigation bar style",
+                    icon = Icons.Outlined.ViewAgenda,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navPillStyle,
                     entries = NavPillStyle.entries.associateWith { it.label },
                     title = "Floating pill style",
+                    icon = Icons.Outlined.ViewAgenda,
                     enabled = navBarStyle == eu.kanade.domain.ui.model.NavBarStyle.FLOATING_PILL,
                 ),
             ),

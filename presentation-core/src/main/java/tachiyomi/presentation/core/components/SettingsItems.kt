@@ -264,6 +264,7 @@ fun BaseSliderItem(
     valueText: String = value.toString(),
     labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    icon: ImageVector? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     Column(
@@ -276,6 +277,14 @@ fun BaseSliderItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(DS.Size.iconLarge),
+                )
+            }
             Text(
                 text = label,
                 style = labelStyle,

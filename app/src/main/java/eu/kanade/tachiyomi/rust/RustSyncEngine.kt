@@ -109,17 +109,17 @@ object RustSyncEngine {
         remoteFlags: IntArray,
         remoteCompHashes: LongArray,
         isSync: Boolean,
-    ): List<RestoreMergeDecision> {
+    ): List<RustCoreEngine.RestoreMergeDecision> {
         val raw = RustCoreEngine.nativeResolveRestoreItemStates(
             localUrls.toTypedArray(), localFlags, localCompHashes,
             remoteUrls.toTypedArray(), remoteFlags, remoteCompHashes, isSync,
         )
-        val out = ArrayList<RestoreMergeDecision>(raw.size / 5)
+        val out = ArrayList<RustCoreEngine.RestoreMergeDecision>(raw.size / 5)
         var i = 0
         while (i + 4 < raw.size) {
             val bmFl = raw[i + 3]
             out.add(
-                RestoreMergeDecision(
+                RustCoreEngine.RestoreMergeDecision(
                     action = raw[i],
                     localIndex = raw[i + 1],
                     nextSeenOrRead = raw[i + 2] == 1,
@@ -185,11 +185,11 @@ object RustSyncEngine {
         verboseLogging: Boolean,
         syncEnabled: Boolean,
         syncOnAppStart: Boolean,
-    ): StartupPlan {
+    ): RustCoreEngine.StartupPlan {
         val raw = RustCoreEngine.nativeEvaluateStartupPlan(
             sdkInt, packageName, processName, isDebugBuild, verboseLogging, syncEnabled, syncOnAppStart,
         )
-        return StartupPlan(
+        return RustCoreEngine.StartupPlan(
             useWebviewSuffix = raw.getOrElse(0) { 0 } == 1,
             installConscrypt = raw.getOrElse(1) { 0 } == 1,
             logPriorityCode = raw.getOrElse(2) { 2 },

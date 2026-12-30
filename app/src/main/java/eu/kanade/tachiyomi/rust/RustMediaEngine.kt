@@ -122,9 +122,9 @@ object RustMediaEngine {
         animatorDurationScale: Float,
         isLowRam: Boolean,
         verboseLogging: Boolean,
-    ): ImageLoaderStartupConfig {
+    ): RustCoreEngine.ImageLoaderStartupConfig {
         val raw = RustCoreEngine.nativeEvaluateImageLoaderConfig(animatorDurationScale, isLowRam, verboseLogging)
-        return ImageLoaderStartupConfig(
+        return RustCoreEngine.ImageLoaderStartupConfig(
             crossfadeMs = raw.getOrElse(0) { 300 },
             allowRgb565 = raw.getOrElse(1) { 0 } == 1,
             enableDebugLogger = raw.getOrElse(2) { 0 } == 1,
@@ -314,13 +314,13 @@ object RustMediaEngine {
         searchQuery: String,
         searchFilter: String,
         searchType: String,
-    ): MainIntentResolution {
+    ): RustCoreEngine.MainIntentResolution {
         val raw = RustCoreEngine.nativeResolveMainIntent(
             action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
             shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
         )
         val op = raw.firstOrNull()?.toIntOrNull() ?: 0
-        return MainIntentResolution(opCode = op, args = raw.drop(1))
+        return RustCoreEngine.MainIntentResolution(opCode = op, args = raw.drop(1))
     }
 
     /** Rust-backed queue editing operations. */

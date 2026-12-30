@@ -762,7 +762,7 @@ object RustCoreEngine {
         items: List<T>,
         titleSelector: (T) -> String,
         secondaryNumberSelector: (T) -> Double = { 0.0 },
-    ): List<T> = RustLibraryEngine.naturalSortedBy(items, titleSelector)
+    ): List<T> = RustLibraryEngine.naturalSortedBy(items, titleSelector, secondaryNumberSelector)
     /**
      * Deduplicates [items] by [remoteIdSelector] and orders them by Rust fuzzy relevance to
      * [query] on [titleSelector] when [query] is non-blank, appending remaining items in
@@ -773,7 +773,7 @@ object RustCoreEngine {
         items: List<T>,
         remoteIdSelector: (T) -> Long,
         titleSelector: (T) -> String,
-    ): List<T> = RustLibraryEngine.dedupeAndRankRemoteResults(query, items, remoteIdSelector)
+    ): List<T> = RustLibraryEngine.dedupeAndRankRemoteResults(query, items, remoteIdSelector, titleSelector)
     /** Batch-parses episode or chapter numbers in one Rust JNI call. */
     fun batchParseEntryNumbers(
         mediaTitle: String,
@@ -827,6 +827,7 @@ object RustCoreEngine {
     /** Counts exact author/studio values without splitting genre delimiters. */
     fun topValueCounts(values: List<String>, topN: Int): List<Pair<String, Int>> = RustLibraryEngine.topValueCounts(values, topN)
     fun scoreHistogram10(scores: DoubleArray): Map<Int, Int> = RustLibraryEngine.scoreHistogram10(scores)
+    fun classifyChapterTypes(titles: List<String>): IntArray = RustLibraryEngine.classifyChapterTypes(titles)
     @VisibleForTesting
     internal fun classifyChapterTypesKotlin(titles: List<String>): IntArray = RustLibraryEngine.classifyChapterTypesKotlin(titles)
     @VisibleForTesting
@@ -1484,6 +1485,23 @@ object RustCoreEngine {
         maxBytes: Int = 240,
         disallowNonAscii: Boolean = false,
     ): String = RustLibraryEngine.buildValidFilenameKotlin(origName, maxBytes, disallowNonAscii)
+    fun resolveMainIntent(
+        action: String,
+        mimeType: String,
+        dataScheme: String,
+        dataHost: String,
+        dataUri: String,
+        hasVideoExt: Boolean,
+        shortcutKind: Int,
+        hasMangaExtra: Boolean,
+        hasAnimeExtra: Boolean,
+        searchQuery: String,
+        searchFilter: String,
+        searchType: String,
+    ): MainIntentResolution = RustMediaEngine.resolveMainIntent(
+        action, mimeType, dataScheme, dataHost, dataUri, hasVideoExt,
+        shortcutKind, hasMangaExtra, hasAnimeExtra, searchQuery, searchFilter, searchType,
+    )
     @VisibleForTesting
     internal fun resolveMainIntentKotlin(
         action: String,
@@ -1523,7 +1541,7 @@ object RustCoreEngine {
         exactMatchPredicate: (T) -> Boolean,
         exactTitlePredicate: (T) -> Boolean,
         negativeExclusionPredicate: (T) -> Boolean,
-    ): List<T> = RustLibraryEngine.filterAndRankByRelevance(query, items, minScore, titleSelector)
+    ): List<T> = RustLibraryEngine.filterAndRankByRelevance(query, items, minScore, titleSelector, exactMatchPredicate, exactTitlePredicate, negativeExclusionPredicate)
     @Keep
     @JvmStatic
     /** Canonicalizes persisted local playlist records in Rust (limits, malformed rows, duplicates). */
@@ -1553,5 +1571,137 @@ object RustCoreEngine {
     internal fun extractMediaNumberKotlin(raw: String): Float = RustMediaEngine.extractMediaNumberKotlin(raw)
     @VisibleForTesting
     internal fun naturalSortIndicesKotlin(items: List<String>): IntArray = RustLibraryEngine.naturalSortIndicesKotlin(items)
+
+
+    data class MergedChapterSpec(
+        val index: Int,
+        val start: Float,
+        val chapterTypeCode: Int,
+        val name: String,
+    )
+
+
+    data class PlaybackTickResult(
+        val activeChapterIndex: Int,
+        val skipUiMode: Int,
+        val nextWaitingTime: Int,
+        val seekTargetSec: Int,
+        val shouldMarkWatched: Boolean,
+        val shouldDownloadAhead: Boolean,
+    )
+
+
+    data class AbLoopDecision(
+        val action: Int,
+        val nextA: Double?,
+        val nextB: Double?,
+    )
+
+
+    data class HorizontalSeekResult(
+        val shouldApply: Boolean,
+        val targetSec: Int,
+        val deltaFromStartSec: Int,
+    )
+
+
+    data class VerticalDragResult(
+        val mode: Int,
+        val value: Float,
+        val initStartY: Boolean,
+        val initMpvStartY: Boolean,
+    )
+
+
+    data class SeekAccumResult(
+        val nextAccum: Int,
+        val isForward: Boolean,
+        val effectiveValue: Int,
+    )
+
+
+    data class PostCompleteDecision(
+        val shouldUpdateTrack: Boolean,
+        val deleteTargetIndex: Int,
+        val shouldMarkDuplicates: Boolean,
+        val canDownloadAhead: Boolean,
+    )
+
+
+    data class LuaInvocationCommand(
+        val opCode: Int,
+        val args: List<String>,
+    )
+
+
+    data class ReaderPageTickDecision(
+        val shouldSaveProgress: Boolean,
+        val markComplete: Boolean,
+        val shouldUpdateTrack: Boolean,
+        val deleteTargetIndex: Int,
+        val shouldMarkDuplicates: Boolean,
+        val shouldDownloadAhead: Boolean,
+    )
+
+
+    data class ShiftSelectionResult(
+        val newStartPos: Int,
+        val newEndPos: Int,
+        val selectedIds: Set<Long>,
+    )
+
+
+    data class VersionMergeDecision(
+        val choice: Int, // 0=local only, 1=remote only, 2=both keep local, 3=both take remote
+        val localIndex: Int,
+        val remoteIndex: Int,
+    )
+
+
+    data class RestoreMergeDecision(
+        val action: Int, // 0=skip, 1=insert new, 2=update existing
+        val localIndex: Int,
+        val nextSeenOrRead: Boolean,
+        val bookmark: Boolean,
+        val fillermark: Boolean,
+        val useLocalPos: Boolean,
+    )
+
+
+    data class ParsedAniSkipStamp(
+        val skipTypeCode: Int, // 0=op, 1=ed, 2=recap, 3=mixed-op
+        val startTime: Double,
+        val endTime: Double,
+    )
+
+
+    data class StartupPlan(
+        val useWebviewSuffix: Boolean,
+        val installConscrypt: Boolean,
+        val logPriorityCode: Int, // 0=VERBOSE, 1=DEBUG, 2=INFO
+        val shouldSyncOnStart: Boolean,
+    )
+
+
+    data class ImageLoaderStartupConfig(
+        val crossfadeMs: Int,
+        val allowRgb565: Boolean,
+        val enableDebugLogger: Boolean,
+        val fetcherParallelism: Int,
+        val decoderParallelism: Int,
+    )
+
+
+    data class MainIntentResolution(
+        val opCode: Int,
+        val args: List<String>,
+    )
+
+
+    data class AspectOverrideResult(
+        val videoAspectOverride: Double,
+        val panscan: Double,
+    )
+
 
 }

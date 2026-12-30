@@ -347,85 +347,14 @@ object RustLibraryEngine {
 
     @VisibleForTesting
 
-    @VisibleForTesting
-
-
-    data class MergedChapterSpec(
-        val index: Int,
-        val start: Float,
-        val chapterTypeCode: Int,
-        val name: String,
-    )
-
-    data class PlaybackTickResult(
-        val activeChapterIndex: Int,
-        val skipUiMode: Int,
-        val nextWaitingTime: Int,
-        val seekTargetSec: Int,
-        val shouldMarkWatched: Boolean,
-        val shouldDownloadAhead: Boolean,
-    )
-
-    data class AbLoopDecision(
-        val action: Int,
-        val nextA: Double?,
-        val nextB: Double?,
-    )
-
-    data class HorizontalSeekResult(
-        val shouldApply: Boolean,
-        val targetSec: Int,
-        val deltaFromStartSec: Int,
-    )
-
-    data class VerticalDragResult(
-        val mode: Int,
-        val value: Float,
-        val initStartY: Boolean,
-        val initMpvStartY: Boolean,
-    )
-
-    data class SeekAccumResult(
-        val nextAccum: Int,
-        val isForward: Boolean,
-        val effectiveValue: Int,
-    )
-
-    data class PostCompleteDecision(
-        val shouldUpdateTrack: Boolean,
-        val deleteTargetIndex: Int,
-        val shouldMarkDuplicates: Boolean,
-        val canDownloadAhead: Boolean,
-    )
-
-    data class LuaInvocationCommand(
-        val opCode: Int,
-        val args: List<String>,
-    )
-
-    fun parseLuaInvocation(property: String, value: String): LuaInvocationCommand {
+    fun parseLuaInvocation(property: String, value: String): RustCoreEngine.LuaInvocationCommand {
         val raw = RustCoreEngine.nativeParseLuaInvocation(property, value)
         val op = raw.firstOrNull()?.toIntOrNull() ?: 0
-        return LuaInvocationCommand(opCode = op, args = raw.drop(1))
+        return RustCoreEngine.LuaInvocationCommand(opCode = op, args = raw.drop(1))
     }
 
     @VisibleForTesting
     internal fun parseLuaInvocationKotlin(property: String, value: String): Array<String> = RustLuaInvocationFallback.parseLuaInvocationKotlin(property, value)
-
-    data class ReaderPageTickDecision(
-        val shouldSaveProgress: Boolean,
-        val markComplete: Boolean,
-        val shouldUpdateTrack: Boolean,
-        val deleteTargetIndex: Int,
-        val shouldMarkDuplicates: Boolean,
-        val shouldDownloadAhead: Boolean,
-    )
-
-    data class ShiftSelectionResult(
-        val newStartPos: Int,
-        val newEndPos: Int,
-        val selectedIds: Set<Long>,
-    )
 
     fun filterLibraryIndices(
         flagsBitmask: IntArray,
@@ -608,12 +537,12 @@ object RustLibraryEngine {
         totalChapters: Int,
         isDownloadedLoader: Boolean,
         markDupEnabled: Boolean,
-    ): ReaderPageTickDecision {
+    ): RustCoreEngine.ReaderPageTickDecision {
         val result = RustCoreEngine.nativeEvaluateReaderPageTick(
             pageIndex, pageNumber, totalPages, pageHasError, incognito, removeAfterReadSlots,
             downloadAheadAmount, currentChapIdx, totalChapters, isDownloadedLoader, markDupEnabled,
         )
-        return ReaderPageTickDecision(
+        return RustCoreEngine.ReaderPageTickDecision(
             shouldSaveProgress = result.getOrElse(0) { 0 } != 0,
             markComplete = result.getOrElse(1) { 0 } != 0,
             shouldUpdateTrack = result.getOrElse(2) { 0 } != 0,
@@ -686,14 +615,14 @@ object RustLibraryEngine {
         fromLongPress: Boolean,
         startPos: Int,
         endPos: Int,
-    ): ShiftSelectionResult {
+    ): RustCoreEngine.ShiftSelectionResult {
         val raw = RustCoreEngine.nativeComputeShiftSelectionRange(itemIds, selectedIds, selectedIndex, selected, fromLongPress, startPos, endPos)
         if (raw.size < 2) {
-            return ShiftSelectionResult(startPos, endPos, selectedIds.toHashSet())
+            return RustCoreEngine.ShiftSelectionResult(startPos, endPos, selectedIds.toHashSet())
         }
         val set = HashSet<Long>(raw.size)
         for (i in 2 until raw.size) set.add(raw[i])
-        return ShiftSelectionResult(raw[0].toInt(), raw[1].toInt(), set)
+        return RustCoreEngine.ShiftSelectionResult(raw[0].toInt(), raw[1].toInt(), set)
     }
 
     @VisibleForTesting
@@ -748,27 +677,6 @@ object RustLibraryEngine {
         for (id in set) out[idx++] = id
         return out
     }
-
-    data class VersionMergeDecision(
-        val choice: Int, // 0=local only, 1=remote only, 2=both keep local, 3=both take remote
-        val localIndex: Int,
-        val remoteIndex: Int,
-    )
-
-    data class RestoreMergeDecision(
-        val action: Int, // 0=skip, 1=insert new, 2=update existing
-        val localIndex: Int,
-        val nextSeenOrRead: Boolean,
-        val bookmark: Boolean,
-        val fillermark: Boolean,
-        val useLocalPos: Boolean,
-    )
-
-    data class ParsedAniSkipStamp(
-        val skipTypeCode: Int, // 0=op, 1=ed, 2=recap, 3=mixed-op
-        val startTime: Double,
-        val endTime: Double,
-    )
 
     fun removeDuplicateChapterIndices(
         chapterNumbers: DoubleArray,
@@ -866,14 +774,14 @@ object RustLibraryEngine {
         remoteKeys: List<String>,
         remoteVersions: LongArray,
         strictGt: Boolean = false,
-    ): List<VersionMergeDecision> {
+    ): List<RustCoreEngine.VersionMergeDecision> {
         val raw = RustCoreEngine.nativeMergeVersionedKeyPairs(
             localKeys.toTypedArray(), localVersions, remoteKeys.toTypedArray(), remoteVersions, strictGt,
         )
-        val out = ArrayList<VersionMergeDecision>(raw.size / 3)
+        val out = ArrayList<RustCoreEngine.VersionMergeDecision>(raw.size / 3)
         var i = 0
         while (i + 2 < raw.size) {
-            out.add(VersionMergeDecision(raw[i], raw[i + 1], raw[i + 2]))
+            out.add(RustCoreEngine.VersionMergeDecision(raw[i], raw[i + 1], raw[i + 2]))
             i += 3
         }
         return out
@@ -924,26 +832,6 @@ object RustLibraryEngine {
             else -> null
         }
     }
-
-    data class StartupPlan(
-        val useWebviewSuffix: Boolean,
-        val installConscrypt: Boolean,
-        val logPriorityCode: Int, // 0=VERBOSE, 1=DEBUG, 2=INFO
-        val shouldSyncOnStart: Boolean,
-    )
-
-    data class ImageLoaderStartupConfig(
-        val crossfadeMs: Int,
-        val allowRgb565: Boolean,
-        val enableDebugLogger: Boolean,
-        val fetcherParallelism: Int,
-        val decoderParallelism: Int,
-    )
-
-    data class MainIntentResolution(
-        val opCode: Int,
-        val args: List<String>,
-    )
 
     fun evaluateSplashKeepOnScreen(elapsedMs: Long, ready: Boolean): Boolean {
         return RustCoreEngine.nativeEvaluateSplashKeepOnScreen(elapsedMs, ready)

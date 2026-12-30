@@ -104,16 +104,16 @@ object RustTrackerEngine {
     internal fun parseTrackerStatusKotlin(trackerId: Long, status: Long): Int =
         RustTrackerFallback.parseTrackerStatusKotlin(trackerId, status)
 
-    fun parseAniSkipResponse(jsonBody: String): List<ParsedAniSkipStamp> {
+    fun parseAniSkipResponse(jsonBody: String): List<RustCoreEngine.ParsedAniSkipStamp> {
         val raw = RustCoreEngine.nativeParseAniSkipResponse(jsonBody)
-        val out = ArrayList<ParsedAniSkipStamp>(raw.size / 3)
+        val out = ArrayList<RustCoreEngine.ParsedAniSkipStamp>(raw.size / 3)
         var i = 0
         while (i + 2 < raw.size) {
             val code = raw[i].toIntOrNull()
             val start = raw[i + 1].toDoubleOrNull()
             val end = raw[i + 2].toDoubleOrNull()
             if (code != null && start != null && end != null) {
-                out.add(ParsedAniSkipStamp(code, start, end))
+                out.add(RustCoreEngine.ParsedAniSkipStamp(code, start, end))
             }
             i += 3
         }

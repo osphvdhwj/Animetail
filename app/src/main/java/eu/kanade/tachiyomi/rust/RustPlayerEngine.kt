@@ -26,14 +26,14 @@ object RustPlayerEngine {
         stampEnds: DoubleArray,
         stampTypes: IntArray,
         durationSec: Int,
-    ): List<MergedChapterSpec> {
+    ): List<RustCoreEngine.MergedChapterSpec> {
         return RustCoreEngine.nativeMergeTimelineChapters(
             playerNames.toTypedArray(), playerStarts, playerTypes, playerIndices,
             stampNames.toTypedArray(), stampStarts, stampEnds, stampTypes, durationSec,
         ).mapNotNull { encoded ->
             val parts = encoded.split('\t', limit = 4)
             if (parts.size < 4) return@mapNotNull null
-            MergedChapterSpec(
+            RustCoreEngine.MergedChapterSpec(
                 index = parts[0].toIntOrNull() ?: 0,
                 start = parts[1].toFloatOrNull() ?: 0f,
                 chapterTypeCode = parts[2].toIntOrNull() ?: 0,
@@ -53,13 +53,13 @@ object RustPlayerEngine {
         waitingSkipIntro: Int,
         defaultWaitingTime: Int,
         watchedProgressThreshold: Float,
-    ): PlaybackTickResult {
+    ): RustCoreEngine.PlaybackTickResult {
         val arr = RustCoreEngine.nativeEvaluatePlaybackTick(
             positionSec, durationSec, chapterStarts, chapterTypes,
             introSkipEnabled, autoSkip, netflixStyle,
             waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold,
         )
-        return PlaybackTickResult(
+        return RustCoreEngine.PlaybackTickResult(
             activeChapterIndex = arr.getOrElse(0) { -1 },
             skipUiMode = arr.getOrElse(1) { 0 },
             nextWaitingTime = arr.getOrElse(2) { waitingSkipIntro },
@@ -80,7 +80,7 @@ object RustPlayerEngine {
         stampEnds: DoubleArray,
         stampTypes: IntArray,
         durationSec: Int,
-    ): List<MergedChapterSpec> = RustPlaybackFallback.mergeTimelineChaptersKotlin(playerNames, playerStarts, playerTypes, playerIndices, stampNames, stampStarts, stampEnds, stampTypes, durationSec)
+    ): List<RustCoreEngine.MergedChapterSpec> = RustPlaybackFallback.mergeTimelineChaptersKotlin(playerNames, playerStarts, playerTypes, playerIndices, stampNames, stampStarts, stampEnds, stampTypes, durationSec)
 
     @VisibleForTesting
     internal fun evaluatePlaybackTickKotlin(
@@ -96,11 +96,6 @@ object RustPlayerEngine {
         watchedProgressThreshold: Float,
     ): IntArray = RustPlaybackFallback.evaluatePlaybackTickKotlin(positionSec, durationSec, chapterStarts, chapterTypes, introSkipEnabled, autoSkip, netflixStyle, waitingSkipIntro, defaultWaitingTime, watchedProgressThreshold)
 
-    data class AspectOverrideResult(
-        val videoAspectOverride: Double,
-        val panscan: Double,
-    )
-
     fun createPlayerSession(episodeId: Long): Long = RustCoreEngine.nativePlayerCreateSession(episodeId)
 
     fun destroyPlayerSession(sessionId: Long): Boolean =
@@ -110,11 +105,11 @@ object RustPlayerEngine {
         if (sessionId <= 0L) setSeconds.coerceAtLeast(0)
         else RustCoreEngine.nativePlayerStepSleepTimer(sessionId, setSeconds)
 
-    fun toggleABLoopSession(sessionId: Long, currentPos: Double): AbLoopDecision? {
+    fun toggleABLoopSession(sessionId: Long, currentPos: Double): RustCoreEngine.AbLoopDecision? {
         if (sessionId <= 0L) return null
         val raw = RustCoreEngine.nativePlayerToggleABLoopSession(sessionId, currentPos)
         return if (raw.size >= 3) {
-            AbLoopDecision(
+            RustCoreEngine.AbLoopDecision(
                 action = raw[0].toInt(),
                 nextA = raw[1].takeIf { it >= 0.0 },
                 nextB = raw[2].takeIf { it >= 0.0 },
@@ -128,11 +123,11 @@ object RustPlayerEngine {
         if (sessionId > 0L) RustCoreEngine.nativePlayerClearABLoopSession(sessionId)
     }
 
-    fun evaluateABLoopToggle(pointA: Double?, pointB: Double?, currentPos: Double): AbLoopDecision {
+    fun evaluateABLoopToggle(pointA: Double?, pointB: Double?, currentPos: Double): RustCoreEngine.AbLoopDecision {
         val raw = RustCoreEngine.nativePlayerEvaluateABLoop(pointA ?: -1.0, pointB ?: -1.0, currentPos)
         val a = raw.getOrElse(1) { -1.0 }.takeIf { it >= 0.0 }
         val b = raw.getOrElse(2) { -1.0 }.takeIf { it >= 0.0 }
-        return AbLoopDecision(raw.getOrElse(0) { 0.0 }.toInt(), a, b)
+        return RustCoreEngine.AbLoopDecision(raw.getOrElse(0) { 0.0 }.toInt(), a, b)
     }
 
     @VisibleForTesting
@@ -153,9 +148,9 @@ object RustPlayerEngine {
     @VisibleForTesting
     internal fun computeVideoOutAspectKotlin(aspect: Double, rotateDeg: Int): Double = RustPlaybackFallback.computeVideoOutAspectKotlin(aspect, rotateDeg)
 
-    fun computeVideoAspectOverride(aspectMode: Int, widthPx: Int, heightPx: Int): AspectOverrideResult {
+    fun computeVideoAspectOverride(aspectMode: Int, widthPx: Int, heightPx: Int): RustCoreEngine.AspectOverrideResult {
         val raw = RustCoreEngine.nativeComputeVideoAspectOverride(aspectMode, widthPx, heightPx)
-        return AspectOverrideResult(
+        return RustCoreEngine.AspectOverrideResult(
             videoAspectOverride = raw.getOrElse(0) { -1.0 },
             panscan = raw.getOrElse(1) { 0.0 },
         )
@@ -172,9 +167,9 @@ object RustPlayerEngine {
         curX: Float,
         dragAmount: Float,
         sensPercent: Int,
-    ): HorizontalSeekResult {
+    ): RustCoreEngine.HorizontalSeekResult {
         val raw = RustCoreEngine.nativeEvaluateHorizontalSeekDrag(startPosSec, currentPosSec, durationSec, startX, curX, dragAmount, sensPercent)
-        return HorizontalSeekResult(
+        return RustCoreEngine.HorizontalSeekResult(
             shouldApply = raw.getOrElse(0) { 0 } == 1,
             targetSec = raw.getOrElse(1) { startPosSec.coerceAtLeast(0) },
             deltaFromStartSec = raw.getOrElse(2) { 0 },
@@ -213,12 +208,12 @@ object RustPlayerEngine {
         curY: Float,
         deltaY: Float,
         sensPercent: Int,
-    ): VerticalDragResult {
+    ): RustCoreEngine.VerticalDragResult {
         val raw = RustCoreEngine.nativeEvaluateVerticalDrag(
             isBrightness, origBrightness, origVol, origMpvVol, curVol, curMpvVol,
             maxVol, boostCap, startY, mpvStartY, curY, deltaY, sensPercent,
         )
-        return VerticalDragResult(
+        return RustCoreEngine.VerticalDragResult(
             mode = raw.getOrElse(0) { 0f }.toInt(),
             value = raw.getOrElse(1) { 0f },
             initStartY = raw.getOrElse(2) { 0f } == 1f,
@@ -256,9 +251,9 @@ object RustPlayerEngine {
         currentAccum: Int,
         value: Int,
         isAbsolute: Boolean,
-    ): SeekAccumResult {
+    ): RustCoreEngine.SeekAccumResult {
         val raw = RustCoreEngine.nativeEvaluateSeekAccumulation(posSec, durationSec, currentAccum, value, isAbsolute)
-        return SeekAccumResult(
+        return RustCoreEngine.SeekAccumResult(
             nextAccum = raw.getOrElse(0) { 0 },
             isForward = raw.getOrElse(1) { 0 } == 1,
             effectiveValue = raw.getOrElse(2) { value },
@@ -340,12 +335,12 @@ object RustPlayerEngine {
         autoUpdateTrack: Boolean,
         markDupEnabled: Boolean,
         isNetworkStream: Boolean,
-    ): PostCompleteDecision {
+    ): RustCoreEngine.PostCompleteDecision {
         val raw = RustCoreEngine.nativeEvaluatePostCompleteDecisions(
             currentEpIdx, playlistLen, removeAfterSeenSlots, downloadAheadAmount,
             incognito, hasTrackers, autoUpdateTrack, markDupEnabled, isNetworkStream,
         )
-        return PostCompleteDecision(
+        return RustCoreEngine.PostCompleteDecision(
             shouldUpdateTrack = raw.getOrElse(0) { 0 } == 1,
             deleteTargetIndex = raw.getOrElse(1) { -1 },
             shouldMarkDuplicates = raw.getOrElse(2) { 0 } == 1,

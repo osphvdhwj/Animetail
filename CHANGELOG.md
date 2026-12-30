@@ -17,6 +17,9 @@
 
 ### Fixed
 
+- UI: fix top bar and tab strip spacing. Remove the large outer capsule from PillTabRow and compact its tabs, reduce the top app bar height and segmented pill padding, and stop migration headers from sticking under the status bar and top bar.
+- Navigation: make the bottom navigation bar full-width with square top corners, so scrolling content no longer shows through the rounded corners.
+- Appearance: set Frosted glass as the default style so backdrop blur is on by default.
 - Player cleanup: remove the unused viewport-size capture and button-pan leftovers from PlayerControls, drop unused imports in the control and settings files, and move the seek thumbnail preview above the bottom control row so it no longer covers the skip-intro pill or other buttons.
 - Player layout: in portrait, keep the primary playback buttons (lock, rotate, speed, hold 2×, repeat, A-B loop, chapter) right above the seek bar and move the utility buttons (snapshot, PiP, aspect) into a compact right-aligned row above them, with tighter spacing. Center the next-episode card across the portrait width and give the seek bar small side padding. Landscape keeps the single row above the seek bar. Tightened spacing in the bottom-left control strip and compact portrait top bar, and aligned top bar spacing between orientations.
 - Player backend: wire the existing Remember volume setting so the player saves the system volume on stop and restores it on start. Expose Remember last video server, Remember subtitles and audio, Preload next episode, and Auto-switch video on playback failure in Player → Playback so their backend behavior can be controlled. Retry next-episode preloading after a failed or empty result, and read the autoplay preference live when casting.

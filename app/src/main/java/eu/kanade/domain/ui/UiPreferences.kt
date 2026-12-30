@@ -33,11 +33,9 @@ class UiPreferences(
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
-    private val appearanceStyleStorage = preferenceStore.getString("appearance_style", AppearanceStyle.STANDARD.name)
-
-    /** Global shared-component surface treatment. */
+    /** Global shared-component surface treatment. Blur is on by default. */
     val appearanceStyle: Preference<AppearanceStyle> =
-        preferenceStore.getEnum("appearance_style", AppearanceStyle.STANDARD)
+        preferenceStore.getEnum("appearance_style", AppearanceStyle.FROSTED_GLASS)
 
     val appearanceBlurIntensity: Preference<Int> = preferenceStore.getInt("appearance_blur_intensity", 24)
     val blurQuality: Preference<AppearanceBlurQuality> = preferenceStore.getEnum("pref_blur_quality", AppearanceBlurQuality.AUTO)

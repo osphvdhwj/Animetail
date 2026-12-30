@@ -1,7 +1,7 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +34,8 @@ fun NavigationBar(
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    // Full-width flat bar: rounded top corners exposed scrolling content underneath.
+    val shape = RectangleShape
     androidx.compose.material3.Surface(
         shape = shape,
         color = Color.Transparent,

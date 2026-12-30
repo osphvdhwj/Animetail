@@ -157,6 +157,7 @@ fun AppBar(
     ) {
         TopAppBar(
             modifier = modifier,
+            expandedHeight = 56.dp,
             navigationIcon = {
                 AnimatedContent(
                     targetState = isActionMode,
@@ -225,7 +226,7 @@ fun FloatingTopBarPill(
                 shadowElevation = DS.elevationNone,
                 category = AppearanceSurfaceCategory.TOP_BAR,
             )
-            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+            .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.xs),
         contentAlignment = Alignment.CenterStart,
     ) {
         content()

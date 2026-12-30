@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -30,10 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
-import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.LocalAppearanceCompactChips
 import tachiyomi.presentation.core.design.LocalAppearanceRoundedTabs
-import tachiyomi.presentation.core.design.appearanceSurface
 
 @Immutable
 data class PillTab(
@@ -42,11 +41,9 @@ data class PillTab(
 )
 
 /**
- * Shared Telegram-style scrollable pill tab row used for every tab/pager strip
- * (Library categories, Browse pager, History, Tracker, Stats, Updates, dialogs, and future screens).
- *
- * All tabs sit inside one rounded track. The selected tab is a tonal primary pill, and
- * optional counts render in a small pill badge, so the whole app has one tab-strip look.
+ * Shared compact scrollable tab strip used for tab and category rows.
+ * Tabs sit directly on the screen background, so the strip stays slim and does not
+ * hide content with a large outer capsule.
  */
 @Composable
 fun PillTabRow(
@@ -76,38 +73,21 @@ fun PillTabRow(
         }
     }
 
-    Surface(
-        shape = shape,
-        color = Color.Transparent,
-        tonalElevation = DS.elevationNone,
-        modifier = modifier
-            .padding(contentPadding)
-            .appearanceSurface(
-                shape = shape,
-                containerColor = DS.Surface.raised(),
-                accentTint = MaterialTheme.colorScheme.primary,
-                borderColor = DS.Surface.outline(),
-                borderWidth = DS.strokeHairline,
-                shadowElevation = DS.elevationNone,
-                category = AppearanceSurfaceCategory.CONTROL,
-            ),
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(DS.Spacing.segmentedInset),
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.tight),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            itemsIndexed(tabs) { index, tab ->
-                PillTabItem(
-                    tab = tab,
-                    selected = index == selected,
-                    compact = compact,
-                    shape = shape,
-                    onClick = { onSelect(index) },
-                )
-            }
+        itemsIndexed(tabs) { index, tab ->
+            PillTabItem(
+                tab = tab,
+                selected = index == selected,
+                compact = compact,
+                shape = shape,
+                onClick = { onSelect(index) },
+            )
         }
     }
 }
@@ -117,13 +97,13 @@ private fun PillTabItem(
     tab: PillTab,
     selected: Boolean,
     compact: Boolean,
-    shape: androidx.compose.ui.graphics.Shape,
+    shape: Shape,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
         } else {
             Color.Transparent
         },
@@ -156,8 +136,8 @@ private fun PillTabItem(
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = DS.Spacing.segmentedHorizontal,
-                vertical = if (compact) DS.Spacing.tight else DS.Spacing.segmentedVertical,
+                horizontal = if (compact) DS.Spacing.md else DS.Spacing.lg,
+                vertical = if (compact) DS.Spacing.xs else DS.Spacing.compact,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),

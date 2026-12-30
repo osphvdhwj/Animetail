@@ -150,9 +150,9 @@ object DS {
         val pillVertical = 2.dp
         val settingsItemHorizontal = 16.dp
         val settingsItemVertical = 10.dp
-        val segmentedInset = 3.dp
-        val segmentedHorizontal = 10.dp
-        val segmentedVertical = 6.dp
+        val segmentedInset = 2.dp
+        val segmentedHorizontal = 8.dp
+        val segmentedVertical = 4.dp
         val navigationBarHorizontal = 16.dp
         val navigationBarVertical = 10.dp
         val navigationContentHorizontal = 6.dp

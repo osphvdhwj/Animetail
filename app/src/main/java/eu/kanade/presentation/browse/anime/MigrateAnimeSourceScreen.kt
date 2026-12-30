@@ -33,7 +33,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
-import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -90,7 +89,7 @@ private fun MigrateAnimeSourceList(
     ScrollbarLazyColumn(
         contentPadding = contentPadding + topSmallPaddingValues,
     ) {
-        stickyHeader(key = STICKY_HEADER_KEY_PREFIX) {
+        item(key = "migrate-header") {
             Row(
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.background)

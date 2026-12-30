@@ -68,3 +68,10 @@ A component should use the same semantic roles in each appearance mode, while th
 Blur and layered compositing can increase GPU load, memory bandwidth, battery use, and thermal pressure. A global mode must have quality tiers or reduced-effect fallbacks and must avoid unnecessary recomposition or continuously animated shader work.
 
 The non-glass baseline must remain first-class. Respect system accessibility preferences and provide a clear way to reduce or disable motion and transparency effects.
+
+### iOS Mode pass 2 helpers
+- `iosPressScale` now uses `IosModeConfig.pressActive` so press feedback works on Tier 1 and Tier 2.
+- `iosBadgeBump` bumps on first appearance and on every value change; used by count badges and switches.
+- `iosSharedMorphEntrance` gives destination surfaces a shared-element spring scale+fade (lightweight equivalent; Compose shared transitions need an AnimatedVisibilityScope across Voyager screens).
+- `iosAnimatedProgress` animates progress fills with the standard iOS spring.
+- Switcher drag, header collapse, search morph, dropdown origin, and player control slide reuse the existing `DS.Motion` tokens; no new tokens were added.

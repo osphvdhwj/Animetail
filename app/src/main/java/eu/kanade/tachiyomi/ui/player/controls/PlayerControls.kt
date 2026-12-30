@@ -20,12 +20,16 @@ package eu.kanade.tachiyomi.ui.player.controls
 import dev.chrisbanes.haze.hazeSource
 
 import tachiyomi.presentation.core.design.LocalHazeState
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStandardFiniteSpec
 
 import eu.kanade.presentation.components.AdaptiveSheet
 
 import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -103,6 +107,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -188,6 +193,7 @@ fun PlayerControls(
     val panStep = viewportWidthPx * 0.1f
     val hasGestureViewport = viewportWidthPx > 1f && viewportHeightPx > 1f
     val controlsShown by viewModel.controlsShown.collectAsState()
+    val iosConfig = LocalIosMode.current
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekBarShown by viewModel.seekBarShown.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -557,8 +563,18 @@ fun PlayerControls(
                     ((controlsShown && !areControlsLocked) || gestureSeekAmount != null) ||
                         isLoading ||
                         isLoadingEpisode,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    enter = fadeIn(playerControlsEnterAnimationSpec()) +
+                        if (iosConfig.motionActive) {
+                            slideInVertically(animationSpec = iosStandardFiniteSpec<IntOffset>()) { it / 8 }
+                        } else {
+                            EnterTransition.None
+                        },
+                    exit = fadeOut(playerControlsExitAnimationSpec()) +
+                        if (iosConfig.motionActive) {
+                            slideOutVertically(animationSpec = iosStandardFiniteSpec<IntOffset>()) { it / 8 }
+                        } else {
+                            ExitTransition.None
+                        },
                     modifier = Modifier.constrainAs(centerControls) {
                         end.linkTo(parent.absoluteRight)
                         start.linkTo(parent.absoluteLeft)

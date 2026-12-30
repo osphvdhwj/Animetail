@@ -3,6 +3,7 @@ package eu.kanade.presentation.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -63,6 +64,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -79,6 +82,8 @@ import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.LocalAppearanceBackdropBlur
 import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStandardSpec
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -156,6 +161,25 @@ fun AppBar(
     titleSurface: Boolean = true,
     compact: Boolean = false,
 ) {
+    // iOS Mode header collapse: the title shrinks and fades with the scroll offset using a spring.
+    val iosConfig = LocalIosMode.current
+    val collapseTarget by remember(scrollBehavior, iosConfig.headerCollapseActive) {
+        derivedStateOf {
+            val behavior = scrollBehavior
+            if (behavior == null || !iosConfig.headerCollapseActive) {
+                0f
+            } else {
+                val limit = behavior.state.heightOffsetLimit
+                if (limit == 0f) 0f else (behavior.state.heightOffset / limit).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val collapseProgress by animateFloatAsState(
+        targetValue = collapseTarget,
+        animationSpec = if (iosConfig.motionActive) iosStandardSpec() else tween(durationMillis = 0),
+        label = "ios_header_collapse",
+    )
+
     // The top bar has no full-width container. Only its floating controls draw a blurred
     // capsule, so the screen stays visible and transparent between and around them.
     CompositionLocalProvider(
@@ -191,10 +215,22 @@ fun AppBar(
                 }
             },
             title = {
-                if (titleSurface) {
-                    FloatingTopBarPill { titleContent() }
-                } else {
-                    titleContent()
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        if (iosConfig.headerCollapseActive) {
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                            val titleScale = 1f - 0.18f * collapseProgress
+                            scaleX = titleScale
+                            scaleY = titleScale
+                            alpha = 1f - 0.9f * collapseProgress
+                        }
+                    },
+                ) {
+                    if (titleSurface) {
+                        FloatingTopBarPill { titleContent() }
+                    } else {
+                        titleContent()
+                    }
                 }
             },
             actions = actions,
@@ -530,8 +566,24 @@ fun SearchToolbar(
 
     BackHandler(enabled = searchQuery != null, onBack = closeSearchAction)
 
+    // iOS Mode search bar expand/collapse morph: the bar widens and settles with a spring.
+    val iosConfig = LocalIosMode.current
+    val searchMorph by animateFloatAsState(
+        targetValue = if (searchQuery != null) 1f else 0f,
+        animationSpec = if (iosConfig.motionActive) iosStandardSpec() else tween(durationMillis = 0),
+        label = "ios_search_morph",
+    )
+
     AppBar(
-        modifier = modifier,
+        modifier = if (iosConfig.motionActive) {
+            modifier.graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                val morphScale = 0.94f + 0.06f * searchMorph
+                scaleX = morphScale
+            }
+        } else {
+            modifier
+        },
         titleContent = {
             if (searchQuery == null) return@AppBar titleContent()
 

@@ -1,6 +1,10 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
@@ -43,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStandardSpec
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
@@ -121,6 +127,17 @@ fun DropdownMenu(
                 bounds.top.roundToInt() - menuSize.height + dy
             }
             val menuY = preferredY.coerceIn(0, (screenHeight - menuSize.height).coerceAtLeast(0))
+            val iosConfig = LocalIosMode.current
+            val menuScale = remember { Animatable(if (iosConfig.motionActive) 0.88f else 1f) }
+            val menuSpec = iosStandardSpec<Float>()
+            LaunchedEffect(iosConfig.motionActive) {
+                if (iosConfig.motionActive) {
+                    menuScale.animateTo(1f, menuSpec)
+                }
+            }
+            // iOS Mode: the menu scales out from the anchor edge, not from its center.
+            val originX = if (bounds.left + bounds.width / 2f < menuX + menuSize.width / 2f) 0f else 1f
+            val originY = if (bounds.bottom > menuY) 1f else 0f
             InWindowOverlay(
                 visible = true,
                 onDismissRequest = onDismissRequest,
@@ -133,6 +150,13 @@ fun DropdownMenu(
                         modifier = modifier
                             .sizeIn(minWidth = MenuWidth, maxWidth = MenuWidth)
                             .offset { IntOffset(menuX, menuY) }
+                            .graphicsLayer {
+                                if (iosConfig.motionActive) {
+                                    transformOrigin = TransformOrigin(originX, originY)
+                                    scaleX = menuScale.value
+                                    scaleY = menuScale.value
+                                }
+                            }
                             .onSizeChanged { menuSize = it }
                             .appearanceSurface(
                                 shape = menuShape,

@@ -1111,3 +1111,9 @@ Same as v0.19.6
 [v0.16.2]: https://github.com/mihonapp/mihon/compare/v0.16.1...v0.16.2
 [v0.16.1]: https://github.com/mihonapp/mihon/compare/v0.16.0...v0.16.1
 [v0.16.0]: https://github.com/mihonapp/mihon/compare/a9c7cbf...v0.16.0
+
+### iOS Mode pass 2 (beta)
+- Swipe between Anime/Manga with rubber-band edges and spring settle; count badges bump on first appearance; category pills stretch on direction change.
+- Header title collapse (spring scale + fade) driven by scroll offset; search bar expand/collapse morph; dropdown menus scale from their anchor.
+- iOS switch bump on toggle, spring progress fill (history), player controls fade + slide.
+- Press feedback now works on Tier 1 devices. All changes stay behind iOS Mode; OFF keeps the baseline behavior.

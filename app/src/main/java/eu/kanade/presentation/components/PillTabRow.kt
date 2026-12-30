@@ -1,6 +1,7 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosThumbSpec
 import tachiyomi.presentation.core.design.rememberIosHaptics
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
@@ -81,6 +87,19 @@ fun PillTabRow(
 ) {
     if (tabs.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
+    val iosConfig = LocalIosMode.current
+    val stretch = remember { Animatable(0f) }
+    val stretchSpec = iosThumbSpec<Float>()
+    var previousSelected by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected, iosConfig.motionActive) {
+        if (iosConfig.motionActive && selected != previousSelected) {
+            val direction = if (selected > previousSelected) 1f else -1f
+            stretch.snapTo(0.07f * direction)
+            stretch.animateTo(0f, stretchSpec)
+        }
+        previousSelected = selected
+    }
+    val selectedStretch = stretch.value
     val listState = rememberLazyListState()
     // Center the selected pill. animateScrollToItem clamps at the list edges, so the first and last
     // tabs stay fully visible while the middle ones glide to the viewport center.
@@ -115,6 +134,7 @@ fun PillTabRow(
             PillTabItem(
                 tab = tab,
                 selected = index == selected,
+                stretch = if (index == selected) selectedStretch else 0f,
                 onClick = { onSelect(index) },
             )
         }
@@ -125,6 +145,7 @@ fun PillTabRow(
 private fun PillTabItem(
     tab: PillTab,
     selected: Boolean,
+    stretch: Float = 0f,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -153,6 +174,10 @@ private fun PillTabItem(
         interactionSource = interactionSource,
         tonalElevation = DS.elevationNone,
         modifier = Modifier
+            .graphicsLayer {
+                scaleX = 1f + stretch
+                scaleY = 1f - stretch * 0.6f
+            }
             .bouncyPress(interactionSource = interactionSource)
             .semantics {
                 role = Role.Tab

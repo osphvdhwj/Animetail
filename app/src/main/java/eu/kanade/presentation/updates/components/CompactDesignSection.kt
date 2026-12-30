@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import tachiyomi.presentation.core.design.iosBadgeBump
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -137,7 +138,12 @@ internal fun DesignSwitch(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = null)
+        // iOS Mode: the switch bumps with the iOS thumb spring when it toggles.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.iosBadgeBump(checked),
+        )
     }
 }
 

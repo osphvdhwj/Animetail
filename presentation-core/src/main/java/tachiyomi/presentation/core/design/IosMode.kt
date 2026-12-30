@@ -2,6 +2,7 @@ package tachiyomi.presentation.core.design
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -64,6 +65,9 @@ data class IosModeConfig(
 
     val hapticsActive: Boolean get() = enabled && haptics
 
+    /** Press feedback is available on Tier 1 and Tier 2 (any device with iOS motion). */
+    val pressActive: Boolean get() = enabled && motion && systemMotionAllowed && tier != IosCapabilityTier.TIER_0
+
     val sharedElementActive: Boolean get() = motionActive && sharedElementMorphs
     val headerCollapseActive: Boolean get() = motionActive && headerCollapse
     val staggerActive: Boolean get() = motionActive && staggerEntrances
@@ -119,6 +123,17 @@ fun <T> iosSharedElementSpec(): AnimationSpec<T> =
 fun <T> iosThumbSpec(): AnimationSpec<T> =
     iosMotionSpring(dampingRatio = DS.Motion.thumbDamping, stiffness = DS.Motion.thumbStiffness)
 
+/** Finite (enter/exit) variant of the standard iOS spring, for slide/fade transitions. */
+@Composable
+fun <T> iosStandardFiniteSpec(): FiniteAnimationSpec<T> {
+    val config = LocalIosMode.current
+    if (!config.motionActive) return tween(durationMillis = 0)
+    return spring(
+        dampingRatio = DS.Motion.standardDamping,
+        stiffness = (DS.Motion.standardStiffness * config.motionSpeed * config.motionSpeed).coerceAtLeast(1f),
+    )
+}
+
 /** True when iOS motion animations are active on this composition. */
 @Composable
 fun iosMotionActive(): Boolean = LocalIosMode.current.motionActive
@@ -161,7 +176,7 @@ fun Modifier.iosPressScale(
     enabled: Boolean = true,
 ): Modifier {
     val config = LocalIosMode.current
-    if (!enabled || !config.motionActive) return this
+    if (!enabled || !config.pressActive) return this
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
@@ -205,20 +220,15 @@ fun Modifier.iosStaggerEntrance(
 }
 
 /**
- * Small bump used on count badges when the count changes. No bump on first composition.
+ * Small bump used on count badges and value changes. It also plays on the first appearance.
  */
 @Composable
 fun Modifier.iosBadgeBump(trigger: Any?): Modifier {
     val config = LocalIosMode.current
     if (!config.motionActive) return this
     val scale = remember { Animatable(1f) }
-    var first by remember { mutableStateOf(true) }
     val bumpSpec = iosThumbSpec<Float>()
     LaunchedEffect(trigger, bumpSpec) {
-        if (first) {
-            first = false
-            return@LaunchedEffect
-        }
         scale.snapTo(0.78f)
         scale.animateTo(1f, bumpSpec)
     }
@@ -226,4 +236,39 @@ fun Modifier.iosBadgeBump(trigger: Any?): Modifier {
         scaleX = scale.value
         scaleY = scale.value
     }
+}
+
+/**
+ * Lightweight shared-element entrance for the destination of a card -> detail or card -> player
+ * transition. It scales and fades the target in with the shared-element spring. It runs only when
+ * iOS Mode shared-element morphs are active on this device (Tier 1+, not reduced motion).
+ */
+@Composable
+fun Modifier.iosSharedMorphEntrance(enabled: Boolean = true): Modifier {
+    val config = LocalIosMode.current
+    if (!enabled || !config.sharedElementActive) return this
+    val progress = remember { Animatable(0f) }
+    val spec = iosSharedElementSpec<Float>()
+    LaunchedEffect(spec) {
+        progress.animateTo(1f, spec)
+    }
+    return this.graphicsLayer {
+        alpha = progress.value
+        val scale = 0.92f + 0.08f * progress.value
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/** Animates a progress value with the standard iOS spring. Returns the raw value when motion is off. */
+@Composable
+fun iosAnimatedProgress(target: Float): Float {
+    val config = LocalIosMode.current
+    if (!config.motionActive) return target
+    val value by animateFloatAsState(
+        targetValue = target,
+        animationSpec = iosStandardSpec(),
+        label = "iosAnimatedProgress",
+    )
+    return value
 }

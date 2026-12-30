@@ -2,6 +2,7 @@ package eu.kanade.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -123,6 +129,9 @@ fun SegmentedPillSwitcher(
     val optionBounds = remember { mutableStateMapOf<Int, Rect>() }
     val thumbProgress = remember { Animatable(safeSelected.toFloat()) }
     val thumbSpec = iosThumbSpec<Float>()
+    val dragOffset = remember { Animatable(0f) }
+    val dragScope = rememberCoroutineScope()
+    val dragThreshold = with(LocalDensity.current) { 40.dp.toPx() }
 
     LaunchedEffect(safeSelected, iosConfig.motionActive, thumbSpec) {
         if (iosConfig.motionActive) {
@@ -146,7 +155,46 @@ fun SegmentedPillSwitcher(
             category = AppearanceSurfaceCategory.TOP_BAR,
         ),
     ) {
-        Box(modifier = Modifier.padding(DS.Spacing.segmentedInset)) {
+        Box(
+            modifier = Modifier
+                .padding(DS.Spacing.segmentedInset)
+                .then(
+                    if (iosConfig.pressActive && options.size > 1) {
+                        Modifier.pointerInput(safeSelected, options.size, iosConfig.motionActive) {
+                            detectHorizontalDragGestures(
+                                onDragStart = {
+                                    dragScope.launch { dragOffset.snapTo(0f) }
+                                },
+                                onDragCancel = {
+                                    dragScope.launch { dragOffset.animateTo(0f, thumbSpec) }
+                                },
+                                onDragEnd = {
+                                    val offset = dragOffset.value
+                                    val target = when {
+                                        offset <= -dragThreshold && safeSelected < options.lastIndex -> safeSelected + 1
+                                        offset >= dragThreshold && safeSelected > 0 -> safeSelected - 1
+                                        else -> safeSelected
+                                    }
+                                    if (target != safeSelected) {
+                                        haptics.tap()
+                                        onSelect(target)
+                                    }
+                                    dragScope.launch { dragOffset.animateTo(0f, thumbSpec) }
+                                },
+                                onHorizontalDrag = { change, amount ->
+                                    change.consume()
+                                    val atEdge = (safeSelected == 0 && amount > 0f) ||
+                                        (safeSelected == options.lastIndex && amount < 0f)
+                                    val next = dragOffset.value + amount * if (atEdge) 0.25f else 1f
+                                    dragScope.launch { dragOffset.snapTo(next.coerceIn(-2000f, 2000f)) }
+                                },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             val selectedFill = pillSelectedContainerColor()
             if (iosConfig.motionActive && options.size > 1) {
                 Box(
@@ -166,7 +214,7 @@ fun SegmentedPillSwitcher(
                             if (width > 0f && height > 0f) {
                                 drawRoundRect(
                                     color = selectedFill,
-                                    topLeft = Offset(left, top),
+                                    topLeft = Offset(left + dragOffset.value, top),
                                     size = Size(width, height),
                                     cornerRadius = CornerRadius(height / 2f, height / 2f),
                                 )

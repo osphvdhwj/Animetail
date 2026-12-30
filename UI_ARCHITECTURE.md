@@ -84,3 +84,5 @@ All new and updated UI must extend the existing foundation rather than introduce
 - Migrate existing screens progressively when they are touched. Do not perform blind repository-wide replacements that can alter interaction semantics or feature behavior.
 
 This contract is a rule for all future UI work, not a claim that every legacy screen has already completed migration.
+
+iOS Mode pass 2: `SegmentedPillSwitcher` handles horizontal drag selection with spring settle, `PillTabRow` adds direction stretch, `AppBar`/`SearchToolbar` drive header collapse and search morph from existing scroll state, `DropdownMenu` scales from the anchor, and `PlayerControls` adds an iOS-gated slide to the fade. All read `LocalIosMode` and fall back to the baseline when iOS Mode is off. Shared-element morphs use `iosSharedMorphEntrance` because Compose shared transitions require an `AnimatedVisibilityScope` shared across Voyager screens.

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.design.iosAnimatedProgress
 
 @Composable
 fun HistoryProgressBar(
@@ -17,8 +18,9 @@ fun HistoryProgressBar(
     modifier: Modifier = Modifier,
     trackColor: Color = Color.Black.copy(alpha = 0.35f),
 ) {
+    val animatedFraction = iosAnimatedProgress(fraction)
     LinearProgressIndicator(
-        progress = { fraction },
+        progress = { animatedFraction },
         modifier = modifier
             .fillMaxWidth()
             .height(3.dp),

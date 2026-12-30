@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.material3.LocalContentColor
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalAppearanceBackdropBlur
 import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
@@ -100,6 +102,7 @@ fun AppBar(
     actionModeActions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleSurface: Boolean = true,
+    compact: Boolean = false,
 ) {
     val isActionMode by remember(actionModeCounter) {
         derivedStateOf { actionModeCounter > 0 }
@@ -128,9 +131,11 @@ fun AppBar(
         onCancelActionMode = onCancelActionMode,
         scrollBehavior = scrollBehavior,
         titleSurface = titleSurface,
+        compact = compact,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppBar(
     // Title
@@ -147,6 +152,7 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     titleSurface: Boolean = true,
+    compact: Boolean = false,
 ) {
     // The top bar has no full-width container. Only its floating controls draw a blurred
     // capsule, so the screen stays visible and transparent between and around them.
@@ -190,6 +196,7 @@ fun AppBar(
                 }
             },
             actions = actions,
+            expandedHeight = if (compact) DS.Size.toolbarCompact else TopAppBarDefaults.TopAppBarExpandedHeight,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
@@ -227,6 +234,36 @@ fun FloatingTopBarPill(
         contentAlignment = Alignment.CenterStart,
     ) {
         content()
+    }
+}
+
+/**
+ * Full-width frosted header behind a top bar and an optional tab strip below it. The header blurs
+ * the scrolling content behind it once, and its children skip their own blur pass so the same
+ * content is not blurred several times.
+ */
+@Composable
+fun TopBarBackdrop(
+    modifier: Modifier = Modifier,
+    tabs: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val backdropModifier = modifier
+        .fillMaxWidth()
+        .appearanceSurface(
+            shape = DS.radiusHeader,
+            containerColor = DS.Surface.raised(),
+            accentTint = MaterialTheme.colorScheme.primary,
+            borderColor = DS.Surface.outline(),
+            borderWidth = DS.strokeHairline,
+            shadowElevation = DS.elevationNone,
+            category = AppearanceSurfaceCategory.TOP_BAR,
+        )
+    CompositionLocalProvider(LocalAppearanceBackdropBlur provides true) {
+        Column(modifier = backdropModifier) {
+            content()
+            tabs?.invoke()
+        }
     }
 }
 
@@ -423,6 +460,7 @@ fun SearchToolbar(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     titleSurface: Boolean = true,
+    compact: Boolean = false,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -635,6 +673,7 @@ fun SearchToolbar(
         // The normal title may already be a floating switcher; an open search field always
         // gets its own floating capsule.
         titleSurface = titleSurface || searchQuery != null,
+        compact = compact,
     )
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -38,6 +41,22 @@ data class PillTab(
     val label: String,
     val badgeCount: Int? = null,
 )
+
+/** Selected pill fill: the theme accent darkened when needed so white content stays readable. */
+@Composable
+internal fun pillSelectedContainerColor(): Color {
+    val primary = MaterialTheme.colorScheme.primary
+    return if (primary.luminance() > 0.5f) lerp(primary, Color.Black, 0.45f) else primary
+}
+
+/** Unselected pill content: bright white on dark themes, readable dark tone on light themes. */
+@Composable
+internal fun pillUnselectedContentColor(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color.White
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
 /**
  * Shared Telegram-style scrollable pill tab row used for every tab/pager strip
@@ -113,21 +132,15 @@ private fun PillTabItem(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val selectedContainer = pillSelectedContainerColor()
+    val unselectedContent = pillUnselectedContentColor()
     val containerColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-        } else {
-            Color.Transparent
-        },
+        targetValue = if (selected) selectedContainer else Color.Transparent,
         animationSpec = DS.Motion.fast(),
         label = "pill_tab_container",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        targetValue = if (selected) Color.White else unselectedContent,
         animationSpec = DS.Motion.fast(),
         label = "pill_tab_content",
     )
@@ -147,16 +160,18 @@ private fun PillTabItem(
             },
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = DS.Spacing.segmentedHorizontal,
-                vertical = DS.Spacing.segmentedVertical,
-            ),
+            modifier = Modifier
+                .defaultMinSize(minWidth = DS.Size.pillTabMinWidth)
+                .padding(
+                    horizontal = DS.Spacing.lg,
+                    vertical = DS.Spacing.segmentedVertical,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
+            horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = tab.label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
@@ -165,11 +180,7 @@ private fun PillTabItem(
             if (badgeCount != null && badgeCount > 0) {
                 Surface(
                     shape = CircleShape,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
-                    },
+                    color = contentColor.copy(alpha = if (selected) 0.24f else 0.12f),
                     contentColor = contentColor,
                     tonalElevation = DS.elevationNone,
                 ) {

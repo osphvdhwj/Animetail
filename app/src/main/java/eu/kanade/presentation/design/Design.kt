@@ -180,6 +180,8 @@ object DS {
         val touchTarget get() = CoreDS.Size.touchTarget
         val listRowMinimum get() = CoreDS.Size.listRowMinimum
         val toolbar get() = CoreDS.Size.toolbar
+        val toolbarCompact get() = CoreDS.Size.toolbarCompact
+        val pillTabMinWidth get() = CoreDS.Size.pillTabMinWidth
         val logoHeaderIcon get() = CoreDS.Size.logoHeaderIcon
         val navigationItem get() = CoreDS.Size.navigationItem
         val navigationBarHeight get() = CoreDS.Size.navigationBarHeight
@@ -356,6 +358,7 @@ object DS {
     val radiusHero get() = CoreDS.radiusHero
     val radiusBento get() = CoreDS.radiusBento
     val radiusSheetTop get() = CoreDS.radiusSheetTop
+    val radiusHeader get() = CoreDS.radiusHeader
     val radiusPill get() = CoreDS.radiusPill
     val radiusIconButton get() = CoreDS.radiusIconButton
     val navIslandBottomClearance get() = CoreDS.navIslandBottomClearance

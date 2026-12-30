@@ -9,6 +9,7 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -45,6 +46,8 @@ import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.DeleteRemovedDownloadsDialog
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.TopBarBackdrop
+import eu.kanade.presentation.library.components.LibraryTabs
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.manga.MangaLibraryContent
 import eu.kanade.presentation.library.manga.MangaLibrarySettingsDialog
@@ -135,6 +138,10 @@ data object MangaLibraryTab : Tab {
         val settingsViewModel = metroViewModel<MangaLibrarySettingsViewModel>()
         var librarySettingsPage by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val categories = state.categories
+        val pagerState = rememberPagerState(
+            initialPage = viewModel.activeCategoryIndex.coerceIn(0, categories.lastIndex.coerceAtLeast(0)),
+        ) { state.categories.size }
 
         val snackbarHostState = remember { SnackbarHostState() }
 
@@ -193,12 +200,26 @@ data object MangaLibraryTab : Tab {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = { scrollBehavior ->
-                val tabVisible = state.showCategoryTabs && state.categories.size > 1
-                    val title = state.getToolbarTitle(
-                        defaultTitle = defaultTitle,
-                        defaultCategoryTitle = stringResource(MR.strings.label_default),
-                        page = viewModel.activeCategoryIndex,
-                    )
+                val showCategoryTabs = (state.showCategoryTabs || !state.searchQuery.isNullOrEmpty()) &&
+                    categories.size > 1
+                val title = state.getToolbarTitle(
+                    defaultTitle = defaultTitle,
+                    defaultCategoryTitle = stringResource(MR.strings.label_default),
+                    page = viewModel.activeCategoryIndex,
+                )
+                TopBarBackdrop(
+                    tabs = if (showCategoryTabs) {
+                        {
+                            LibraryTabs(
+                                categories = categories,
+                                pagerState = pagerState,
+                                getNumberOfItemsForCategory = { state.getMangaCountForCategory(it) },
+                            ) { scope.launch { pagerState.animateScrollToPage(it) } }
+                        }
+                    } else {
+                        null
+                    },
+                ) {
                     LibraryToolbar(
                             hasActiveFilters = state.hasActiveFilters,
                             selectedCount = state.selection.size,
@@ -265,11 +286,12 @@ data object MangaLibraryTab : Tab {
                             },
                             searchQuery = state.searchQuery,
                         onSearchQueryChange = viewModel::search,
-                        scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
+                        scrollBehavior = scrollBehavior.takeIf { !showCategoryTabs }, // For scroll overlay when no tab
                         navigateUp = navigateUp,
                         mediaSwitcher = mediaSwitcher,
                         isUngrouped = state.groupType == MangaLibraryGroup.UNGROUPED,
                     )
+                }
             },
             bottomBar = {
                 LibraryBottomActionMenu(
@@ -336,13 +358,12 @@ data object MangaLibraryTab : Tab {
 
                 else -> {
                     MangaLibraryContent(
-                        categories = state.categories,
+                        categories = categories,
                         searchQuery = state.searchQuery,
                         selection = state.selection,
                         contentPadding = contentPadding,
-                        currentPage = { viewModel.activeCategoryIndex },
+                        pagerState = pagerState,
                         hasActiveFilters = state.hasActiveFilters,
-                        showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                         onChangeCurrentPage = { viewModel.activeCategoryIndex = it },
                         onMangaClicked = { navigator.push(MangaScreen(it)) },
                         onContinueReadingClicked = { it: LibraryManga ->

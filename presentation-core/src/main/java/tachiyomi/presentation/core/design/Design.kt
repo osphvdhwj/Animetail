@@ -64,6 +64,12 @@ enum class AppearanceGlassColorSource { AUTO, PRIMARY, SECONDARY, TERTIARY, SURF
  */
 val LocalAppearanceSurfaceCategory = staticCompositionLocalOf<AppearanceSurfaceCategory?> { null }
 
+/**
+ * True inside a header backdrop that already applies backdrop blur. Child glass surfaces then
+ * skip their own blur pass so the same content is not blurred several times.
+ */
+val LocalAppearanceBackdropBlur = staticCompositionLocalOf { false }
+
 /** Composition-scoped appearance contract consumed by shared presentation components. */
 val LocalAppearanceStyle = staticCompositionLocalOf { AppearanceStyle.STANDARD }
 
@@ -126,9 +132,9 @@ object DS {
         val preferenceGroupBottom = 8.dp
         val logoHeaderPadding = 32.dp
         val logoHeaderPaddingLarge = 56.dp
-        val segmentedInset = 3.dp
-        val segmentedHorizontal = 10.dp
-        val segmentedVertical = 6.dp
+        val segmentedInset = 2.dp
+        val segmentedHorizontal = 8.dp
+        val segmentedVertical = 3.dp
         val navigationBarHorizontal = 16.dp
         val navigationBarVertical = 10.dp
         val navigationContentHorizontal = 6.dp
@@ -207,6 +213,8 @@ object DS {
         val touchTarget = 48.dp
         val listRowMinimum = 56.dp
         val toolbar = 56.dp
+        val toolbarCompact = 48.dp
+        val pillTabMinWidth = 72.dp
         val logoHeaderIcon = 64.dp
         val navigationItem = 64.dp
         val navigationBarHeight = 80.dp
@@ -399,6 +407,9 @@ object DS {
 
     /** Top-only sheet shape so docked mobile sheets meet the navigation bar cleanly. */
     val radiusSheetTop = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
+    /** Full-width frosted header behind the top bar and its tab strip. */
+    val radiusHeader = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
 
     /** Pill capsules, floating islands, and active indicators. */
     val radiusPill = RoundedCornerShape(100.dp)
@@ -629,7 +640,10 @@ fun Modifier.appearanceSurface(
             ),
         ),
     )
-    val blurModifier = if (isFrosted && categoryEnabled && blurIntensity > 0 && hazeState != null) {
+    val blurModifier = if (
+        isFrosted && categoryEnabled && !LocalAppearanceBackdropBlur.current &&
+        blurIntensity > 0 && hazeState != null
+    ) {
         Modifier.hazeEffect(state = hazeState) {
             blurRadius = (blurIntensity * qualityScale).dp
             noiseFactor = 0f

@@ -10,6 +10,7 @@
 
 ### Changed
 
+- UI: sit the top Anime/Manga switcher and the tab strip below it on one shared frosted header backdrop, so content blurs behind both with a single blur pass. The switcher and tab pills are thinner, the tab pills are wider, and their labels and icons are white. The tab strip now lives inside the header, so the gap between the two rows is smaller and tab content padding comes from the header height.
 - Downloads: replace the two RecyclerView download queue screens with a shared Compose queue list with drag reorder, per-item move and cancel menus, and an anime queue summary card.
 - Categories: share one category screen model between the Categories switcher and the Anime and Manga category tabs so they use the same state.
 - Theme: refresh the default color scheme to a clean minimal palette (near-white / near-black surfaces with a single slate-blue accent) for both light and dark modes.

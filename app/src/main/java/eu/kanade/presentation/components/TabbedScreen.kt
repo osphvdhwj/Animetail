@@ -15,18 +15,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.design.DS
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -74,33 +70,57 @@ fun TabbedScreen(
                     else -> ({})
                 }
 
-                SearchToolbar(
-                    titleContent = {
-                        if (titleContent != null) {
-                            titleContent(tab)
-                        } else {
-                            AppBarTitle(
-                                stringResource(titleRes),
-                                modifier = modifier,
-                                null,
-                                tab.numberTitle,
+                TopBarBackdrop(
+                    tabs = if (showTabRow) {
+                        {
+                            PillTabRow(
+                                tabs = tabs.map { tab ->
+                                    PillTab(
+                                        label = stringResource(tab.titleRes),
+                                        badgeCount = tab.badgeNumber,
+                                    )
+                                },
+                                selectedIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
+                                onSelect = { index -> scope.launch { state.animateScrollToPage(index) } },
+                                contentPadding = PaddingValues(
+                                    start = DS.Spacing.screenHorizontal,
+                                    end = DS.Spacing.screenHorizontal,
+                                    top = DS.Spacing.none,
+                                    bottom = DS.Spacing.xs,
+                                ),
                             )
                         }
+                    } else {
+                        null
                     },
-                    searchEnabled = searchEnabled,
-                    searchQuery = if (searchEnabled) actualQuery else null,
-                    onChangeSearchQuery = actualOnChange,
-                    actions = { AppBarActions(tab.actions) },
-                    navigateUp = tab.navigateUp,
-                    titleSurface = titleSurface,
-                )
+                ) {
+                    SearchToolbar(
+                        titleContent = {
+                            if (titleContent != null) {
+                                titleContent(tab)
+                            } else {
+                                AppBarTitle(
+                                    stringResource(titleRes),
+                                    modifier = modifier,
+                                    null,
+                                    tab.numberTitle,
+                                )
+                            }
+                        },
+                        searchEnabled = searchEnabled,
+                        searchQuery = if (searchEnabled) actualQuery else null,
+                        onChangeSearchQuery = actualOnChange,
+                        actions = { AppBarActions(tab.actions) },
+                        navigateUp = tab.navigateUp,
+                        titleSurface = titleSurface,
+                        compact = true,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
         val topInset = contentPadding.calculateTopPadding()
-        var tabRowHeightPx by remember { mutableIntStateOf(0) }
-        val tabRowHeight = with(LocalDensity.current) { tabRowHeightPx.toDp() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,29 +136,12 @@ fun TabbedScreen(
             ) { page ->
                 // Forward the clearance as padding; do not add it again in nested scaffolds.
                 val pagePadding = PaddingValues(
-                    top = topInset + if (showTabRow) tabRowHeight else 0.dp,
+                    top = topInset,
                     bottom = contentPadding.calculateBottomPadding(),
                 )
                 CompositionLocalProvider(LocalNavigationBarOverlayClearance provides 0.dp) {
                     tabs[page].content(pagePadding, snackbarHostState)
                 }
-            }
-
-            if (showTabRow) {
-                PillTabRow(
-                    tabs = tabs.map { tab ->
-                        PillTab(
-                            label = stringResource(tab.titleRes),
-                            badgeCount = tab.badgeNumber,
-                        )
-                    },
-                    selectedIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
-                    onSelect = { index -> scope.launch { state.animateScrollToPage(index) } },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = topInset)
-                        .onSizeChanged { tabRowHeightPx = it.height },
-                )
             }
         }
     }

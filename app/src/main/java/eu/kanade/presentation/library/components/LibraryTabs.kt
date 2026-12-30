@@ -1,8 +1,10 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.PillTab
 import eu.kanade.presentation.components.PillTabRow
 import tachiyomi.domain.category.model.Category
@@ -24,5 +26,11 @@ internal fun LibraryTabs(
         },
         selectedIndex = currentPageIndex,
         onSelect = onTabItemClick,
+        contentPadding = PaddingValues(
+            start = DS.Spacing.screenHorizontal,
+            end = DS.Spacing.screenHorizontal,
+            top = DS.Spacing.none,
+            bottom = DS.Spacing.xs,
+        ),
     )
 }

@@ -165,6 +165,7 @@ private fun LibraryRegularToolbar(
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
         titleSurface = mediaSwitcher == null,
+        compact = true,
     )
 }
 

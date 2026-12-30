@@ -4,8 +4,15 @@ import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 
 sealed interface DownloadQueueEntry {
-    data class Manga(val download: MangaDownload) : DownloadQueueEntry
-    data class Anime(val download: AnimeDownload) : DownloadQueueEntry
+    val id: Long
+
+    data class Manga(val download: MangaDownload) : DownloadQueueEntry {
+        override val id: Long get() = download.chapter.id
+    }
+
+    data class Anime(val download: AnimeDownload) : DownloadQueueEntry {
+        override val id: Long get() = download.episode.id
+    }
 }
 
 data class DownloadQueueSection(

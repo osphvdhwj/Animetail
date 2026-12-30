@@ -1,6 +1,7 @@
 package eu.kanade.presentation.download
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,8 @@ fun DownloadQueueList(
     onMoveSeries: (DownloadQueueEntry, toTop: Boolean) -> Unit,
     onCancel: (DownloadQueueEntry) -> Unit,
     onCancelSeries: (DownloadQueueEntry) -> Unit,
+    selectedIds: Set<Long>,
+    onToggleSelection: (DownloadQueueEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sectionsState = remember { sections.toMutableStateList() }
@@ -121,6 +124,9 @@ fun DownloadQueueList(
                         onMoveSeries = { toTop -> onMoveSeries(download, toTop) },
                         onCancel = { onCancel(download) },
                         onCancelSeries = { onCancelSeries(download) },
+                        isSelected = download.id in selectedIds,
+                        selectionMode = selectedIds.isNotEmpty(),
+                        onToggleSelection = { onToggleSelection(download) },
                     )
                 }
             }
@@ -169,15 +175,27 @@ private fun ReorderableCollectionItemScope.DownloadQueueItemRow(
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
+    isSelected: Boolean,
+    selectionMode: Boolean,
+    onToggleSelection: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.background
+        },
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = DS.Spacing.sm,
-                end = DS.Spacing.xs,
-            ),
+            modifier = Modifier
+                .combinedClickable(
+                    onClick = { if (selectionMode) onToggleSelection() },
+                    onLongClick = onToggleSelection,
+                )
+                .padding(
+                    start = DS.Spacing.sm,
+                    end = DS.Spacing.xs,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DragHandle(onDragStopped = onDragStopped)

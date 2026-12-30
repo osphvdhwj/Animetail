@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.kanade.presentation.download.DownloadQueueList
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -26,6 +28,7 @@ fun DownloadQueueScreen(
             modifier = Modifier.padding(contentPadding),
         )
     } else {
+        val selected by screenModel.selectedItems.collectAsStateWithLifecycle()
         DownloadQueueList(
             sections = downloadList,
             lazyListState = rememberLazyListState(),
@@ -37,6 +40,8 @@ fun DownloadQueueScreen(
             onMoveSeries = { entry, toTop -> screenModel.moveSeries((entry as DownloadQueueEntry.Manga).download, toTop) },
             onCancel = { screenModel.cancel(listOf((it as DownloadQueueEntry.Manga).download)) },
             onCancelSeries = { screenModel.cancelSeries((it as DownloadQueueEntry.Manga).download) },
+            selectedIds = selected.map { it.chapter.id }.toSet(),
+            onToggleSelection = { screenModel.toggleSelection((it as DownloadQueueEntry.Manga).download) },
             modifier = Modifier.nestedScroll(nestedScrollConnection),
         )
     }

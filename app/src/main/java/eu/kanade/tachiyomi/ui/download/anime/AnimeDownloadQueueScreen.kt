@@ -31,6 +31,7 @@ fun AnimeDownloadQueueScreen(
         )
     } else {
         val queueSummary by viewModel.queueSummary.collectAsStateWithLifecycle()
+        val selected by viewModel.selectedItems.collectAsStateWithLifecycle()
         Column {
             AnimeDownloadQueueSummaryCard(queueSummary)
             DownloadQueueList(
@@ -44,6 +45,8 @@ fun AnimeDownloadQueueScreen(
                 onMoveSeries = { entry, toTop -> viewModel.moveSeries((entry as DownloadQueueEntry.Anime).download, toTop) },
                 onCancel = { viewModel.cancel(listOf((it as DownloadQueueEntry.Anime).download)) },
                 onCancelSeries = { viewModel.cancelSeries((it as DownloadQueueEntry.Anime).download) },
+                selectedIds = selected.map { it.episode.id }.toSet(),
+                onToggleSelection = { viewModel.toggleSelection((it as DownloadQueueEntry.Anime).download) },
                 modifier = Modifier.nestedScroll(nestedScrollConnection),
             )
         }

@@ -121,10 +121,16 @@ fun AnimeDownloadQueueSummaryCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (summary.downloading > 0) {
-                SummaryCount(label = "Downloading", count = summary.downloading)
+                SummaryCount(
+                    label = stringResource(TLMR.strings.download_queue_status_downloading),
+                    count = summary.downloading,
+                )
             }
             if (summary.queued > 0) {
-                SummaryCount(label = "Queued", count = summary.queued)
+                SummaryCount(
+                    label = stringResource(TLMR.strings.download_state_queued),
+                    count = summary.queued,
+                )
             }
             if (summary.failed > 0) {
                 SummaryCount(

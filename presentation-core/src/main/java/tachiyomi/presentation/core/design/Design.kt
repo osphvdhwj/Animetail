@@ -517,6 +517,49 @@ object DS {
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         )
+
+        // ---- iOS Mode motion tokens (single source of truth for the fluid iOS-style motion) ----
+
+        /** Tap press feedback duration target (ms). */
+        const val durationTap = 170
+
+        /** Standard transition duration target (ms). */
+        const val durationStandard = 280
+
+        /** Large or shared-element transition duration target (ms). */
+        const val durationLarge = 420
+
+        /** Extra delay per item for staggered list entrances (ms). */
+        const val durationStagger = 48
+
+        /** Card press scale for the iOS press response. */
+        const val pressScale = 0.97f
+
+        /** Critically damped, interruptible spring parameters for tap feedback. */
+        const val pressDamping = 0.90f
+        const val pressStiffness = 480f
+
+        /** Standard screen-level spring parameters. */
+        const val standardDamping = 0.92f
+        const val standardStiffness = 420f
+
+        /** Slow spring for large surfaces and shared-element morphs. */
+        const val sharedDamping = 0.88f
+        const val sharedStiffness = 380f
+
+        /** Quick spring for sliding thumbs, indicators, and badge bumps. */
+        const val thumbDamping = 0.86f
+        const val thumbStiffness = 500f
+
+        /** Apple-like decelerating easing for iOS Mode fades and fades used on Tier 2. */
+        val easingIos: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
+        /** Preset iOS Mode springs. Prefer the speed-aware composable helpers in IosMode.kt. */
+        fun <T> iosTap() = spring<T>(dampingRatio = pressDamping, stiffness = pressStiffness)
+        fun <T> iosStandard() = spring<T>(dampingRatio = standardDamping, stiffness = standardStiffness)
+        fun <T> iosSharedElement() = spring<T>(dampingRatio = sharedDamping, stiffness = sharedStiffness)
+        fun <T> iosThumb() = spring<T>(dampingRatio = thumbDamping, stiffness = thumbStiffness)
+        fun <T> iosFast() = tween<T>(durationTap, easing = easingIos)
     }
 
     /**
@@ -633,7 +676,9 @@ fun Modifier.appearanceSurface(
         AppearanceGlassColorSource.SURFACE -> colorScheme.surfaceContainerHigh
         AppearanceGlassColorSource.ACCENT -> accentTint
     }
-    val tintStrength = (tintAlpha * 0.62f).coerceIn(0f, 1f)
+    // AMOLED keeps a true black glass base and drops the white rim/haze so dark surfaces stay black.
+    val amoledBase = colorScheme.background.luminance() < 0.01f
+    val tintStrength = (tintAlpha * if (amoledBase) 0.42f else 0.62f).coerceIn(0f, 1f)
     val hazeTints = listOf(
         HazeTint(
             Brush.linearGradient(
@@ -656,18 +701,19 @@ fun Modifier.appearanceSurface(
             fallbackTint = HazeTint(containerColor.copy(alpha = tintAlpha))
         }
     } else Modifier
+    val glassBaseColor = if (amoledBase) Color.Black else containerColor
     val surfaceColor = if (isFrosted) {
-        containerColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
+        glassBaseColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
     } else {
         containerColor
     }
     val surface = background(surfaceColor, shape)
-    val lightRim = containerColor.luminance() < 0.5f
+    val lightRim = glassBaseColor.luminance() < 0.5f
     val glassBorder = Brush.linearGradient(
         listOf(
-            Color.White.copy(alpha = if (lightRim) 0.34f else 0.72f),
-            glassTint.copy(alpha = if (lightRim) 0.42f else 0.34f),
-            Color.White.copy(alpha = if (lightRim) 0.10f else 0.24f),
+            Color.White.copy(alpha = if (amoledBase) 0.10f else if (lightRim) 0.34f else 0.72f),
+            glassTint.copy(alpha = if (amoledBase) 0.28f else if (lightRim) 0.42f else 0.34f),
+            Color.White.copy(alpha = if (amoledBase) 0.04f else if (lightRim) 0.10f else 0.24f),
         ),
     )
     val borderModifier = when {

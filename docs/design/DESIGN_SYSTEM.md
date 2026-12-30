@@ -28,6 +28,16 @@ The configuration should describe independent but coordinated concerns:
 
 Do not introduce this full model as unused scaffolding. Add it when implementing a real appearance-mode workflow, and connect it to persisted settings, theme resolution, shared components, and previews.
 
+## iOS Mode (fluid motion + liquid glass)
+
+An app-wide iOS Mode is resolved once in `TachiyomiTheme` into `tachiyomi.presentation.core.design.IosModeConfig` and provided through `LocalIosMode`. Every new animation or glass treatment must read that configuration. When iOS Mode is off, all base design-system behavior stays exactly as before.
+
+- **Motion tokens:** all spring parameters, durations, easing, and press scale live in `DS.Motion` in `presentation-core` (tap, standard, shared-element, and thumb springs; tap, standard, large, and stagger durations; `easingIos`; `pressScale`). Do not add screen-local animation constants. Use the speed-aware helpers in `IosMode.kt` (`iosTapSpec`, `iosStandardSpec`, `iosSharedElementSpec`, `iosThumbSpec`, `iosMotionTween`) and the shared modifiers (`iosPressScale`, `iosStaggerEntrance`, `iosBadgeBump`).
+- **iOS Mode setting:** Settings > Appearance > "iOS Mode" is backed by `pref_ios_mode_choice` (`AUTO`/`ON`/`OFF`). `AUTO` turns the mode on only on Tier 2 devices. Advanced settings live in `IosModeSettingsScreen` and cover motion, glass and blur, haptics, shared-element morphs, header collapse, staggered entrances, parallax, animation speed, and force enable. All changes apply live.
+- **Capability tiers:** Tier 2 = API 31+ (RenderEffect blur), not low-RAM, battery saver off: full motion plus one-pass glass blur. Tier 1 = motion on, glass blur off. Tier 0 = minimal fades only. System reduced motion (animator duration scale 0), reduced transparency, and battery saver are checked at runtime and disable motion, blur, and shared-element morphs.
+- **Glass rules:** only one backdrop blur pass per surface. A header backdrop already blurs, so children skip their own pass. AMOLED keeps a true black glass base and drops the white rim and haze. Dynamic color tint is derived from `MaterialTheme.colorScheme`. Unsupported devices fall back to the existing translucent flat surfaces.
+- **Haptics:** use `rememberIosHaptics()` and pair light taps with selection and toggles. The Haptics toggle and the system haptic setting are respected.
+
 ## Component contract
 
 Shared components should consume semantic roles rather than deciding their own global styling. Examples include:

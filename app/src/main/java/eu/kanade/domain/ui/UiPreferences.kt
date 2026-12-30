@@ -10,12 +10,14 @@ import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import tachiyomi.presentation.core.design.AppearanceGlassColorSource
 import eu.kanade.domain.ui.model.HistorySwipeAction
+import eu.kanade.domain.ui.model.IosMotionSpeed
 import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import eu.kanade.tachiyomi.util.system.IosModeUserChoice
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -82,6 +84,21 @@ class UiPreferences(
     val blurApplyTopBar: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_topbar", true)
     val blurApplyCards: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_cards", true)
     val blurApplyControls: Preference<Boolean> = preferenceStore.getBoolean("pref_blur_apply_controls", true)
+
+    // iOS Mode: fluid motion and liquid glass system.
+    // AUTO resolves to ON only on capability Tier 2 devices; ON/OFF are explicit user choices.
+    val iosModeChoice: Preference<IosModeUserChoice> =
+        preferenceStore.getEnum("pref_ios_mode_choice", IosModeUserChoice.AUTO)
+    val iosMotion: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_motion", true)
+    val iosGlass: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_glass", true)
+    val iosHaptics: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_haptics", true)
+    val iosSharedElements: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_shared_elements", true)
+    val iosHeaderCollapse: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_header_collapse", true)
+    val iosStaggerEntrances: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_stagger_entrances", true)
+    val iosParallax: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_parallax", true)
+    val iosMotionSpeed: Preference<IosMotionSpeed> =
+        preferenceStore.getEnum("pref_ios_motion_speed", IosMotionSpeed.NORMAL)
+    val iosForceEnable: Preference<Boolean> = preferenceStore.getBoolean("pref_ios_force_enable", false)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
         "pref_app_theme",

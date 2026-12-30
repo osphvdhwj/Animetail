@@ -1222,4 +1222,37 @@
     <string name="follow_language">Follow language</string>
     <string name="time_24_hours">24-hour</string>
     <string name="time_12_hours">12-hour</string>
+
+    <!-- iOS Mode: fluid motion and liquid glass -->
+    <string name="pref_ios_mode">iOS Mode</string>
+    <string name="pref_ios_mode_summary">Fluid motion and liquid glass across the app</string>
+    <string name="pref_ios_mode_advanced">iOS Mode advanced settings</string>
+    <string name="pref_ios_mode_advanced_summary">Choose motion, glass, haptics, and speed</string>
+    <string name="pref_ios_mode_status_on">On</string>
+    <string name="pref_ios_mode_status_off">Off</string>
+    <string name="pref_ios_mode_note">Some features turn off automatically when this device cannot run them smoothly. Glass blur needs Android 12 or newer, enough memory, and no battery saver. Reduced motion in system settings turns off motion, blur, and shared-element morphs.</string>
+    <string name="pref_ios_mode_tier_2">This device supports the full experience, including glass blur.</string>
+    <string name="pref_ios_mode_tier_1">Motion is on. Glass blur is off on this device because it is low on memory, in battery saver, or older than Android 12.</string>
+    <string name="pref_ios_mode_tier_0">This device supports only minimal fades.</string>
+    <string name="pref_ios_motion">Motion</string>
+    <string name="pref_ios_motion_summary">Spring animations, transitions, and press feedback</string>
+    <string name="pref_ios_glass">Glass and blur</string>
+    <string name="pref_ios_glass_summary">Single-pass liquid glass blur on supported surfaces</string>
+    <string name="pref_ios_haptics">Haptics</string>
+    <string name="pref_ios_haptics_summary">Light touch feedback on selection and toggles</string>
+    <string name="pref_ios_shared_elements">Shared-element morphs</string>
+    <string name="pref_ios_shared_elements_summary">Cards and play buttons that morph into the next screen</string>
+    <string name="pref_ios_header_collapse">Header collapse</string>
+    <string name="pref_ios_header_collapse_summary">Large title that collapses with a spring on scroll</string>
+    <string name="pref_ios_stagger_entrances">Staggered entrances</string>
+    <string name="pref_ios_stagger_entrances_summary">List items enter one after another</string>
+    <string name="pref_ios_parallax">Parallax</string>
+    <string name="pref_ios_parallax_summary">Subtle depth movement on scroll and drag</string>
+    <string name="pref_ios_animation_speed">Animation speed</string>
+    <string name="pref_ios_animation_speed_half">0.5x</string>
+    <string name="pref_ios_animation_speed_normal">1x</string>
+    <string name="pref_ios_animation_speed_fast">1.5x</string>
+    <string name="pref_ios_force_enable">Force enable on this device</string>
+    <string name="pref_ios_force_enable_summary">Use iOS Mode even when this device is below the top tier</string>
+    <string name="pref_ios_mode_reduced_motion">System reduced motion is on. Motion, blur, and shared elements stay off.</string>
 </resources>

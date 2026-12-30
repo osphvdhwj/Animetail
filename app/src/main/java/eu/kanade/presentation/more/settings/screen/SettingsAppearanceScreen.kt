@@ -25,6 +25,10 @@ import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColorPickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
+import eu.kanade.presentation.more.settings.screen.appearance.IosModeSettingsScreen
+import eu.kanade.tachiyomi.util.system.IosCapability
+import eu.kanade.tachiyomi.util.system.IosModeUserChoice
+import tachiyomi.presentation.core.design.IosCapabilityTier
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -89,6 +93,23 @@ object SettingsAppearanceScreen : SearchableSettings {
         val blurTintAlphaCards by uiPreferences.blurTintAlphaCards.collectAsState()
         val blurTintAlphaControls by uiPreferences.blurTintAlphaControls.collectAsState()
         val appearanceGlassColorSource by uiPreferences.appearanceGlassColorSource.collectAsState()
+
+        val iosChoice by uiPreferences.iosModeChoice.collectAsState()
+        val iosForceEnable by uiPreferences.iosForceEnable.collectAsState()
+        val detectedIosTier = remember(context) { IosCapability.detectTier(context) }
+        val iosSystemMotionAllowed = remember(context) { IosCapability.areSystemAnimationsAllowed(context) }
+        val iosEffectiveTier = if (iosForceEnable) IosCapabilityTier.TIER_2 else detectedIosTier
+        val iosEnabled = when (iosChoice) {
+            IosModeUserChoice.ON -> true
+            IosModeUserChoice.OFF -> false
+            IosModeUserChoice.AUTO -> iosEffectiveTier == IosCapabilityTier.TIER_2
+        }
+        val iosTierNoteRes = when {
+            !iosSystemMotionAllowed -> MR.strings.pref_ios_mode_reduced_motion
+            iosEffectiveTier == IosCapabilityTier.TIER_2 -> MR.strings.pref_ios_mode_tier_2
+            iosEffectiveTier == IosCapabilityTier.TIER_1 -> MR.strings.pref_ios_mode_tier_1
+            else -> MR.strings.pref_ios_mode_tier_0
+        }
 
         val blurPreferenceItem = if (appearanceStyle == AppearanceStyle.FROSTED_GLASS) {
             listOf(
@@ -200,6 +221,26 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(MR.strings.pref_ios_mode),
+                ) {
+                    SwitchPreferenceWidget(
+                        title = stringResource(MR.strings.pref_ios_mode),
+                        subtitle = stringResource(MR.strings.pref_ios_mode_summary) + "\n" +
+                            stringResource(iosTierNoteRes),
+                        checked = iosEnabled,
+                        onCheckedChanged = { enabled ->
+                            uiPreferences.iosModeChoice.set(
+                                if (enabled) IosModeUserChoice.ON else IosModeUserChoice.OFF,
+                            )
+                        },
+                    )
+                },
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_ios_mode_advanced),
+                    subtitle = stringResource(MR.strings.pref_ios_mode_advanced_summary),
+                    onClick = { navigator.push(IosModeSettingsScreen) },
+                ),
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.pref_frost_glass),
                 ) {

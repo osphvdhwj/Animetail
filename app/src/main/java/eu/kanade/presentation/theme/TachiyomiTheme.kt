@@ -2,7 +2,10 @@ package eu.kanade.presentation.theme
 
 import android.animation.ValueAnimator
 import android.app.ActivityManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.os.Build
 import android.os.Handler
@@ -23,8 +26,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import dev.chrisbanes.haze.rememberHazeState
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.IosMotionSpeed
+import eu.kanade.tachiyomi.util.system.IosCapability
+import eu.kanade.tachiyomi.util.system.IosModeUserChoice
+import tachiyomi.presentation.core.design.IosCapabilityTier
+import tachiyomi.presentation.core.design.IosModeConfig
+import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.AppearanceStyle
 import tachiyomi.presentation.core.design.AppearanceBlurQuality
 import tachiyomi.presentation.core.design.LocalAppearanceStyle
@@ -89,9 +99,70 @@ fun TachiyomiTheme(
     val blurApplyTopBar by uiPreferences.blurApplyTopBar.collectAsState()
     val blurApplyCards by uiPreferences.blurApplyCards.collectAsState()
     val blurApplyControls by uiPreferences.blurApplyControls.collectAsState()
+
+    val iosChoice by uiPreferences.iosModeChoice.collectAsState()
+    val iosMotion by uiPreferences.iosMotion.collectAsState()
+    val iosGlass by uiPreferences.iosGlass.collectAsState()
+    val iosHaptics by uiPreferences.iosHaptics.collectAsState()
+    val iosSharedElements by uiPreferences.iosSharedElements.collectAsState()
+    val iosHeaderCollapse by uiPreferences.iosHeaderCollapse.collectAsState()
+    val iosStagger by uiPreferences.iosStaggerEntrances.collectAsState()
+    val iosParallax by uiPreferences.iosParallax.collectAsState()
+    val iosSpeed by uiPreferences.iosMotionSpeed.collectAsState()
+    val iosForceEnable by uiPreferences.iosForceEnable.collectAsState()
+
+    val detectedTier = remember(context) { mutableStateOf(IosCapability.detectTier(context)) }
+    val systemMotionAllowed = remember(context) {
+        mutableStateOf(IosCapability.areSystemAnimationsAllowed(context))
+    }
+    DisposableEffect(context) {
+        fun refresh() {
+            detectedTier.value = IosCapability.detectTier(context)
+            systemMotionAllowed.value = IosCapability.areSystemAnimationsAllowed(context)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) = refresh()
+        }
+        val powerFilter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        runCatching {
+            ContextCompat.registerReceiver(context, receiver, powerFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = refresh()
+        }
+        val resolver = context.contentResolver
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer,
+        )
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+            resolver.unregisterContentObserver(observer)
+        }
+    }
+    val resolvedTier = if (iosForceEnable) IosCapabilityTier.TIER_2 else detectedTier.value
+    val iosConfig = IosModeConfig(
+        enabled = when (iosChoice) {
+            IosModeUserChoice.ON -> true
+            IosModeUserChoice.OFF -> false
+            IosModeUserChoice.AUTO -> resolvedTier == IosCapabilityTier.TIER_2
+        },
+        motion = iosMotion,
+        glass = iosGlass,
+        haptics = iosHaptics,
+        sharedElementMorphs = iosSharedElements,
+        headerCollapse = iosHeaderCollapse,
+        staggerEntrances = iosStagger,
+        parallax = iosParallax,
+        speed = iosSpeed.multiplier,
+        tier = resolvedTier,
+        systemMotionAllowed = systemMotionAllowed.value,
+    )
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
+        iosConfig = iosConfig,
         appearanceStyle = appearanceStyle,
         appearanceBlurIntensity = appearanceBlurIntensity,
         blurQuality = blurQuality,
@@ -125,6 +196,7 @@ fun TachiyomiPreviewTheme(
 private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
+    iosConfig: IosModeConfig = IosModeConfig(),
     appearanceStyle: AppearanceStyle,
     appearanceBlurIntensity: Int = 24,
     blurQuality: AppearanceBlurQuality = AppearanceBlurQuality.AUTO,
@@ -167,9 +239,21 @@ private fun BaseTachiyomiTheme(
         // Haze needs RenderEffect (API 31+). The system "Remove animations" setting and the
         // reduced-transparency/blur signals below fall back to the existing translucent surfaces.
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !animationsEnabled || reduceTransparency.value -> 0
+        // iOS Mode: one backdrop pass only when the glass toggle and the Tier 2 capability allow it.
+        iosConfig.enabled -> if (iosConfig.glassActive) appearanceBlurIntensity else 0
         blurQuality == AppearanceBlurQuality.AUTO && (memoryClass < 192 || powerSaveMode) ->
             appearanceBlurIntensity.coerceAtMost(if (powerSaveMode) 8 else 16)
         else -> appearanceBlurIntensity
+    }
+    // iOS Mode overrides the surface style: glass on -> frosted glass, glass off -> flat standard.
+    val effectiveAppearanceStyle = if (iosConfig.enabled) {
+        if (iosConfig.glassActive && effectiveBlurIntensity > 0) {
+            AppearanceStyle.FROSTED_GLASS
+        } else {
+            AppearanceStyle.STANDARD
+        }
+    } else {
+        appearanceStyle
     }
     val isDark = isSystemInDarkTheme()
     MaterialExpressiveTheme(
@@ -183,7 +267,8 @@ private fun BaseTachiyomiTheme(
         },
         content = {
             CompositionLocalProvider(
-                LocalAppearanceStyle provides appearanceStyle,
+                LocalIosMode provides iosConfig,
+                LocalAppearanceStyle provides effectiveAppearanceStyle,
                 LocalAppearanceBlurIntensity provides effectiveBlurIntensity,
                 LocalAppearanceBlurQuality provides blurQuality,
                 LocalAppearanceBlurTintAlpha provides blurTintAlpha.coerceIn(0f, 1f),

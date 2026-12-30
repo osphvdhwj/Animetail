@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
+import tachiyomi.presentation.core.design.rememberIosHaptics
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlin.math.abs
@@ -81,7 +82,6 @@ fun PillTabRow(
     if (tabs.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
     val listState = rememberLazyListState()
-
     // Center the selected pill. animateScrollToItem clamps at the list edges, so the first and last
     // tabs stay fully visible while the middle ones glide to the viewport center.
     LaunchedEffect(selected, tabs.size) {
@@ -92,9 +92,10 @@ fun PillTabRow(
             .mapNotNull { info ->
                 info.visibleItemsInfo.firstOrNull { it.index == selected }?.let { info to it }
             }
-            .firstOrNull { (info, _) -> info.viewportSize > 0 }
+            .firstOrNull { (info, _) -> info.viewportEndOffset > info.viewportStartOffset }
             ?: return@LaunchedEffect
-        val targetOffset = (layout.viewportSize - item.size) / 2
+        val viewport = layout.viewportEndOffset - layout.viewportStartOffset
+        val targetOffset = (viewport - item.size) / 2
         val currentOffset = item.offset - layout.viewportStartOffset
         if (abs(currentOffset - targetOffset) > 1) {
             listState.animateScrollToItem(selected, scrollOffset = currentOffset - targetOffset)
@@ -127,6 +128,7 @@ private fun PillTabItem(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberIosHaptics()
     val selectedContainer = pillSelectedContainerColor()
     val unselectedContent = pillUnselectedContentColor()
     val containerColor by animateColorAsState(
@@ -141,7 +143,10 @@ private fun PillTabItem(
     )
 
     Surface(
-        onClick = onClick,
+        onClick = {
+            haptics.tap()
+            onClick()
+        },
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,

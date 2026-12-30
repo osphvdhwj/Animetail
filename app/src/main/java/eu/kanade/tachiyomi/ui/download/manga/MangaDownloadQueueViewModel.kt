@@ -12,6 +12,10 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadQueueSortHelper
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
+import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
+import eu.kanade.tachiyomi.ui.download.moveToEdge
+import eu.kanade.tachiyomi.ui.download.reconcileQueueOrder
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.download.service.DownloadQueueSort
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -57,6 +62,14 @@ class MangaDownloadQueueViewModel(
                 }
             }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
+
+    val composeState: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
+        .map { downloads ->
+            downloads.groupBy { it.source }.map { (source, entries) ->
+                DownloadQueueSection(source.id, source.name, entries.map(DownloadQueueEntry::Manga))
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptyList())
 
     private val _selectedItems = MutableStateFlow(emptyList<MangaDownload>())
     val selectedItems = _selectedItems.asStateFlow()
@@ -260,12 +273,32 @@ class MangaDownloadQueueViewModel(
     }
 
     fun reorder(downloads: List<MangaDownload>) {
-        downloadManager.reorderQueue(downloads)
+        val current = downloadManager.queueState.value
+        val reordered = reconcileQueueOrder(downloads, current) { it.chapter.id }
+        if (reordered != current) downloadManager.reorderQueue(reordered)
         downloadPreferences.downloadQueueSort.set(DownloadQueueSort.ADDED_TIME.name)
     }
 
     fun cancel(downloads: List<MangaDownload>) {
         downloadManager.cancelQueuedDownloads(downloads)
+    }
+
+    fun move(download: MangaDownload, toTop: Boolean) {
+        val sections = composeState.value.map { section ->
+            section.downloads.map { (it as DownloadQueueEntry.Manga).download }
+        }
+        reorder(moveToEdge(sections, download, toTop))
+    }
+
+    fun moveSeries(download: MangaDownload, toTop: Boolean) {
+        val (selected, others) = composeState.value.flatMap { section ->
+            section.downloads.map { (it as DownloadQueueEntry.Manga).download }
+        }.partition { it.manga.id == download.manga.id }
+        reorder(if (toTop) selected + others else others + selected)
+    }
+
+    fun cancelSeries(download: MangaDownload) {
+        cancel(downloadManager.queueState.value.filter { it.manga.id == download.manga.id })
     }
 
     fun <R : Comparable<R>> reorderQueue(

@@ -108,15 +108,11 @@ class AnimeImageFetcher(
         )
     }
 
-    private fun emptyImageLoader(): FetchResult {
-        val fallbackFile = File(options.context.cacheDir, "image_fallbacks/empty_cover.png").apply {
-            parentFile?.mkdirs()
-            if (!exists()) {
-                writeBytes(EMPTY_PNG_BYTES)
-            }
-        }
-        return fileLoader(fallbackFile)
-    }
+    /**
+     * No cover could be resolved. Failing puts the image in Coil's error state so the cover
+     * composables draw their placeholder icon instead of a blank transparent image.
+     */
+    private fun emptyImageLoader(): Nothing = throw IOException("No cover available")
 
     private suspend fun httpLoader(): FetchResult {
         // Only cache separately if it's a library item
@@ -377,18 +373,5 @@ class AnimeImageFetcher(
         private val CACHE_CONTROL_NO_NETWORK_NO_CACHE = CacheControl.Builder().noCache().onlyIfCached().build()
 
         private const val HTTP_NOT_MODIFIED = 304
-
-        // 1x1 transparent PNG to avoid hard failures when a local item has no usable cover.
-        private val EMPTY_PNG_BYTES = byteArrayOf(
-            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
-            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4.toByte(),
-            0x89.toByte(), 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41,
-            0x54, 0x78, 0x9C.toByte(), 0x63, 0x00, 0x01, 0x00, 0x00,
-            0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4.toByte(),
-            0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
-            0xAE.toByte(), 0x42, 0x60, 0x82.toByte(),
-        )
     }
 }

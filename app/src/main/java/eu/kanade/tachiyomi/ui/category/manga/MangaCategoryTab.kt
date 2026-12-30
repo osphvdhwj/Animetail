@@ -33,9 +33,8 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
-fun Screen.mangaCategoryTab(): TabContent {
+fun Screen.mangaCategoryTab(screenModel: MangaCategoryScreenModel): TabContent {
     val navigator = LocalNavigator.currentOrThrow
-    val screenModel = rememberScreenModel { MangaCategoryScreenModel() }
 
     val state by screenModel.state.collectAsStateWithLifecycle()
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }

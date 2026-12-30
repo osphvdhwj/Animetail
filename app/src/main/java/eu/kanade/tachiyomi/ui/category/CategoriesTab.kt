@@ -66,8 +66,9 @@ data object CategoriesTab : Tab {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
 
-        val animeCategoryScreenModel = rememberScreenModel { AnimeCategoryScreenModel() }
-        val mangaCategoryScreenModel = rememberScreenModel { MangaCategoryScreenModel() }
+        val categoryScreenModel = rememberScreenModel { CategoryScreenModel() }
+        val animeCategoryScreenModel = categoryScreenModel.anime
+        val mangaCategoryScreenModel = categoryScreenModel.manga
         // KMK -->
         val feedScreenModel = rememberScreenModel { FeedScreenModel() }
         // KMK <--
@@ -76,8 +77,8 @@ data object CategoriesTab : Tab {
         val mangaState by mangaCategoryScreenModel.state.collectAsStateWithLifecycle()
 
         val tabs = persistentListOf(
-            animeCategoryTab(),
-            mangaCategoryTab(),
+            animeCategoryTab(animeCategoryScreenModel),
+            mangaCategoryTab(mangaCategoryScreenModel),
         )
 
         val state = rememberPagerState { tabs.size }

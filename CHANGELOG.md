@@ -10,6 +10,8 @@
 
 ### Changed
 
+- Downloads: replace the two RecyclerView download queue screens with a shared Compose queue list with drag reorder, per-item move and cancel menus, and an anime queue summary card.
+- Categories: share one category screen model between the Categories switcher and the Anime and Manga category tabs so they use the same state.
 - Theme: refresh the default color scheme to a clean minimal palette (near-white / near-black surfaces with a single slate-blue accent) for both light and dark modes.
 - UI: migrate Library (Anime and Manga), History, Browse, More, and their sub-pages to shared DS spacing tokens instead of raw dp literals, keeping the top Anime/Manga pill and navigation unchanged.
 - UI: audit the mechanical DS spacing replacements and correct cases where a spacing token was used as a size or in arithmetic (icon sizes, corner radii, progress-bar thickness, scaled widths) to DS.Size, DS.radius, or raw dp values.
@@ -19,6 +21,7 @@
 
 ### Fixed
 
+- Library: show the cover placeholder icon when an entry has no usable cover instead of a blank placeholder; image fetchers now fail into Coil's error state instead of returning a transparent image.
 - Library: make the Play/Read button on every Anime and Manga card use the same cover-based color scheme as the tap-to-open detail screen. Card palette extraction now copies the bitmap to a software bitmap and shares the detail screen's extractor; the buttons use the scheme's primary container colors, so they match the detail screen's cover accent and no longer stay on the theme fallback color.
 - Library: restore the preview category/group tab row by using the upstream scrollable tab row and shared tab-label layout instead of the custom drag tab row. The selected tab now uses the preview indicator and colors.
 - Library: fix the Anime and Manga overflow (3-dot) menus by using the standard Material dropdown and menu items, and restore the top-bar action/content colors so the 3-dot button and toolbar icons are visible.

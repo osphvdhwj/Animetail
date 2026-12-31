@@ -54,9 +54,17 @@ jobs:
       - name: Compile app Kotlin (standard debug)
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: >-
-          ./gradlew --no-daemon --max-workers=2
-          :app:compileStandardDebugKotlin
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --max-workers=2 :app:compileStandardDebugKotlin 2>&1 | tee /tmp/compile.log
+
+      - name: Surface Kotlin compile errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f /tmp/compile.log ]; then
+            grep -E '^(e: |FAILURE|> Task .* FAILED|.*error: )' /tmp/compile.log | head -n 60 | sed 's/^/::error::/' || true
+          fi
 
       - name: Assemble debug APK
         env:

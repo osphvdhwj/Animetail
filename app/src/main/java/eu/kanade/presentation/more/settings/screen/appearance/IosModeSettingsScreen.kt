@@ -70,11 +70,6 @@ object IosModeSettingsScreen : SearchableSettings {
                         subtitle = stringResource(MR.strings.pref_ios_shared_elements_summary),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
-                        preference = uiPreferences.iosHeaderCollapse,
-                        title = stringResource(MR.strings.pref_ios_header_collapse),
-                        subtitle = stringResource(MR.strings.pref_ios_header_collapse_summary),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.iosStaggerEntrances,
                         title = stringResource(MR.strings.pref_ios_stagger_entrances),
                         subtitle = stringResource(MR.strings.pref_ios_stagger_entrances_summary),

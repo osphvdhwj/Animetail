@@ -170,6 +170,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Fixed
 - Build: handle the optional shared Haze state safely when attaching the navigator backdrop source, fixing the Kotlin type mismatch.
 - Build: fix the floating navigation label font-size type mismatch so debug APK compilation succeeds.
+- Playlists: show "No playlists yet" empty state with a Create playlist action instead of the device-videos empty message.
+- Extensions: initialize install-permission state from the actual permission and re-check on return; remove the now-unimplemented iOS Mode header-collapse setting from Advanced settings.
 
 ### Improved
 - CI: make test APK builds manual-only to avoid wasting runner time on every push; reuse the Gradle daemon and build cache for faster requested builds.

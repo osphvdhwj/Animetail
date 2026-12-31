@@ -518,6 +518,8 @@
     <string name="local_video_title">Play Video File</string>
     <string name="local_video_summary">Browse and play video files stored on this device</string>
     <string name="local_video_empty">No videos found on this device</string>
+    <string name="local_video_playlists_empty">No playlists yet</string>
+    <string name="local_video_playlists_empty_description">Create a playlist to organize your videos.</string>
     <string name="local_video_permission_required">Storage permission is required to browse your videos</string>
     <string name="local_video_grant_permission">Grant permission</string>
     <string name="local_video_pick_file">Pick a file…</string>

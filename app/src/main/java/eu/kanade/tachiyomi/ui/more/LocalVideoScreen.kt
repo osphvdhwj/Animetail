@@ -3095,6 +3095,15 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                     } else if (selectedPage == LocalVideoPage.PLAYLISTS) {
+                        if (savedPlaylists.isEmpty()) {
+                            LocalMediaBrowserEmptyState(
+                                icon = Icons.Outlined.PlaylistPlay,
+                                title = stringResource(TLMR.strings.local_video_playlists_empty),
+                                description = stringResource(TLMR.strings.local_video_playlists_empty_description),
+                                actionLabel = "Create playlist",
+                                onAction = { playlistName = ""; playlistDialogVisible = true },
+                            )
+                        } else {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             item(key = "playlist-section-header") {
                                 LocalMediaBrowserSectionHeader(
@@ -3172,6 +3181,7 @@ object LocalVideoScreen : Screen() {
                                     Text("Create playlist")
                                 }
                             }
+                        }
                         }
                     } else if (visibleVideos.isEmpty()) {
                         LocalMediaBrowserEmptyState(

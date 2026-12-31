@@ -16,7 +16,7 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var installGranted by remember { mutableStateOf(initialValue) }
+    var installGranted by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
 
     DisposableEffect(lifecycleOwner.lifecycle) {
         val observer = object : DefaultLifecycleObserver {

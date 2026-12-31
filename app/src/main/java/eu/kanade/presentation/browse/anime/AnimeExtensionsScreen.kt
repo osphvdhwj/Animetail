@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -154,12 +157,30 @@ private fun AnimeExtensionContent(
     ) {
         if (!installGranted && state.installer?.requiresSystemPermission == true) {
             item(key = "extension-permissions-warning") {
-                WarningBanner(
-                    textRes = MR.strings.ext_permission_install_apps_warning,
-                    modifier = Modifier.clickable {
-                        context.launchRequestPackageInstallsPermission()
-                    },
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+                ) {
+                    WarningBanner(
+                        textRes = MR.strings.ext_permission_install_apps_warning,
+                        modifier = Modifier.clickable {
+                            context.launchRequestPackageInstallsPermission()
+                        },
+                    )
+                    Button(
+                        onClick = { context.launchRequestPackageInstallsPermission() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.VerifiedUser,
+                            contentDescription = stringResource(MR.strings.ext_permission_install_apps_warning),
+                        )
+                        Spacer(Modifier.width(DS.Spacing.sm))
+                        Text(stringResource(MR.strings.ext_permission_install_apps_grant))
+                    }
+                }
             }
         }
 
@@ -172,16 +193,26 @@ private fun AnimeExtensionContent(
                     is AnimeExtensionUiModel.Header.Resource -> {
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
-                                {
-                                    Button(
-                                        onClick = { onClickUpdateAll() },
-                                        shape = DS.radiusPill,
-                                    ) {
+                                if (installGranted) {
+                                    {
+                                        Button(
+                                            onClick = { onClickUpdateAll() },
+                                            shape = DS.radiusPill,
+                                        ) {
+                                            Text(
+                                                text = stringResource(MR.strings.ext_update_all),
+                                                style = LocalTextStyle.current.copy(
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    {
                                         Text(
-                                            text = stringResource(MR.strings.ext_update_all),
-                                            style = LocalTextStyle.current.copy(
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                            ),
+                                            text = stringResource(MR.strings.ext_permission_install_apps_warning),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall,
                                         )
                                     }
                                 }

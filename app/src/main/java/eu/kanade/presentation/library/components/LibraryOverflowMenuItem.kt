@@ -18,18 +18,20 @@ import eu.kanade.presentation.design.DS
 internal fun LibraryOverflowMenuItem(
     icon: ImageVector,
     title: String,
-    summary: String,
+    summary: String? = null,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         text = {
             Column(modifier = Modifier.padding(vertical = DS.Spacing.compact)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         leadingIcon = { Icon(imageVector = icon, contentDescription = null) },

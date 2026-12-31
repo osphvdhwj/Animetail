@@ -85,6 +85,7 @@ fun HistoryTitleHeader(
                     cover = entry.coverData,
                     modifier = Modifier.size(width = 61.dp, height = 88.dp),
                     shape = PosterShape,
+                    isAdult = entry.isNsfwSource,
                 )
                 if (selected) HistorySelectedMark()
             }

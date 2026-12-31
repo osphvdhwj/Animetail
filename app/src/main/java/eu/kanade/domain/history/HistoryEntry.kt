@@ -32,6 +32,7 @@ data class HistoryEntry(
     val isSeen: Boolean,
     val progress: HistoryProgress?,
     val previewUrl: String? = null,
+    val isNsfwSource: Boolean = false,
 ) {
     val hasNumber: Boolean get() = number >= 0
 }

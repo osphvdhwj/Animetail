@@ -501,6 +501,7 @@
     <string name="download_queue_clear_errors">Clear errors</string>
     <string name="download_queue_device_storage">Device Storage</string>
     <string name="download_queue_active_downloads">Active Downloads</string>
+    <string name="download_queue_idle">Idle</string>
     <string name="download_queue_status_downloading">Downloading</string>
     <string name="download_queue_status_paused">Paused</string>
     <string name="download_queue_items_count">%1$d items (%2$s)</string>
@@ -522,6 +523,9 @@
     <string name="stats_top_studios_short">Top Studios</string>
     <string name="stats_score_distribution">Score Distribution (1–10)</string>
     <string name="stats_titles_with_updates">Titles with updates</string>
+    <string name="stats_all_time">All time</string>
+    <string name="stats_titles_started">Titles started</string>
+    <string name="stats_local_files">Local files</string>
     <string name="stats_all_time">All time</string>
     <string name="stats_status_distribution">Status Distribution</string>
 

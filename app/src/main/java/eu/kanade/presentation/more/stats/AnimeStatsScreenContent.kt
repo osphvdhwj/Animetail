@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -53,6 +54,13 @@ fun AnimeStatsScreenContent(
         contentPadding = paddingValues + PaddingValues(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
+        item(key = "scope") {
+            Text(
+                text = stringResource(TLMR.strings.stats_all_time),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         item(key = "overview") { OverviewSection(state.overview) }
         item(key = "titles_stats") { TitlesStats(state.titles) }
         item(key = "episodes_stats") { EpisodeStats(state.episodes) }
@@ -181,11 +189,11 @@ private fun LazyItemScope.TitlesStats(
             )
             StatsItem(
                 title = data.startedAnimeCount.toString(),
-                subtitle = stringResource(MR.strings.label_started),
+                subtitle = stringResource(TLMR.strings.stats_titles_started),
             )
             StatsItem(
                 title = data.localAnimeCount.toString(),
-                subtitle = stringResource(MR.strings.label_local),
+                subtitle = stringResource(TLMR.strings.stats_local_files),
             )
         }
     }

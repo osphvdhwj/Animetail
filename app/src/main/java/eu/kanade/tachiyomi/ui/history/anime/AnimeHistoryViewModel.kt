@@ -56,6 +56,7 @@ import tachiyomi.domain.items.episode.interactor.GetEpisode
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import eu.kanade.tachiyomi.source.anime.isNsfw
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -99,7 +100,12 @@ class AnimeHistoryViewModel(
                     _events.send(Event.InternalError)
                 }
                 .map { entries ->
-                    entries.map { it.toHistoryEntry(sourceManager.getOrStub(it.coverData.sourceId).name) }
+                    entries.map { entry ->
+                        val source = sourceManager.getOrStub(entry.coverData.sourceId)
+                        entry.toHistoryEntry(source.name).copy(
+                            isNsfwSource = runCatching { source.isNsfw() }.getOrDefault(false),
+                        )
+                    }
                 }
                 .flowOn(Dispatchers.IO)
         }

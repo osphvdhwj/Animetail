@@ -59,14 +59,14 @@ internal fun LibraryOverflowMenu(
             LibraryOverflowMenuItem(
                 icon = Icons.Rounded.Refresh,
                 title = stringResource(MR.strings.action_update_library),
-                summary = stringResource(TLMR.strings.library_menu_update_library_summary),
+                summary = null,
                 onClick = close(onUpdateLibrary),
             )
             if (categoryName != null) {
                 LibraryOverflowMenuItem(
                     icon = Icons.Rounded.Label,
                     title = stringResource(TLMR.strings.library_menu_update_category, categoryName),
-                    summary = stringResource(TLMR.strings.library_menu_update_category_summary),
+                    summary = null,
                     onClick = close(onUpdateCategory),
                 )
             }
@@ -74,29 +74,28 @@ internal fun LibraryOverflowMenu(
                 LibraryOverflowMenuItem(
                     icon = Icons.Rounded.TravelExplore,
                     title = stringResource(TLMR.strings.library_menu_check_every_entry),
-                    summary = stringResource(TLMR.strings.library_menu_check_every_entry_summary),
+                    summary = null,
                     onClick = close(onCheckEveryEntry),
                 )
             }
-            HorizontalDivider()
             if (onSyncLibrary != null) {
                 LibraryOverflowMenuItem(
                     icon = Icons.Rounded.Sync,
                     title = stringResource(TLMR.strings.sync_library),
-                    summary = stringResource(TLMR.strings.library_menu_sync_summary),
+                    summary = null,
                     onClick = close(onSyncLibrary),
                 )
             }
             LibraryOverflowMenuItem(
                 icon = Icons.Outlined.FolderOpen,
                 title = stringResource(MR.strings.pref_invalidate_download_cache),
-                summary = stringResource(TLMR.strings.library_menu_reindex_downloads_summary),
+                summary = null,
                 onClick = close(onReindexDownloads),
             )
             LibraryOverflowMenuItem(
                 icon = Icons.Outlined.Shuffle,
                 title = stringResource(MR.strings.action_open_random_manga),
-                summary = stringResource(TLMR.strings.library_menu_random_summary),
+                summary = null,
                 onClick = close(onOpenRandomEntry),
             )
         }

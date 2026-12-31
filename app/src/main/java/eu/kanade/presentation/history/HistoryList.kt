@@ -130,6 +130,7 @@ fun HistoryList(
                 .pointerInput(listState, selection) {
                     var currentY = 0f
                     var lastKey: String? = null
+                    // Near-edge auto-scroll during drag-select is not implemented in this pass.
                     detectDragGesturesAfterLongPress(
                         onDragStart = { offset ->
                             currentY = offset.y

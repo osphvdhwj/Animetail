@@ -386,7 +386,8 @@ data object DownloadsTab : Tab {
                         Text(pluralStringResource(TLMR.plurals.download_queue_items, totalCount, totalCount), fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                         Text(
                             if (totalCount == 0) stringResource(TLMR.strings.download_queue_no_active_downloads)
-                            else "$runningCount of 2 queues running",
+                            else if (runningCount == 0) stringResource(TLMR.strings.download_queue_idle)
+                            else pluralStringResource(TLMR.plurals.download_queue_queues_running, runningCount, runningCount),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -461,7 +462,7 @@ data object DownloadsTab : Tab {
                             label = stringResource(AYMR.strings.manga),
                             badgeCount = mangaDownloadCount,
                         ),
-                        PillTab(label = "Library"),
+                        PillTab(label = stringResource(MR.strings.label_library)),
                     ),
                     selectedIndex = if (libraryMode) 2 else state.currentPage,
                     onSelect = { index ->

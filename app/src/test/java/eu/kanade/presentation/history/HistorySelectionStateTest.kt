@@ -87,4 +87,23 @@ class HistorySelectionStateTest {
         state.selectAll()
         assertTrue(state.isSelected(listOf(1L, 2L)))
     }
+
+    @Test
+    fun dragOverRemovesOnSelectedStart() {
+        val state = stateWith(1L, 2L, 3L)
+        state.toggle(listOf(1L, 2L, 3L))
+        state.beginDragSelect(listOf(1L), "row-1")
+        state.dragOver(listOf(2L), "row-2")
+        assertFalse(state.isSelected(listOf(1L, 2L)))
+        state.endDragSelect()
+    }
+
+    @Test
+    fun contentChangeDropsStaleSelection() {
+        val state = stateWith(1L, 2L)
+        state.toggle(listOf(1L))
+        state.content = HistoryContent.from(listOf(entry(3L)))
+        assertFalse(state.isActive)
+        assertEquals(0, state.entries.size)
+    }
 }

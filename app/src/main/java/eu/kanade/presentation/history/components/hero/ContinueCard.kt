@@ -5,15 +5,25 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.domain.history.ContinueCardShape
 import eu.kanade.domain.history.HistoryEntry
@@ -22,8 +32,10 @@ import eu.kanade.presentation.history.components.progressText
 import eu.kanade.presentation.history.components.supportingLine
 import eu.kanade.presentation.history.continueActionLabel
 import eu.kanade.presentation.history.numberLabel
+import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 // Covers the lower half, where the text sits; it stays fairly dark higher up for a tall title on a short card.
 private val InfoShade = Brush.verticalGradient(
@@ -51,12 +63,19 @@ fun ContinueCard(
     val position = supportingLine(media.numberLabel(entry), media.progressText(entry))
     val resumeLabel = media.continueActionLabel()
     val description = listOf(entry.title, position, entry.sourceName).filter(String::isNotEmpty).joinToString()
+    val context = LocalContext.current
+    val blurAdultCovers by remember { context.appGraph.uiPreferences.historyBlurAdultCovers }.collectAsState()
+    var revealed by remember(entry.historyId) { mutableStateOf(false) }
+    val blurred = entry.isNsfwSource && blurAdultCovers && !revealed
+    val cardClick = {
+        if (blurred) revealed = true else onClick()
+    }
     val frame = modifier
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         .combinedClickable(
             onClickLabel = if (isCentered) resumeLabel else null,
-            onClick = onClick,
+            onClick = cardClick,
             onLongClickLabel = stringResource(MR.strings.action_menu),
             onLongClick = onLongClick,
         )
@@ -67,9 +86,20 @@ fun ContinueCard(
                 model = entry.coverData,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(if (blurred) 12.dp else 0.dp),
             )
             Box(Modifier.fillMaxSize().background(InfoShade))
+            if (blurred) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Visibility,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
             ContinueCardInfo(
                 title = entry.title,
                 position = position,
@@ -84,7 +114,8 @@ fun ContinueCard(
             entry = entry,
             position = position,
             resumeLabel = resumeLabel,
-            onResume = onClick,
+            onResume = cardClick,
+            blurred = blurred,
             modifier = frame,
         )
     }

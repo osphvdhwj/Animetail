@@ -49,6 +49,11 @@
         <item quantity="one">%d title</item>
         <item quantity="other">%d titles</item>
     </plurals>
+<plurals name="download_queue_items">
+        <item quantity="zero">No items</item>
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 <plurals name="cast_devices_available">
         <item quantity="one">%1$d device available</item>
         <item quantity="other">%1$d devices available</item>

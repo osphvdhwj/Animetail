@@ -506,12 +506,23 @@
     <string name="download_queue_items_count">%1$d items (%2$s)</string>
     <string name="download_queue_free_space">%1$s free</string>
     <string name="download_queue_free_space_unknown">Free space unknown</string>
+    <string name="download_queue_free_storage">Free storage</string>
+    <string name="download_queue_pause_all">Pause all</string>
+    <string name="download_queue_resume_all">Resume all</string>
+    <string name="download_queue_clear_queue">Clear queue</string>
+    <string name="download_queue_clear_queue_title">Clear download queue?</string>
+    <string name="download_queue_clear_queue_message">All queued anime and manga downloads will be removed.</string>
+    <string name="download_queue_no_active_downloads">No active downloads</string>
+    <string name="download_queue_idle">Idle</string>
+    <string name="download_queue_downloads_library">Downloads Library</string>
 
     <!-- Statistics -->
     <string name="stats_top_genres_themes">Top Genres &amp; Themes</string>
     <string name="stats_top_studios">Top Animation Studios</string>
     <string name="stats_top_studios_short">Top Studios</string>
     <string name="stats_score_distribution">Score Distribution (1–10)</string>
+    <string name="stats_titles_with_updates">Titles with updates</string>
+    <string name="stats_all_time">All time</string>
     <string name="stats_status_distribution">Status Distribution</string>
 
     <!-- Local video screen -->
@@ -633,7 +644,7 @@
   <string name="pref_manual_update_ignores_release_period">Check every entry when updating manually</string>
   <string name="pref_manual_update_ignores_release_period_summary">Updates you start yourself don\'t skip entries outside their predicted release time. Scheduled updates still do.</string>
   <string name="library_menu_update_library_summary">Look for new episodes or chapters in every category</string>
-  <string name="library_menu_update_category">Update “%1$s”</string>
+  <string name="library_menu_update_category">Update category “%1$s”</string>
   <string name="library_menu_update_category_summary">Only the entries in this tab</string>
   <string name="library_menu_check_every_entry">Check everything now</string>
   <string name="library_menu_check_every_entry_summary">Updates the library without skipping entries not expected to release today</string>

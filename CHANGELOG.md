@@ -125,6 +125,7 @@
 - Standardize app-bar overflow menus and shared dropdown sizing/item presentation to match original Animetail; preserve existing menu actions and custom workflows.
 - Route the Library overflow menu through the shared Animetail-style dropdown component.
 - Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
+- UI: neutralize Update card placeholder surfaces (cover placeholder grey instead of themed surface), unify card corner radius to 12dp, and unify grid spacing for Anime and Manga update cards.
 
 All notable changes to this project will be documented in this file.
 

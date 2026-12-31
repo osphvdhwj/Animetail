@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -161,24 +163,8 @@ fun AppBar(
     titleSurface: Boolean = true,
     compact: Boolean = false,
 ) {
-    // iOS Mode header collapse: the title shrinks and fades with the scroll offset using a spring.
+    // Top bar stays static: no scroll-driven title collapse, scale, or stretch.
     val iosConfig = LocalIosMode.current
-    val collapseTarget by remember(scrollBehavior, iosConfig.headerCollapseActive) {
-        derivedStateOf {
-            val behavior = scrollBehavior
-            if (behavior == null || !iosConfig.headerCollapseActive) {
-                0f
-            } else {
-                val limit = behavior.state.heightOffsetLimit
-                if (limit == 0f) 0f else (behavior.state.heightOffset / limit).coerceIn(0f, 1f)
-            }
-        }
-    }
-    val collapseProgress by animateFloatAsState(
-        targetValue = collapseTarget,
-        animationSpec = if (iosConfig.motionActive) iosStandardSpec() else tween(durationMillis = 0),
-        label = "ios_header_collapse",
-    )
 
     // The top bar has no full-width container. Only its floating controls draw a blurred
     // capsule, so the screen stays visible and transparent between and around them.
@@ -215,28 +201,30 @@ fun AppBar(
                 }
             },
             title = {
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        if (iosConfig.headerCollapseActive) {
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                            val titleScale = 1f - 0.18f * collapseProgress
-                            scaleX = titleScale
-                            scaleY = titleScale
-                            alpha = 1f - 0.9f * collapseProgress
-                        }
-                    },
-                ) {
-                    // iOS Mode keeps the title as plain text instead of a large floating capsule.
-                    if (titleSurface && !iosConfig.enabled) {
-                        FloatingTopBarPill { titleContent() }
+                // iOS Mode keeps the title as plain text instead of a large floating capsule.
+                if (titleSurface && !iosConfig.enabled) {
+                    FloatingTopBarPill { titleContent() }
+                } else {
+                    val titleStartOffset = if (iosConfig.enabled && navigateUp == null) {
+                        // Counter the TopAppBar's 16dp title inset down to the 8dp standard inset.
+                        DS.Spacing.topBarStartInset - DS.Spacing.lg
                     } else {
-                        Box(modifier = Modifier.padding(horizontal = DS.Spacing.xs)) {
-                            titleContent()
-                        }
+                        0.dp
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset(x = titleStartOffset)
+                            .then(if (iosConfig.enabled) Modifier else Modifier.padding(horizontal = DS.Spacing.xs)),
+                    ) {
+                        titleContent()
                     }
                 }
             },
-            actions = actions,
+            actions = {
+                actions()
+                // Consistent 8-12dp end inset so the 3-dots sits flush at the far right edge.
+                Spacer(modifier = Modifier.width(DS.Spacing.topBarEndInset))
+            },
             expandedHeight = if (compact) DS.Size.toolbarCompact else TopAppBarDefaults.TopAppBarExpandedHeight,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent,
@@ -289,22 +277,34 @@ fun TopBarBackdrop(
     tabs: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val backdropModifier = modifier
-        .fillMaxWidth()
-        .appearanceSurface(
-            shape = DS.radiusHeaderFlat,
-            containerColor = DS.Surface.raised(),
-            accentTint = MaterialTheme.colorScheme.primary,
-            borderColor = DS.Surface.outline(),
-            borderWidth = DS.strokeNone,
-            shadowElevation = DS.elevationNone,
-            category = AppearanceSurfaceCategory.TOP_BAR,
-        )
-    CompositionLocalProvider(LocalAppearanceBackdropBlur provides true) {
+    val iosEnabled = LocalIosMode.current.enabled
+    // iOS Mode detaches the category pill row from the header: no full-width dark slab, so the
+    // floating pills sit over the content with a clear gap below the top bar.
+    val backdropModifier = if (iosEnabled) {
+        modifier.fillMaxWidth()
+    } else {
+        modifier
+            .fillMaxWidth()
+            .appearanceSurface(
+                shape = DS.radiusHeaderFlat,
+                containerColor = DS.Surface.raised(),
+                accentTint = MaterialTheme.colorScheme.primary,
+                borderColor = DS.Surface.outline(),
+                borderWidth = DS.strokeNone,
+                shadowElevation = DS.elevationNone,
+                category = AppearanceSurfaceCategory.TOP_BAR,
+            )
+    }
+    val backdropBlur = if (iosEnabled) LocalAppearanceBackdropBlur.current else true
+    CompositionLocalProvider(LocalAppearanceBackdropBlur provides backdropBlur) {
         Column(modifier = backdropModifier) {
             content()
             if (tabs != null) {
-                Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap))
+                Spacer(
+                    modifier = Modifier.height(
+                        if (iosEnabled) DS.Spacing.categoryPillRowTopGap else DS.Spacing.switcherTabsGap,
+                    ),
+                )
                 tabs.invoke()
             }
         }

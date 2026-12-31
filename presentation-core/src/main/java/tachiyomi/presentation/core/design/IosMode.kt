@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,6 +127,25 @@ fun <T> iosSharedElementSpec(): AnimationSpec<T> =
 @Composable
 fun <T> iosThumbSpec(): AnimationSpec<T> =
     iosMotionSpring(dampingRatio = DS.Motion.thumbDamping, stiffness = DS.Motion.thumbStiffness)
+
+/** Critically damped spring for pill switchers and tab pills. No bounce or overshoot. */
+@Composable
+fun <T> iosPillSpec(): AnimationSpec<T> =
+    iosMotionSpring(dampingRatio = DS.Motion.pillDamping, stiffness = DS.Motion.pillStiffness)
+
+/** Neutral dark translucent capsule track for Telegram-style floating pills. */
+@Composable
+fun iosCapsuleContainerColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Color(0xFF141416).copy(alpha = 0.90f) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+}
+
+/** 1dp hairline border for the neutral capsule track. */
+@Composable
+fun iosCapsuleBorderColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+}
 
 /** Finite (enter/exit) variant of the standard iOS spring, for slide/fade transitions. */
 @Composable

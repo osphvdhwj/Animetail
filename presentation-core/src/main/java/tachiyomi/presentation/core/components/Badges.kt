@@ -1,5 +1,6 @@
 package tachiyomi.presentation.core.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -20,7 +21,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import tachiyomi.presentation.core.design.DS
-import tachiyomi.presentation.core.design.appearanceSurface
 
 @Composable
 fun BadgeGroup(
@@ -44,14 +44,8 @@ fun Badge(
     Text(
         text = text,
         modifier = modifier
-            .appearanceSurface(
-                shape = shape,
-                containerColor = color,
-                accentTint = color,
-                borderColor = color,
-                borderWidth = DS.strokeNone,
-                shadowElevation = DS.elevationNone,
-            )
+            // Solid high-contrast badge: never neutralized by the large-surface iOS treatment.
+            .background(color, shape)
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = textColor,
         fontWeight = FontWeight.Medium,
@@ -95,14 +89,8 @@ fun Badge(
         text = text,
         inlineContent = inlineContent,
         modifier = modifier
-            .appearanceSurface(
-                shape = shape,
-                containerColor = color,
-                accentTint = color,
-                borderColor = color,
-                borderWidth = DS.strokeNone,
-                shadowElevation = DS.elevationNone,
-            )
+            // Solid high-contrast badge: never neutralized by the large-surface iOS treatment.
+            .background(color, shape)
             .padding(horizontal = DS.Spacing.badgeHorizontal, vertical = DS.Spacing.badgeVertical),
         color = iconColor,
         fontWeight = FontWeight.Medium,

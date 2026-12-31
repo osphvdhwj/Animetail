@@ -84,6 +84,10 @@ object DS {
         val section get() = CoreDS.Spacing.section
         val screenHorizontal get() = CoreDS.Spacing.screenHorizontal
         val screenVertical get() = CoreDS.Spacing.screenVertical
+        val topBarStartInset get() = CoreDS.Spacing.topBarStartInset
+        val topBarEndInset get() = CoreDS.Spacing.topBarEndInset
+        val categoryPillRowInset get() = CoreDS.Spacing.categoryPillRowInset
+        val categoryPillRowTopGap get() = CoreDS.Spacing.categoryPillRowTopGap
         val listItemVertical get() = CoreDS.Spacing.listItemVertical
         val compactItemVertical get() = CoreDS.Spacing.compactItemVertical
         val tight get() = CoreDS.Spacing.tight
@@ -184,6 +188,9 @@ object DS {
         val toolbarCompact get() = CoreDS.Size.toolbarCompact
         val pillTabMinWidth get() = CoreDS.Size.pillTabMinWidth
         val segmentedOptionMinWidth get() = CoreDS.Size.segmentedOptionMinWidth
+        val segmentedVisualHeight get() = CoreDS.Size.segmentedVisualHeight
+        val pillTabVisualHeight get() = CoreDS.Size.pillTabVisualHeight
+        val pickerTouchHeight get() = CoreDS.Size.pickerTouchHeight
         val countBadgeMinSize get() = CoreDS.Size.countBadgeMinSize
         val logoHeaderIcon get() = CoreDS.Size.logoHeaderIcon
         val navigationItem get() = CoreDS.Size.navigationItem

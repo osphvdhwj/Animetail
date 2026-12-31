@@ -72,6 +72,7 @@ fun Screen.mangaUpdatesTab(
         content = { contentPadding, _ ->
             MangaUpdateScreen(
                 state = state,
+                outerPadding = contentPadding,
                 snackbarHostState = viewModel.snackbarHostState,
                 onQuickFilterSelected = viewModel::setQuickFilter,
                 onOpenMoreFilters = viewModel::showFilterDialog,
@@ -191,6 +192,5 @@ fun Screen.mangaUpdatesTab(
                 ),
             )
         },
-        navigateUp = navigateUp,
     )
 }

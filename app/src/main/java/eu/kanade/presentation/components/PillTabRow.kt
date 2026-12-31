@@ -1,34 +1,37 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
@@ -37,11 +40,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
-import eu.kanade.presentation.design.bouncyPress
 import kotlinx.coroutines.flow.first
 import tachiyomi.presentation.core.design.LocalIosMode
-import tachiyomi.presentation.core.design.iosThumbSpec
+import tachiyomi.presentation.core.design.iosCapsuleBorderColor
+import tachiyomi.presentation.core.design.iosCapsuleContainerColor
+import tachiyomi.presentation.core.design.iosMotionTween
+import tachiyomi.presentation.core.design.iosPillSpec
 import tachiyomi.presentation.core.design.rememberIosHaptics
 import kotlin.math.abs
 
@@ -71,10 +77,11 @@ internal fun pillUnselectedContentColor(): Color =
  * Shared scrollable pill tab row used for every tab/pager strip
  * (Library categories, Browse pager, History, Tracker, Stats, Updates, dialogs, and future screens).
  *
- * The row has no full-width capsule track. Each tab is a wide, thin pill, optional counts use the
- * shared [PillCountBadge]. Padding is applied as LazyRow content padding so the first and last
- * pills keep their edge gap, and the selected pill scrolls toward the viewport center with the
- * scroll delta clamped to 0..maxScroll by the lazy list itself.
+ * Each pill is a floating capsule with a neutral glass surface and a 1dp hairline border in iOS
+ * Mode. Padding is applied as LazyRow content padding so the first and last pills always keep
+ * their edge gap; the selected pill scrolls toward the viewport center with a critically damped
+ * spring, and the scroll delta is clamped by the lazy list to 0..maxScroll so the first pill is
+ * never pushed to a negative offset and the last pill is never cut at the end edge.
  */
 @Composable
 fun PillTabRow(
@@ -90,23 +97,16 @@ fun PillTabRow(
     if (tabs.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
     val iosConfig = LocalIosMode.current
-    val stretch = remember { Animatable(0f) }
-    val stretchSpec = iosThumbSpec<Float>()
-    var previousSelected by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected, iosConfig.motionActive) {
-        if (iosConfig.motionActive && selected != previousSelected) {
-            val direction = if (selected > previousSelected) 1f else -1f
-            stretch.snapTo(0.07f * direction)
-            stretch.animateTo(0f, stretchSpec)
-        }
-        previousSelected = selected
-    }
-    val selectedStretch = stretch.value
     val listState = rememberLazyListState()
+    val centerSpec = if (iosConfig.motionActive) {
+        iosPillSpec<Float>()
+    } else {
+        spring(dampingRatio = DS.Motion.pillDamping, stiffness = DS.Motion.pillStiffness)
+    }
     // Center the selected pill only with a scroll delta that the lazy list clamps to
     // [0, maxScroll]. Negative and oversized targets can therefore never push the first pill
     // off the start edge or cut the last pill at the end edge.
-    LaunchedEffect(selected, tabs.size, contentPadding) {
+    LaunchedEffect(selected, tabs.size, contentPadding, iosConfig.motionActive) {
         if (listState.layoutInfo.visibleItemsInfo.none { it.index == selected }) {
             listState.scrollToItem(selected)
         }
@@ -121,7 +121,7 @@ fun PillTabRow(
         // Positive delta scrolls forward (content moves left), negative delta scrolls back to 0.
         val delta = itemCenter - viewportWidth / 2f
         if (abs(delta) > 1f) {
-            listState.animateScrollBy(delta)
+            listState.animateScrollBy(delta, centerSpec)
         }
     }
 
@@ -136,7 +136,6 @@ fun PillTabRow(
             PillTabItem(
                 tab = tab,
                 selected = index == selected,
-                stretch = if (index == selected) selectedStretch else 0f,
                 onClick = { onSelect(index) },
             )
         }
@@ -147,68 +146,101 @@ fun PillTabRow(
 private fun PillTabItem(
     tab: PillTab,
     selected: Boolean,
-    stretch: Float = 0f,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberIosHaptics()
-    val selectedContainer = pillSelectedContainerColor()
-    val unselectedContent = pillUnselectedContentColor()
+    val iosConfig = LocalIosMode.current
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val selectedContainer = if (iosConfig.enabled) {
+        MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.26f else 0.16f)
+    } else {
+        pillSelectedContainerColor()
+    }
+    val unselectedContainer = if (iosConfig.enabled) {
+        iosCapsuleContainerColor().copy(alpha = 0.72f)
+    } else {
+        Color.Transparent
+    }
+    val selectedContent = if (iosConfig.enabled && !darkTheme) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        Color.White
+    }
+    val unselectedContent = if (iosConfig.enabled) {
+        if (darkTheme) Color.White.copy(alpha = 0.65f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+    } else {
+        pillUnselectedContentColor()
+    }
+    val colorSpec = if (iosConfig.motionActive) {
+        iosMotionTween(DS.Motion.durationTap)
+    } else {
+        DS.Motion.fast()
+    }
     val containerColor by animateColorAsState(
-        targetValue = if (selected) selectedContainer else Color.Transparent,
-        animationSpec = DS.Motion.fast(),
+        targetValue = if (selected) selectedContainer else unselectedContainer,
+        animationSpec = colorSpec,
         label = "pill_tab_container",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) Color.White else unselectedContent,
-        animationSpec = DS.Motion.fast(),
+        targetValue = if (selected) selectedContent else unselectedContent,
+        animationSpec = colorSpec,
         label = "pill_tab_content",
     )
+    val borderColor = if (iosConfig.enabled) {
+        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.36f) else iosCapsuleBorderColor()
+    } else {
+        Color.Transparent
+    }
+    val touchHeight = DS.Size.pickerTouchHeight
+    val visualHeight = DS.Size.pillTabVisualHeight
 
-    Surface(
-        onClick = {
-            haptics.tap()
-            onClick()
-        },
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-        interactionSource = interactionSource,
-        tonalElevation = DS.elevationNone,
+    // Outer 48dp touch target; inner 40dp visible capsule keeps the row compact and matches
+    // the top bar action buttons.
+    Box(
         modifier = Modifier
-            .graphicsLayer {
-                scaleX = 1f + stretch
-                scaleY = 1f - stretch * 0.6f
-            }
-            .bouncyPress(interactionSource = interactionSource)
+            .height(touchHeight)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true, color = contentColor),
+                role = Role.Tab,
+                onClick = {
+                    haptics.tap()
+                    onClick()
+                },
+            )
             .semantics {
                 role = Role.Tab
                 this.selected = selected
             },
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
                 .defaultMinSize(minWidth = DS.Size.pillTabMinWidth)
-                .padding(
-                    horizontal = DS.Spacing.lg,
-                    vertical = DS.Spacing.segmentedVertical,
-                ),
+                .height(visualHeight)
+                .clip(CircleShape)
+                .background(containerColor, CircleShape)
+                .then(
+                    if (iosConfig.enabled) Modifier.border(DS.strokeThin, borderColor, CircleShape) else Modifier,
+                )
+                .padding(horizontal = DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
         ) {
             Text(
                 text = tab.label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = contentColor,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Visible,
+                overflow = TextOverflow.Clip,
             )
             tab.badgeCount?.takeIf { it > 0 }?.let { count ->
                 PillCountBadge(
                     count = count,
                     selected = selected,
-                    contentColor = contentColor,
                 )
             }
         }

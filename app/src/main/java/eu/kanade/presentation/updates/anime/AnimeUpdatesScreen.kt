@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.components.calendar.rememberToday
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
 import eu.kanade.presentation.entries.components.EntryBottomActionMenu
 import eu.kanade.presentation.updates.components.UpdatesQuickFilterRow
@@ -69,12 +70,16 @@ fun AnimeUpdateScreen(
     onOpenEpisode: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
     onQuickFilterSelected: (UpdatesQuickFilter) -> Unit,
     onOpenMoreFilters: () -> Unit,
+    outerPadding: PaddingValues = PaddingValues(),
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })
 
     val unseenLabel = stringResource(AYMR.strings.unseen)
 
     Scaffold(
+        // Reserve the top bar and the bottom navigation overlay clearance from the tab host so
+        // no update content is drawn under or sliced by the top bar.
+        modifier = Modifier.padding(outerPadding),
         bottomBar = {
             AnimeUpdatesBottomBar(
                 selected = state.selected,
@@ -138,16 +143,16 @@ fun AnimeUpdateScreen(
                     FastScrollLazyVerticalGrid(
                         columns = GridCells.Fixed(if (compactDesign != null) columns else columns * 2),
                         contentPadding = PaddingValues(
-                            start = MaterialTheme.padding.medium,
-                            end = MaterialTheme.padding.medium,
-                            // The parent TabbedScreen already sits below the status bar and tabs.
+                            start = DS.Spacing.md,
+                            end = DS.Spacing.md,
+                            // The parent Scaffold already reserves the top bar inset.
                             top = 0.dp,
                             bottom = contentPadding.calculateBottomPadding(),
                         ),
                         verticalArrangement = Arrangement.spacedBy(
-                            compactDesign?.rowSpacing?.takeIf { columns == 1 } ?: MaterialTheme.padding.small,
+                            compactDesign?.rowSpacing?.takeIf { columns == 1 } ?: DS.Spacing.sm,
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.md),
                     ) {
                         item(key = "updates-quickFilter", span = {
                             GridItemSpan(maxLineSpan)

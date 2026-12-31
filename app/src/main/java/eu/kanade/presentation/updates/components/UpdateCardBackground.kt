@@ -1,5 +1,6 @@
 package eu.kanade.presentation.updates.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import eu.kanade.presentation.design.DS
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
@@ -31,10 +34,11 @@ internal fun UpdateFeatureBackground(
     seen: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().background(DS.SemanticColor.coverPlaceholder)) {
         AsyncImage(
             model = cover,
             contentDescription = null,
+            placeholder = ColorPainter(DS.SemanticColor.coverPlaceholder),
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (seen) SEEN_COVER_ALPHA else 1f),

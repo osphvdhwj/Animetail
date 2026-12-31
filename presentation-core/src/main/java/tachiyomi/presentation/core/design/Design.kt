@@ -116,6 +116,10 @@ object DS {
         val section = 24.dp
         val screenHorizontal = 16.dp
         val screenVertical = 16.dp
+        val topBarStartInset = 8.dp
+        val topBarEndInset = 4.dp
+        val categoryPillRowInset = 12.dp
+        val categoryPillRowTopGap = 12.dp
         val listItemVertical = 10.dp
         val compactItemVertical = 8.dp
         val tight = 2.dp
@@ -217,6 +221,9 @@ object DS {
         val toolbarCompact = 48.dp
         val pillTabMinWidth = 96.dp
         val segmentedOptionMinWidth = 84.dp
+        val segmentedVisualHeight = 44.dp
+        val pillTabVisualHeight = 40.dp
+        val pickerTouchHeight = 48.dp
         val countBadgeMinSize = 20.dp
         val logoHeaderIcon = 64.dp
         val navigationItem = 64.dp
@@ -551,6 +558,10 @@ object DS {
         /** Quick spring for sliding thumbs, indicators, and badge bumps. */
         const val thumbDamping = 0.86f
         const val thumbStiffness = 500f
+
+        /** Critically damped spring for pill switchers: no bounce or overshoot. */
+        const val pillDamping = 1.0f
+        const val pillStiffness = 500f
 
         /** Apple-like decelerating easing for iOS Mode fades and fades used on Tier 2. */
         val easingIos: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)

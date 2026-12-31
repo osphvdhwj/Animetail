@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.ui.graphics.painter.ColorPainter
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
@@ -94,13 +96,14 @@ fun UpdateGridCard(
             .fillMaxWidth()
             .aspectRatio(2f / 3f)
             .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(DS.SemanticColor.coverPlaceholder)
             .updateCardBorder(CardShape)
             .combinedClickable(onClick = onClick, onLongClick = longClick),
     ) {
         AsyncImage(
             model = cover,
             contentDescription = null,
+            placeholder = ColorPainter(DS.SemanticColor.coverPlaceholder),
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (seen) SEEN_COVER_ALPHA else 1f),

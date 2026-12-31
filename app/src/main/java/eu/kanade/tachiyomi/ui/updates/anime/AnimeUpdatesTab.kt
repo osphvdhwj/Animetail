@@ -81,6 +81,7 @@ fun Screen.animeUpdatesTab(
         content = { contentPadding, _ ->
             AnimeUpdateScreen(
                 state = state,
+                outerPadding = contentPadding,
                 snackbarHostState = viewModel.snackbarHostState,
                 onQuickFilterSelected = viewModel::setQuickFilter,
                 onOpenMoreFilters = viewModel::showFilterDialog,
@@ -215,6 +216,5 @@ fun Screen.animeUpdatesTab(
                 ),
             )
         },
-        navigateUp = navigateUp,
     )
 }

@@ -32,13 +32,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
 
-private val HeroShape = RoundedCornerShape(20.dp)
-private val WideShape = RoundedCornerShape(16.dp)
+private val HeroShape = RoundedCornerShape(12.dp)
+private val WideShape = RoundedCornerShape(12.dp)
 private val HeroHeight = 210.dp
 
 // Room under the text for the progress bar so it never touches the episode line.
@@ -106,7 +107,7 @@ fun UpdateFeatureCard(
                 },
             )
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(DS.SemanticColor.coverPlaceholder)
             .updateCardBorder(shape)
             .combinedClickable(onClick = onClick, onLongClick = longClick),
     ) {

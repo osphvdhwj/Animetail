@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
@@ -34,6 +35,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.plus
@@ -149,6 +151,13 @@ private fun CategoryContent(
             TextButton(enabled = selectedIds.size == 1, onClick = { categoriesState.firstOrNull { it.id in selectedIds }?.let(onClickRename) }) { Text(stringResource(MR.strings.action_rename_category)) }
         }
     }
+    // Name the unit of the switcher count so a number is not read as entries or episodes.
+    Text(
+        text = pluralStringResource(TLMR.plurals.category_count, categoriesState.size, categoriesState.size),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = DS.Spacing.md, vertical = DS.Spacing.xs),
+    )
     LazyColumn(
         modifier = Modifier.weight(1f),
         state = lazyListState,

@@ -5,6 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.PreferenceItem
@@ -37,6 +41,7 @@ fun CategorySettingsContent(
             preference = defaultPreference,
             entries = defaultEntries,
             title = stringResource(if (isAnime) AYMR.strings.default_anime_category else AYMR.strings.default_manga_category),
+            widget = { SettingsDisclosureChevron() },
         ),
         highlightKey = null,
     )
@@ -68,6 +73,7 @@ fun CategorySettingsContent(
         item = Preference.PreferenceItem.TextPreference(
             title = stringResource(if (isAnime) AYMR.strings.anime_categories else AYMR.strings.manga_categories),
             subtitle = getCategoriesLabel(categories, included, excluded),
+            widget = { SettingsDisclosureChevron() },
             onClick = { showCategoriesDialog = true },
         ),
         highlightKey = null,
@@ -90,5 +96,15 @@ fun CategorySettingsContent(
             title = stringResource(TLMR.strings.pref_show_hidden_categories),
         ),
         highlightKey = null,
+    )
+}
+
+/** Trailing chevron for clickable rows that open a dialog or a picker. */
+@Composable
+private fun SettingsDisclosureChevron() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

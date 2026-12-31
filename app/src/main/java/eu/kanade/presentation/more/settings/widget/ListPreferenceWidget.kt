@@ -37,6 +37,7 @@ fun <T> ListPreferenceWidget(
     subtitle: String?,
     icon: ImageVector?,
     entries: Map<out T, String>,
+    widget: @Composable (() -> Unit)? = null,
     onValueChange: (T) -> Unit,
 ) {
     var isDialogShown by remember { mutableStateOf(false) }
@@ -45,6 +46,7 @@ fun <T> ListPreferenceWidget(
         title = title,
         subtitle = subtitle,
         icon = icon,
+        widget = widget,
         onPreferenceClick = { isDialogShown = true },
     )
 

@@ -18,6 +18,12 @@ class HistorySelectionState {
     private var ids by mutableStateOf(emptySet<Long>())
     internal var content by mutableStateOf<HistoryContent?>(null)
 
+    /** Drag-paint selection state: when active, crossing rows applies [dragSelectTarget]. */
+    var dragSelecting by mutableStateOf(false)
+        private set
+    private var dragSelectTarget by mutableStateOf(true)
+    private val dragVisited = mutableSetOf<String>()
+
     val entries: List<HistoryEntry> get() = content?.selectedEntries(ids).orEmpty()
     val isActive: Boolean get() = ids.isNotEmpty() && entries.isNotEmpty()
 
@@ -27,12 +33,39 @@ class HistorySelectionState {
         ids = ids.toggled(historyIds)
     }
 
+    /** Start a paint-select gesture on [historyIds]. Decides add/remove from the row's current state. */
+    fun beginDragSelect(historyIds: List<Long>, key: String) {
+        if (!isActive) {
+            ids = ids + historyIds
+            dragSelectTarget = true
+        } else {
+            dragSelectTarget = !ids.containsAll(historyIds)
+            ids = if (dragSelectTarget) ids + historyIds else ids - historyIds.toSet()
+        }
+        dragVisited.clear()
+        dragVisited.add(key)
+        dragSelecting = true
+    }
+
+    /** Apply the current paint-select action to [historyIds] when crossing during drag. */
+    fun dragOver(historyIds: List<Long>, key: String) {
+        if (!dragSelecting || !dragVisited.add(key)) return
+        ids = if (dragSelectTarget) ids + historyIds else ids - historyIds.toSet()
+    }
+
+    fun endDragSelect() {
+        dragSelecting = false
+        dragVisited.clear()
+    }
+
     fun selectAll() {
         ids = content?.allEntries().orEmpty().mapTo(mutableSetOf()) { it.historyId }
     }
 
     fun clear() {
         ids = emptySet()
+        dragSelecting = false
+        dragVisited.clear()
     }
 }
 

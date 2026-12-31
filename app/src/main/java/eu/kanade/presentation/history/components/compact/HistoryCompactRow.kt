@@ -198,6 +198,7 @@ internal fun Modifier.selectableRow(
     historyIds: List<Long>,
     onResume: () -> Unit,
 ): Modifier {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isSelected = selection.isSelected(historyIds)
     return semantics { if (selection.isActive) selected = isSelected }
         .combinedClickable(
@@ -206,6 +207,9 @@ internal fun Modifier.selectableRow(
             ),
             onLongClickLabel = stringResource(TLMR.strings.history_select),
             onClick = { if (selection.isActive) selection.toggle(historyIds) else onResume() },
-            onLongClick = { selection.toggle(historyIds) },
+            onLongClick = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                selection.toggle(historyIds)
+            },
         )
 }

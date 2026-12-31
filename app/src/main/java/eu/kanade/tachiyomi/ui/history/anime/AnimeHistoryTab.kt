@@ -217,9 +217,8 @@ fun animeHistoryTab(
         actions =
         persistentListOf(
             historyLayoutAction(),
-            AppBar.Action(
+            AppBar.OverflowAction(
                 title = stringResource(MR.strings.pref_clear_history),
-                icon = Icons.Outlined.DeleteSweep,
                 onClick = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
             ),
         ),

@@ -68,7 +68,11 @@ fun HistoryEpisodeRow(
     val menuLabel = stringResource(MR.strings.action_menu)
     val selectLabel = stringResource(TLMR.strings.history_select)
     val selected = selection.isSelected(listOf(entry.historyId))
-    val onSelect = { selection.toggle(listOf(entry.historyId)) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val onSelect = {
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        selection.toggle(listOf(entry.historyId))
+    }
     val onClick = { if (selection.isActive) onSelect() else actions.onClickResume(entry) }
 
     Surface(

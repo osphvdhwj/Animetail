@@ -108,7 +108,7 @@ fun HistoryList(
             start = sideSpace + contentPadding.calculateStartPadding(layoutDirection),
             end = sideSpace + contentPadding.calculateEndPadding(layoutDirection),
             top = if (heroEntries != null) tabsHeight else DS.Spacing.sm,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp,
+            bottom = maxOf(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance) + 16.dp,
         )
         val insets = TimelineInsets(showRail = maxWidth >= MinWidthForRail)
         val maxCardHeight = maxHeight - chromeHeight - contentPadding.calculateBottomPadding() -
@@ -141,6 +141,7 @@ fun HistoryList(
             }
 
             content.days.forEachIndexed { index, day ->
+                val dayEntryIds = day.rows.flatMap { it.entryIds }
                 stickyHeader(key = "day-${day.date}", contentType = "header") {
                     HistoryDayHeader(
                         date = day.date,
@@ -148,6 +149,8 @@ fun HistoryList(
                         insets = insets,
                         isFirstDay = index == 0,
                         singleLine = layout == HistoryLayout.Compact,
+                        selected = selection.isSelected(dayEntryIds),
+                        onClick = { selection.toggle(dayEntryIds) },
                         modifier = Modifier.stickBelowTabs(
                             listState = listState,
                             key = "day-${day.date}",
@@ -166,7 +169,6 @@ fun HistoryList(
                     ) { rowIndex, row ->
                         HistoryCompactTitle(
                             modifier = Modifier
-                                .animateItem()
                                 .timelineRail(insets, railColor)
                                 .padding(insets.horizontal)
                                 .padding(top = 1.dp, bottom = if (rowIndex == day.rows.lastIndex) DS.Spacing.md else 1.dp),
@@ -188,7 +190,6 @@ fun HistoryList(
                 ) { row ->
                     HistoryTitleCard(
                         modifier = Modifier
-                            .animateItem()
                             .timelineRail(insets, railColor)
                             .padding(insets.horizontal)
                             .padding(vertical = 6.dp),

@@ -126,6 +126,7 @@
 - Route the Library overflow menu through the shared Animetail-style dropdown component.
 - Restore the original Animetail three-dot overflow menu presentation on Anime and Manga detail screens while preserving all Aniyomi Plus actions.
 - UI: neutralize Update card placeholder surfaces (cover placeholder grey instead of themed surface), unify card corner radius to 12dp, and unify grid spacing for Anime and Manga update cards.
+- UI: redesign History day headers to Google Photos style (clean left-aligned, transparent, primary day+date line, secondary muted "N titles" line, sticky, tap to select the date group). Remove animateItem from History list rows. Convert clear-history to the 3-dot overflow menu. Improve bottom clearance and haptics for selection entry.
 
 All notable changes to this project will be documented in this file.
 

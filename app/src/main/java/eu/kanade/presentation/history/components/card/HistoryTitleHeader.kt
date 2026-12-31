@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +49,7 @@ fun HistoryTitleHeader(
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -55,7 +58,10 @@ fun HistoryTitleHeader(
                 onClickLabel = stringResource(MR.strings.history_open_details),
                 onLongClickLabel = stringResource(TLMR.strings.history_select),
                 onClick = onClick,
-                onLongClick = onSelect,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSelect()
+                },
             ),
     ) {
         HistoryTitleBanner(art = entry.bannerArt, modifier = Modifier.fillMaxWidth().height(BannerHeight))

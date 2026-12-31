@@ -5,7 +5,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.max
 import androidx.compose.ui.util.fastForEach
 import eu.kanade.presentation.design.DS
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
@@ -98,45 +101,53 @@ fun AppStateBanners(
     val density = LocalDensity.current
     val mainInsets = WindowInsets.statusBars
     val mainInsetsTop = mainInsets.getTop(density)
-    SubcomposeLayout(modifier = modifier) { constraints ->
-        val indexingPlaceable = subcompose(0) {
-            FoldingWarningBannerSlot(visible = indexing) {
-                IndexingDownloadBanner(
-                    modifier = Modifier.windowInsetsPadding(mainInsets),
-                )
-            }
-        }.fastMap { it.measure(constraints) }
-        val indexingHeight = indexingPlaceable.fastMaxBy { it.height }?.height ?: 0
+    val statusBarColor = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(statusBarColor),
+    ) {
+        SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
+            val indexingPlaceable = subcompose(0) {
+                FoldingWarningBannerSlot(visible = indexing) {
+                    IndexingDownloadBanner(
+                        modifier = Modifier.windowInsetsPadding(mainInsets),
+                    )
+                }
+            }.fastMap { it.measure(constraints) }
+            val indexingHeight = indexingPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        val downloadedOnlyPlaceable = subcompose(1) {
-            FoldingWarningBannerSlot(visible = downloadedOnlyMode) {
-                val top = (mainInsetsTop - indexingHeight).coerceAtLeast(0)
-                DownloadedOnlyModeBanner(
-                    modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
-                )
-            }
-        }.fastMap { it.measure(constraints) }
-        val downloadedOnlyHeight = downloadedOnlyPlaceable.fastMaxBy { it.height }?.height ?: 0
+            val downloadedOnlyPlaceable = subcompose(1) {
+                FoldingWarningBannerSlot(visible = downloadedOnlyMode) {
+                    val top = (mainInsetsTop - indexingHeight).coerceAtLeast(0)
+                    DownloadedOnlyModeBanner(
+                        modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
+                    )
+                }
+            }.fastMap { it.measure(constraints) }
+            val downloadedOnlyHeight = downloadedOnlyPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        val incognitoPlaceable = subcompose(2) {
-            FoldingWarningBannerSlot(visible = incognitoMode) {
-                val top = (mainInsetsTop - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
-                IncognitoModeBanner(
-                    modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
-                )
-            }
-        }.fastMap { it.measure(constraints) }
-        val incognitoHeight = incognitoPlaceable.fastMaxBy { it.height }?.height ?: 0
+            val incognitoPlaceable = subcompose(2) {
+                FoldingWarningBannerSlot(visible = incognitoMode) {
+                    val top = (mainInsetsTop - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
+                    IncognitoModeBanner(
+                        modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
+                    )
+                }
+            }.fastMap { it.measure(constraints) }
+            val incognitoHeight = incognitoPlaceable.fastMaxBy { it.height }?.height ?: 0
 
-        layout(constraints.maxWidth, indexingHeight + downloadedOnlyHeight + incognitoHeight) {
-            indexingPlaceable.fastForEach {
-                it.place(0, 0)
-            }
-            downloadedOnlyPlaceable.fastForEach {
-                it.place(0, indexingHeight)
-            }
-            incognitoPlaceable.fastForEach {
-                it.place(0, indexingHeight + downloadedOnlyHeight)
+            val totalHeight = max(mainInsetsTop, indexingHeight + downloadedOnlyHeight + incognitoHeight)
+            layout(constraints.maxWidth, totalHeight) {
+                indexingPlaceable.fastForEach {
+                    it.place(0, 0)
+                }
+                downloadedOnlyPlaceable.fastForEach {
+                    it.place(0, indexingHeight)
+                }
+                incognitoPlaceable.fastForEach {
+                    it.place(0, indexingHeight + downloadedOnlyHeight)
+                }
             }
         }
     }

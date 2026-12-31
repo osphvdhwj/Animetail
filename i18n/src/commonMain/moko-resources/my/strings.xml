@@ -293,4 +293,7 @@
     <string name="ext_uninstall">သင့်ဖုန်းမှ ဖယ်ရှားရန်</string>
     <string name="theme_monet">Dynamic</string>
     <string name="label_auto">အလိုအလျောက်</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

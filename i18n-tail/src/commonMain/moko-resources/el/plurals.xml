@@ -4,4 +4,8 @@
     <item quantity="one">Επανάληψη %1$d απέτυχε η σελίδα…</item>
     <item quantity="other">Επανάληψη %1$d απέτυχε σελίδες…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

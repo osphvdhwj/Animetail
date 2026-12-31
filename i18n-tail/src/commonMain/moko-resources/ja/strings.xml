@@ -345,4 +345,8 @@
   <string name="pref_tracking_sync_enhanced">強化されたトラッカーからの進行状況を同期</string>
   <string name="pref_smart_sync_tracker">スマート同期シーズン</string>
   <string name="pref_smart_sync_tracker_summary">完了した項目をスキップして進行中のエントリで停止</string>
+    <string name="library_menu_update">Update</string>
+    <string name="library_menu_update_library_summary">Look for new episodes or chapters in every category</string>
+    <string name="library_menu_update_category">Update category “%1$s”</string>
+    <string name="library_menu_update_category_summary">Only the entries in this tab</string>
 </resources>

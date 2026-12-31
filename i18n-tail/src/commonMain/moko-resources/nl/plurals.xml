@@ -4,4 +4,8 @@
     <item quantity="one">Opnieuw proberen van %1$d mislukte pagina…</item>
     <item quantity="other">Opnieuw proberen %1$d mislukte pagina\'s…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

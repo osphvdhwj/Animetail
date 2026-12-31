@@ -663,4 +663,7 @@
     <string name="pref_tracking_summary">Yksisuuntainen synkronointi, paranneltu synkronointi</string>
     <string name="pref_library_summary">Kategoriat, globaalit päivitykset, luvun pyyhkäisy</string>
     <string name="action_bar_up_description">Navigoi ylös</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

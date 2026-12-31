@@ -8,4 +8,8 @@
     <item quantity="many">إعادة محاولة %1$d الصفحات الفاشلة…</item>
     <item quantity="other">إعادة محاولة %1$d الصفحات الفاشلة…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

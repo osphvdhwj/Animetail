@@ -888,4 +888,7 @@
     <string name="migrationListScreen.exitDialog.cancelLabel">रद्द गर्नुहोस्</string>
     <string name="migrationListScreen.migrateDialog.copyLabel">प्रतिलिपि गर्नुहोस्</string>
     <string name="migrationListScreen.matchWithoutChapterToast">कुनै अध्यायहरू फेला परेनन्, यो इन्ट्री स्थानान्तरणका लागि प्रयोग गर्न सकिँदैन</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

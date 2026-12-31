@@ -616,4 +616,7 @@
     <string name="label_upcoming">Etorkizunean</string>
     <string name="unlock_app_title">%s desblokeatu</string>
     <string name="action_copy_link">Esteka kopiatu</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

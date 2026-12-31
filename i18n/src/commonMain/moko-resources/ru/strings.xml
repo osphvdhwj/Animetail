@@ -953,4 +953,7 @@
     <string name="dual_page_view_never">Никогда</string>
     <string name="dual_page_view_always">Всегда</string>
     <string name="dual_page_view_wide">Когда экран широкий</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

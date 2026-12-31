@@ -346,4 +346,8 @@
   <string name="pref_tracking_sync_enhanced">Synchroniser la progression depuis les trackers améliorés</string>
   <string name="pref_smart_sync_tracker">Saison de synchronisation intelligente</string>
   <string name="pref_smart_sync_tracker_summary">Ignorer les éléments terminés et s\'arrêter à l\'entrée en cours</string>
+    <string name="library_menu_update">Update</string>
+    <string name="library_menu_update_library_summary">Look for new episodes or chapters in every category</string>
+    <string name="library_menu_update_category">Update category “%1$s”</string>
+    <string name="library_menu_update_category_summary">Only the entries in this tab</string>
 </resources>

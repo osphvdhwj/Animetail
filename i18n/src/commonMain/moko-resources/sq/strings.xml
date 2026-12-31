@@ -693,4 +693,7 @@
     <string name="track_activity_name">Gjurmuesi i identifikimit</string>
     <string name="pref_relative_format">Koha relative</string>
     <string name="pref_relative_format_summary">\"%1$s\" në vend të \"%2$s\"</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

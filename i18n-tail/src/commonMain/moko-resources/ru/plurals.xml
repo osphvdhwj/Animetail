@@ -6,4 +6,8 @@
     <item quantity="many">Повторная попытка %1$d не удалось страниц…</item>
     <item quantity="other">Повторная попытка %1$d не удалось страниц…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

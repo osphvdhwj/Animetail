@@ -395,4 +395,8 @@
   <string name="local_video_field_resolution">Resolution</string>
   <string name="local_video_field_size">Size</string>
   <string name="local_video_field_duration">Duration</string>
+    <string name="library_menu_update">Update</string>
+    <string name="library_menu_update_library_summary">Look for new episodes or chapters in every category</string>
+    <string name="library_menu_update_category">Update category “%1$s”</string>
+    <string name="library_menu_update_category_summary">Only the entries in this tab</string>
 </resources>

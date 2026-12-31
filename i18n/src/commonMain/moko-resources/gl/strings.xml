@@ -854,4 +854,7 @@
     <string name="clear_database_text">Estás a piques de borrar elementos da túa base de datos</string>
     <string name="clear_database_history_warning">Perderás os capítulos lidos e o progreso de lectura das obras que non estén na biblioteca</string>
     <string name="clear_db_exclude_read">Conservar as obras con capítulos lidos</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

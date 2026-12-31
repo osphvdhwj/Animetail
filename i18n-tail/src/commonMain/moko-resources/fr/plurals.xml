@@ -4,4 +4,8 @@
     <item quantity="one">Réessayer la page %1$d a échoué…</item>
     <item quantity="other">Réessayer %1$d pages échouées…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

@@ -5,4 +5,8 @@
     <item quantity="few">Reîncercare %1$d pagini eșuate…</item>
     <item quantity="other">Reîncercare %1$d pagini eșuate…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

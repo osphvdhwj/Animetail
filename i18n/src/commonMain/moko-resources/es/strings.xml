@@ -961,4 +961,7 @@
     <string name="donationCampaign.paragraph3">De todas formas, Animetail seguirá siendo mantenido por mí y los voluntarios, y se mantendrá como código abierto.</string>
     <string name="donationCampaign.dismiss">Descartar</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
 </resources>

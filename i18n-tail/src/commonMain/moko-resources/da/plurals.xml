@@ -4,4 +4,8 @@
     <item quantity="one">Gentagelse af %1$d mislykkedes side…</item>
     <item quantity="other">Prøver %1$d mislykkede sider…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

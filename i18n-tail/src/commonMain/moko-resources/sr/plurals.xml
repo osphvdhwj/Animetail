@@ -5,4 +5,8 @@
     <item quantity="few">Retrying %1$d failed pages…</item>
     <item quantity="other">Retrying %1$d failed pages…</item>
   </plurals>
+    <plurals name="category_count">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+</plurals>
 </resources>

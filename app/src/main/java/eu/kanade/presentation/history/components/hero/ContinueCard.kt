@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.domain.history.ContinueCardShape
@@ -65,8 +66,20 @@ fun ContinueCard(
     val description = listOf(entry.title, position, entry.sourceName).filter(String::isNotEmpty).joinToString()
     val context = LocalContext.current
     val blurAdultCovers by remember { context.appGraph.uiPreferences.historyBlurAdultCovers }.collectAsState()
+    // Keyed by history id so a pager page reused for another entry starts blurred again.
     var revealed by remember(entry.historyId) { mutableStateOf(false) }
-    val blurred = entry.isNsfwSource && blurAdultCovers && !revealed
+    val blurEnabled = entry.isNsfwSource && blurAdultCovers
+    val blurred = blurEnabled && !revealed
+    val revealLabel = stringResource(MR.strings.history_reveal_cover)
+    val coverStateLabel = stringResource(
+        if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
+    )
+    val tapLabel = when {
+        blurred -> revealLabel
+        isCentered -> resumeLabel
+        else -> null
+    }
+    val displayResumeLabel = if (blurred) revealLabel else resumeLabel
     val cardClick = {
         if (blurred) revealed = true else onClick()
     }
@@ -74,12 +87,15 @@ fun ContinueCard(
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         .combinedClickable(
-            onClickLabel = if (isCentered) resumeLabel else null,
+            onClickLabel = tapLabel,
             onClick = cardClick,
             onLongClickLabel = stringResource(MR.strings.action_menu),
             onLongClick = onLongClick,
         )
-        .semantics(mergeDescendants = true) { contentDescription = description }
+        .semantics(mergeDescendants = true) {
+            contentDescription = description
+            if (blurEnabled) stateDescription = coverStateLabel
+        }
     when (shape) {
         ContinueCardShape.Poster -> Box(frame) {
             AsyncImage(
@@ -104,8 +120,8 @@ fun ContinueCard(
                 title = entry.title,
                 position = position,
                 progress = entry.progress?.fraction,
-                resumeLabel = resumeLabel,
-                onResume = onClick,
+                resumeLabel = displayResumeLabel,
+                onResume = cardClick,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -113,7 +129,7 @@ fun ContinueCard(
         ContinueCardShape.Wide -> ContinueCardWide(
             entry = entry,
             position = position,
-            resumeLabel = resumeLabel,
+            resumeLabel = displayResumeLabel,
             onResume = cardClick,
             blurred = blurred,
             modifier = frame,

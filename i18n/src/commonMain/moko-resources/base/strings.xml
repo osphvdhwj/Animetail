@@ -1217,6 +1217,9 @@
     <string name="history_remove_all_of_title">Remove all history of this title</string>
     <string name="history_show_more">Show %1$d more</string>
     <string name="history_show_less">Show less</string>
+    <string name="history_reveal_cover">Show cover</string>
+    <string name="history_cover_hidden">Cover hidden</string>
+    <string name="history_cover_shown">Cover shown</string>
     <string name="history_last_opened">last opened %1$s</string>
     <string name="follow_system">Follow system</string>
     <!-- "Follow" as in "adhere to", "align with" (the language default) -->

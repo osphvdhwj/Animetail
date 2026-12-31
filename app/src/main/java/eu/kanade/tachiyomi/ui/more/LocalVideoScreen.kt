@@ -2121,38 +2121,11 @@ object LocalVideoScreen : Screen() {
                             }
                         }
                         if (selectedVideoUris.isEmpty()) {
-                        AppIconButton(onClick = { navigator.push(PlayerSettingsLocalMediaScreen) }) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "Browser settings")
-                        }
+                        // Keep only search inline so the title never clips on narrow screens.
+                        // Settings, layout, columns, and sort live in the overflow menu.
                         AppIconButton(onClick = { searchVisible = !searchVisible; if (!searchVisible) searchQuery = "" }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(TLMR.strings.local_video_search))
                         }
-                        AppIconButton(onClick = {
-                            gridView = !gridView
-                            playerPreferences.localVideoGridView().set(gridView)
-                        }) {
-                            Icon(
-                                if (gridView) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
-                                contentDescription = stringResource(if (gridView) TLMR.strings.local_video_list_view else TLMR.strings.local_video_grid_view),
-                            )
-                        }
-                        if (gridView) {
-                            val folderDestination = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.FILES
-                            val columns = if (folderDestination) folderGridColumns else videoGridColumns
-                            TextButton(onClick = {
-                                if (folderDestination) {
-                                    folderGridColumns = LocalMediaBrowserGridColumns.next(folderGridColumns)
-                                    playerPreferences.localVideoFolderGridColumns().set(folderGridColumns)
-                                } else {
-                                    videoGridColumns = LocalMediaBrowserGridColumns.next(videoGridColumns)
-                                    playerPreferences.localVideoVideoGridColumns().set(videoGridColumns)
-                                }
-                            }) {
-                                Text("$columns columns")
-                            }
-                        }
-                        AppIconButton(onClick = { sortDialogVisible = true }) {
-                            Icon(Icons.Rounded.Sort, contentDescription = stringResource(TLMR.strings.local_video_sort_view_options))
                         }
                         if (sortDialogVisible) {
                             LocalVideoSortDialog(
@@ -2210,7 +2183,6 @@ object LocalVideoScreen : Screen() {
                                 onDismiss = { sortDialogVisible = false },
                             )
                         }
-                        }
                         var moreMenuExpanded by remember { mutableStateOf(false) }
                         Box {
                             AppIconButton(onClick = { moreMenuExpanded = true }) {
@@ -2219,6 +2191,50 @@ object LocalVideoScreen : Screen() {
                             DropdownMenu(
                                     offset = androidx.compose.ui.unit.DpOffset.Zero,
                                     expanded = moreMenuExpanded, onDismissRequest = { moreMenuExpanded = false }) {
+                                if (selectedVideoUris.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = { Text("Browser settings") },
+                                    leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; navigator.push(PlayerSettingsLocalMediaScreen) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (gridView) TLMR.strings.local_video_list_view else TLMR.strings.local_video_grid_view)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            if (gridView) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        gridView = !gridView
+                                        playerPreferences.localVideoGridView().set(gridView)
+                                    },
+                                )
+                                if (gridView) {
+                                    val folderDestination = selectedPage == LocalVideoPage.FOLDERS || selectedPage == LocalVideoPage.FILES
+                                    val columns = if (folderDestination) folderGridColumns else videoGridColumns
+                                    DropdownMenuItem(
+                                        text = { Text("$columns columns") },
+                                        leadingIcon = { Icon(Icons.Outlined.GridView, contentDescription = null) },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            if (folderDestination) {
+                                                folderGridColumns = LocalMediaBrowserGridColumns.next(folderGridColumns)
+                                                playerPreferences.localVideoFolderGridColumns().set(folderGridColumns)
+                                            } else {
+                                                videoGridColumns = LocalMediaBrowserGridColumns.next(videoGridColumns)
+                                                playerPreferences.localVideoVideoGridColumns().set(videoGridColumns)
+                                            }
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(TLMR.strings.local_video_sort_view_options)) },
+                                    leadingIcon = { Icon(Icons.Rounded.Sort, contentDescription = null) },
+                                    onClick = { moreMenuExpanded = false; sortDialogVisible = true },
+                                )
+                                }
                                 DropdownMenuItem(
                                     text = { Text("Open media file") },
                                     leadingIcon = { Icon(Icons.Outlined.VideoFile, contentDescription = null) },

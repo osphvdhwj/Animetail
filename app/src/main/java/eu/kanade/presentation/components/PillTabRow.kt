@@ -31,7 +31,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
@@ -51,6 +57,8 @@ import tachiyomi.presentation.core.design.iosMotionTween
 import tachiyomi.presentation.core.design.iosPillSpec
 import tachiyomi.presentation.core.design.rememberIosHaptics
 import kotlin.math.abs
+
+private val PillEdgeFade = 20.dp
 
 @Immutable
 data class PillTab(
@@ -126,9 +134,44 @@ fun PillTabRow(
         }
     }
 
+    val canScrollBackward = listState.canScrollBackward
+    val canScrollForward = listState.canScrollForward
+    // Fade the viewport edges while more pills exist, so a pill that peeks past an edge fades out
+    // instead of being cut mid-word. No layer is added when every pill fits on screen.
+    val edgeFade = if (canScrollBackward || canScrollForward) {
+        val fadePx = with(LocalDensity.current) { PillEdgeFade.toPx() }
+        Modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (canScrollBackward) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Black, Color.Transparent),
+                            startX = 0f,
+                            endX = fadePx,
+                        ),
+                        blendMode = BlendMode.DstOut,
+                    )
+                }
+                if (canScrollForward) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, Color.Black),
+                            startX = size.width - fadePx,
+                            endX = size.width,
+                        ),
+                        blendMode = BlendMode.DstOut,
+                    )
+                }
+            }
+    } else {
+        Modifier
+    }
+
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(edgeFade),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,

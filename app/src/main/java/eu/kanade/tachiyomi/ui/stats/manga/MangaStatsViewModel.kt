@@ -58,13 +58,13 @@ class MangaStatsViewModel(
 
             val meanScore = getTrackMeanScore(scoredMangaTrackerMap)
 
-            val readingCount = distinctLibraryManga.count { it.hasStarted && it.unreadCount > 0L }
             val completedCount = distinctLibraryManga.count {
                 it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
             }
-            val planToReadCount = distinctLibraryManga.count { !it.hasStarted }
-            val onHoldCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.ON_HIATUS }
-            val droppedCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.CANCELLED }
+            val readingCount = distinctLibraryManga.count { it.hasStarted && it.unreadCount > 0L && it.manga.status.toInt() != SManga.COMPLETED }
+            val onHoldCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.ON_HIATUS && !(it.hasStarted && it.unreadCount > 0L) && !(it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L) }
+            val droppedCount = distinctLibraryManga.count { it.manga.status.toInt() == SManga.CANCELLED && !(it.hasStarted && it.unreadCount > 0L) && !(it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L) && it.manga.status.toInt() != SManga.ON_HIATUS }
+            val planToReadCount = distinctLibraryManga.size - completedCount - readingCount - onHoldCount - droppedCount
 
             // Extract genres & score distribution via Rust native aggregation
             val rawGenres = distinctLibraryManga.flatMap { it.manga.genre.orEmpty() }

@@ -59,6 +59,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,6 +79,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -104,6 +111,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import mihon.app.di.appGraph
@@ -202,7 +210,7 @@ data object DownloadsTab : Tab {
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "Downloads",
+                                    text = stringResource(MR.strings.label_download_queue),
                                     maxLines = 1,
                                     modifier = Modifier.weight(1f, false),
                                     overflow = TextOverflow.Ellipsis,
@@ -231,7 +239,7 @@ data object DownloadsTab : Tab {
                             }) {
                                 androidx.compose.material3.Icon(
                                     imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
-                                    contentDescription = "Start"
+                                    contentDescription = stringResource(MR.strings.action_start)
                                 )
                             }
                             AppIconButton(onClick = {
@@ -242,7 +250,7 @@ data object DownloadsTab : Tab {
                             }) {
                                 androidx.compose.material3.Icon(
                                     imageVector = androidx.compose.material.icons.Icons.Outlined.Pause,
-                                    contentDescription = "Pause"
+                                    contentDescription = stringResource(MR.strings.action_pause)
                                 )
                             }
                             AppIconButton(onClick = {
@@ -253,7 +261,7 @@ data object DownloadsTab : Tab {
                             }) {
                                 androidx.compose.material3.Icon(
                                     imageVector = androidx.compose.material.icons.Icons.Outlined.Delete,
-                                    contentDescription = "Delete"
+                                    contentDescription = stringResource(MR.strings.action_delete)
                                 )
                             }
                         } else if (libraryMode) {
@@ -352,7 +360,18 @@ data object DownloadsTab : Tab {
                     end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
                 ),
             ) {
-                val freeSpace = remember { getFreeStorageSpace() }
+                var freeSpace by remember { mutableStateOf(getFreeStorageSpace()) }
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) freeSpace = getFreeStorageSpace()
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                LaunchedEffect(animeDownloadCount, mangaDownloadCount) {
+                    freeSpace = getFreeStorageSpace()
+                }
                 val totalCount = animeDownloadCount + mangaDownloadCount
                 val runningCount = listOf(animeIsRunning, mangaIsRunning).count { it }
                 Row(
@@ -363,14 +382,18 @@ data object DownloadsTab : Tab {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("DOWNLOAD QUEUE", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("$totalCount items", fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("$runningCount of 2 queues running", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(TLMR.strings.download_queue_active_downloads).uppercase(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(pluralStringResource(TLMR.plurals.download_queue_items, totalCount, totalCount), fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            if (totalCount == 0) stringResource(TLMR.strings.download_queue_no_active_downloads)
+                            else "$runningCount of 2 queues running",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        Text("DEVICE SPACE", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(freeSpace ?: "Unavailable", fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Free storage", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(TLMR.strings.download_queue_device_storage).uppercase(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(freeSpace ?: stringResource(TLMR.strings.download_queue_free_space_unknown), fontSize = 21.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(TLMR.strings.download_queue_free_storage), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -390,35 +413,37 @@ data object DownloadsTab : Tab {
                                 mangaScreenModel.startDownloads()
                             }
                         },
+                        enabled = totalCount > 0,
                         shape = DS.radiusMedium,
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                     ) {
                         Icon(if (animeIsRunning || mangaIsRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow, contentDescription = null)
-                        Text(if (animeIsRunning || mangaIsRunning) "Pause all" else "Resume all", modifier = Modifier.padding(start = 6.dp))
+                        Text(if (animeIsRunning || mangaIsRunning) stringResource(TLMR.strings.download_queue_pause_all) else stringResource(TLMR.strings.download_queue_resume_all), modifier = Modifier.padding(start = 6.dp))
                     }
                     var showClearQueueDialog by remember { mutableStateOf(false) }
                     OutlinedButton(
                         onClick = { showClearQueueDialog = true },
+                        enabled = totalCount > 0,
                         shape = DS.radiusMedium,
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                     ) {
                         Icon(Icons.Outlined.Delete, contentDescription = null)
-                        Text("Clear queue", modifier = Modifier.padding(start = 6.dp))
+                        Text(stringResource(TLMR.strings.download_queue_clear_queue), modifier = Modifier.padding(start = 6.dp))
                     }
                     if (showClearQueueDialog) {
                         androidx.compose.material3.AlertDialog(
                             onDismissRequest = { showClearQueueDialog = false },
-                            title = { Text("Clear download queue?") },
-                            text = { Text("All queued anime and manga downloads will be removed.") },
+                            title = { Text(stringResource(TLMR.strings.download_queue_clear_queue_title)) },
+                            text = { Text(stringResource(TLMR.strings.download_queue_clear_queue_message)) },
                             confirmButton = {
                                 androidx.compose.material3.TextButton(onClick = {
                                     animeScreenModel.clearQueue()
                                     mangaScreenModel.clearQueue()
                                     showClearQueueDialog = false
-                                }) { Text("Clear") }
+                                }) { Text(stringResource(TLMR.strings.download_queue_clear_queue)) }
                             },
                             dismissButton = {
-                                androidx.compose.material3.TextButton(onClick = { showClearQueueDialog = false }) { Text("Cancel") }
+                                androidx.compose.material3.TextButton(onClick = { showClearQueueDialog = false }) { Text(stringResource(MR.strings.action_cancel)) }
                             },
                         )
                     }
@@ -566,7 +591,7 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
-                        title = "Downloads Library",
+                        title = stringResource(TLMR.strings.download_queue_downloads_library),
                         onClick = onOpenLibrary,
                     ),
                     AppBar.OverflowAction(
@@ -588,7 +613,7 @@ data object DownloadsTab : Tab {
                 ),
             )
         } else {
-            AppBarActions(persistentListOf(AppBar.OverflowAction(title = "Downloads Library", onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(TLMR.strings.download_queue_downloads_library), onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 
@@ -669,7 +694,7 @@ data object DownloadsTab : Tab {
                         onClick = { sortExpanded = true },
                     ),
                     AppBar.OverflowAction(
-                        title = "Downloads Library",
+                        title = stringResource(TLMR.strings.download_queue_downloads_library),
                         onClick = onOpenLibrary,
                     ),
                     AppBar.OverflowAction(
@@ -691,7 +716,7 @@ data object DownloadsTab : Tab {
                 ),
             )
         } else {
-            AppBarActions(persistentListOf(AppBar.OverflowAction(title = "Downloads Library", onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
+            AppBarActions(persistentListOf(AppBar.OverflowAction(title = stringResource(TLMR.strings.download_queue_downloads_library), onClick = onOpenLibrary), AppBar.OverflowAction(title = stringResource(MR.strings.download_settings), onClick = onSettingsClick)))
         }
     }
 

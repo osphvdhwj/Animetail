@@ -18,6 +18,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +80,10 @@ fun HistoryDayHeader(
                 top = if (isCompact) 6.dp else DS.Spacing.md,
                 bottom = if (isCompact) 6.dp else 10.dp,
             )
-            .semantics(mergeDescendants = true) { heading() },
+            .semantics(mergeDescendants = true) {
+                heading()
+                selected = selected
+            },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(

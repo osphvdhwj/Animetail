@@ -190,6 +190,8 @@ class UiPreferences(
 
     val historyLayout: Preference<HistoryLayout> = preferenceStore.getEnum("history_layout", HistoryLayout.Detailed)
 
+    val historyBlurAdultCovers: Preference<Boolean> = preferenceStore.getBoolean("history_blur_adult_covers", true)
+
     val homeShowFeatured: Preference<Boolean> = preferenceStore.getBoolean("home_show_featured", true)
     val homeShowContinue: Preference<Boolean> = preferenceStore.getBoolean("home_show_continue", true)
     val homeShowAiringToday: Preference<Boolean> = preferenceStore.getBoolean("home_show_airing_today", true)

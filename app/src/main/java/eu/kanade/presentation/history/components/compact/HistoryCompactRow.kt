@@ -155,6 +155,20 @@ private fun CompactCover(entry: HistoryEntry, selected: Boolean, modifier: Modif
             model = entry.coverData,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            error = {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(colors.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(eu.kanade.tachiyomi.R.drawable.cover_error_vector),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            },
             modifier = Modifier.size(width = CoverWidth, height = 70.dp).background(colors.surfaceContainerHighest),
         )
         if (selected) HistorySelectedMark()

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -212,6 +213,7 @@ private fun PillTabItem(
             .semantics {
                 role = Role.Tab
                 this.selected = selected
+                contentDescription = tab.label
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -235,7 +237,7 @@ private fun PillTabItem(
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
             tab.badgeCount?.takeIf { it > 0 }?.let { count ->
                 PillCountBadge(

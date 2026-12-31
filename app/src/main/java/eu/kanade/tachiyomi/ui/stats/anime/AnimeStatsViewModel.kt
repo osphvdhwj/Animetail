@@ -59,13 +59,13 @@ class AnimeStatsViewModel(
 
             val meanScore = getTrackMeanScore(scoredAnimeTrackerMap)
 
-            val watchingCount = distinctLibraryAnime.count { it.hasStarted && it.unseenCount > 0L }
             val completedCount = distinctLibraryAnime.count {
                 it.anime.status.toInt() == SAnime.COMPLETED && it.unseenCount == 0L
             }
-            val planToWatchCount = distinctLibraryAnime.count { !it.hasStarted }
-            val onHoldCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.ON_HIATUS }
-            val droppedCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.CANCELLED }
+            val watchingCount = distinctLibraryAnime.count { it.hasStarted && it.unseenCount > 0L && it.anime.status.toInt() != SAnime.COMPLETED }
+            val onHoldCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.ON_HIATUS && !(it.hasStarted && it.unseenCount > 0L) && !(it.anime.status.toInt() == SAnime.COMPLETED && it.unseenCount == 0L) }
+            val droppedCount = distinctLibraryAnime.count { it.anime.status.toInt() == SAnime.CANCELLED && !(it.hasStarted && it.unseenCount > 0L) && !(it.anime.status.toInt() == SAnime.COMPLETED && it.unseenCount == 0L) && it.anime.status.toInt() != SAnime.ON_HIATUS }
+            val planToWatchCount = distinctLibraryAnime.size - completedCount - watchingCount - onHoldCount - droppedCount
 
             // Extract genres & studios via Rust native aggregation
             val rawGenres = distinctLibraryAnime.flatMap { it.anime.genre.orEmpty() }

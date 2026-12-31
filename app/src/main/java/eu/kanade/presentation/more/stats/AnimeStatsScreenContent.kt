@@ -177,7 +177,7 @@ private fun LazyItemScope.TitlesStats(
         ) {
             StatsItem(
                 title = data.globalUpdateItemCount.toString(),
-                subtitle = "In Library Updates",
+                subtitle = stringResource(TLMR.strings.stats_titles_with_updates),
             )
             StatsItem(
                 title = data.startedAnimeCount.toString(),

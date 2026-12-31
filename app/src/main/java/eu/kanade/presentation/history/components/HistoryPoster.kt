@@ -32,20 +32,7 @@ fun HistoryPoster(
         model = cover,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
-        error = {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.cover_error_vector),
-                    contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
+        error = painterResource(R.drawable.cover_error_vector),
         modifier = modifier
             .shadow(6.dp, shape)
             .clip(shape)

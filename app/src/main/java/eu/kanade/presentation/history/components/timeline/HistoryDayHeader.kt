@@ -82,7 +82,7 @@ fun HistoryDayHeader(
             )
             .semantics(mergeDescendants = true) {
                 heading()
-                selected = selected
+                this.selected = selected
             },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

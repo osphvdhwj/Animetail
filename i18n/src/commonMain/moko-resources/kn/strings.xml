@@ -499,6 +499,7 @@
     <string name="restrictions">ನಿರ್ಬಂಧಗಳು: %s</string>
     <string name="action_start_downloading_now">ಈಗಲೇ ಡೌನ್‌ಲೋಡ್ ಪ್ರಾರಂಭಿಸಿ</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

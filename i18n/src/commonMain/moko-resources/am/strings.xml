@@ -276,6 +276,7 @@
     <string name="backup_restore_missing_sources">የጠፋ ምንጮች:</string>
     <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘም ፡፡</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

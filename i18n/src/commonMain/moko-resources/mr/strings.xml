@@ -214,6 +214,7 @@
     <string name="action_filter_tracked">ट्रॅक केले</string>
     <string name="action_filter_interval_custom">कस्टमाईज्ड फेच इंटरवल</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

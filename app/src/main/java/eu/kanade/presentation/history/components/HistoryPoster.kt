@@ -25,7 +25,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -65,6 +69,8 @@ fun HistoryPoster(
     val coverStateLabel = stringResource(
         if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
     )
+    val revealLabel = stringResource(MR.strings.history_reveal_cover)
+    val hideLabel = stringResource(MR.strings.history_hide_cover)
 
     Box(
         modifier = modifier
@@ -72,13 +78,26 @@ fun HistoryPoster(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics(mergeDescendants = true) {
-                if (shouldBlur) stateDescription = coverStateLabel
+                if (shouldBlur) {
+                    contentDescription = coverStateLabel
+                    stateDescription = coverStateLabel
+                    liveRegion = LiveRegionMode.Polite
+                    customActions = buildList {
+                        if (blurred) {
+                            add(CustomAccessibilityAction(revealLabel) { revealed = true; true })
+                        } else {
+                            add(CustomAccessibilityAction(hideLabel) { revealed = false; true })
+                        }
+                    }
+                } else {
+                    contentDescription = contentDescription
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
             model = cover,
-            contentDescription = contentDescription,
+            contentDescription = if (blurred) null else contentDescription,
             contentScale = ContentScale.Crop,
             error = painterResource(R.drawable.cover_error_vector),
             modifier = Modifier

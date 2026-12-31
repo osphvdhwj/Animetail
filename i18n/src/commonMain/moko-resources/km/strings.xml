@@ -207,6 +207,7 @@
     <string name="delete_category">លុបថ្នាក់ក្រម</string>
     <string name="action_sort_next_updated">ភាគថ្មីរំពឹងទុកនៅ</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

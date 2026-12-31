@@ -834,6 +834,7 @@
     <string name="pref_invalidate_download_cache_summary">ডাউনলোড করা অধ্যায়গুলো জোরপূর্বক পুনরায় যাচাই হবে</string>
     <string name="download_cache_invalidated">ডাউনলোড ইনডেক্স অকার্যকর হয়েছে</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

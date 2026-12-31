@@ -266,6 +266,7 @@
     <string name="manga_cover">Omslag</string>
     <string name="manga_download">Last ned</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

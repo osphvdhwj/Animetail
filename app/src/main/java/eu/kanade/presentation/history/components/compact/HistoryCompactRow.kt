@@ -31,7 +31,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -175,11 +179,25 @@ private fun CompactCover(entry: HistoryEntry, selected: Boolean, modifier: Modif
     val coverStateLabel = stringResource(
         if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
     )
+    val revealLabel = stringResource(MR.strings.history_reveal_cover)
+    val hideLabel = stringResource(MR.strings.history_hide_cover)
     Box(
         modifier = Modifier
             .clip(CoverShape)
             .then(modifier)
-            .semantics(mergeDescendants = true) { if (shouldBlur) stateDescription = coverStateLabel },
+            .semantics(mergeDescendants = true) {
+                if (shouldBlur) {
+                    stateDescription = coverStateLabel
+                    liveRegion = LiveRegionMode.Polite
+                    customActions = buildList {
+                        if (blurred) {
+                            add(CustomAccessibilityAction(revealLabel) { revealed = true; true })
+                        } else {
+                            add(CustomAccessibilityAction(hideLabel) { revealed = false; true })
+                        }
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(

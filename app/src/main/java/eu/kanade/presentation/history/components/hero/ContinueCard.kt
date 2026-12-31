@@ -21,7 +21,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import eu.kanade.tachiyomi.util.system.IosCapability
 import tachiyomi.presentation.core.design.IosCapabilityTier
 import tachiyomi.presentation.core.design.LocalIosMode
@@ -79,6 +83,7 @@ fun ContinueCard(
         IosCapability.isBatterySaverOn(context)
     val liveBlur = blurred && !blurFallback
     val revealLabel = stringResource(MR.strings.history_reveal_cover)
+    val hideLabel = stringResource(MR.strings.history_hide_cover)
     val coverStateLabel = stringResource(
         if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
     )
@@ -101,8 +106,18 @@ fun ContinueCard(
             onLongClick = onLongClick,
         )
         .semantics(mergeDescendants = true) {
-            contentDescription = description
-            if (blurEnabled) stateDescription = coverStateLabel
+            contentDescription = if (blurred) coverStateLabel else description
+            if (blurEnabled) {
+                stateDescription = coverStateLabel
+                liveRegion = LiveRegionMode.Polite
+                customActions = buildList {
+                    if (blurred) {
+                        add(CustomAccessibilityAction(revealLabel) { revealed = true; true })
+                    } else {
+                        add(CustomAccessibilityAction(hideLabel) { revealed = false; true })
+                    }
+                }
+            }
         }
     when (shape) {
         ContinueCardShape.Poster -> Box(frame) {

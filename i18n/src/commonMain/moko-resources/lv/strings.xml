@@ -743,6 +743,7 @@
     <string name="pref_relative_format_summary">\"%1$s\", nevis \"%2$s\"</string>
     <string name="exclude_scanlators">Izslēgt skanlatorus</string>
     <string name="history_reveal_cover">Show cover</string>
+    <string name="history_hide_cover">Hide cover</string>
     <string name="history_cover_hidden">Cover hidden</string>
     <string name="history_cover_shown">Cover shown</string>
 </resources>

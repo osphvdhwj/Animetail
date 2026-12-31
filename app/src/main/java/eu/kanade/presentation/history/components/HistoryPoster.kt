@@ -80,7 +80,7 @@ fun HistoryPoster(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics(mergeDescendants = true) {
                 if (shouldBlur) {
-                    contentDescription = coverStateLabel
+                    this.contentDescription = coverStateLabel
                     stateDescription = coverStateLabel
                     liveRegion = LiveRegionMode.Polite
                     customActions = buildList {
@@ -91,7 +91,7 @@ fun HistoryPoster(
                         }
                     }
                 } else {
-                    contentDescription = contentDescription
+                    this.contentDescription = contentDescription
                 }
             },
         contentAlignment = Alignment.Center,

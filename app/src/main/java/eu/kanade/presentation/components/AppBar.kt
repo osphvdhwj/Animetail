@@ -226,10 +226,13 @@ fun AppBar(
                         }
                     },
                 ) {
-                    if (titleSurface) {
+                    // iOS Mode keeps the title as plain text instead of a large floating capsule.
+                    if (titleSurface && !iosConfig.enabled) {
                         FloatingTopBarPill { titleContent() }
                     } else {
-                        titleContent()
+                        Box(modifier = Modifier.padding(horizontal = DS.Spacing.xs)) {
+                            titleContent()
+                        }
                     }
                 }
             },

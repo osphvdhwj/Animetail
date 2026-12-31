@@ -96,7 +96,8 @@ fun AnimeLibraryContent(
                 state = pagerState,
                 contentPadding = PaddingValues(
                     top = topInset,
-                    bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance),
+                    // Bottom bar height + navigation bar inset (overlay clearance) + 16dp safety gap.
+                    bottom = max(contentPadding.calculateBottomPadding(), DS.navIslandBottomClearance) + 16.dp,
                 ),
                 hasActiveFilters = hasActiveFilters,
                 selectedAnime = selection,

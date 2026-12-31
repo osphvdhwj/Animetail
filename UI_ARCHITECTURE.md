@@ -85,4 +85,6 @@ All new and updated UI must extend the existing foundation rather than introduce
 
 This contract is a rule for all future UI work, not a claim that every legacy screen has already completed migration.
 
+iOS Mode layout baseline: `TabbedScreen` uses zero window insets and adds the bottom bar overlay clearance plus a 16dp gap to page content, so nested Library, History, and Browse lists clear the floating navigation bar. `DS.appearanceSurface` neutralizes large glass surfaces to charcoal/black when iOS Mode is enabled, and `iosSwitchColors()` keeps switch styling consistent. `PillTabRow` padding is `LazyRow` content padding and its centering uses a clamped scroll delta; `SegmentedPillSwitcher` has an 84dp option minimum and optional icon.
+
 iOS Mode pass 2: `SegmentedPillSwitcher` handles horizontal drag selection with spring settle, `PillTabRow` adds direction stretch, `AppBar`/`SearchToolbar` drive header collapse and search morph from existing scroll state, `DropdownMenu` scales from the anchor, and `PlayerControls` adds an iOS-gated slide to the fade. All read `LocalIosMode` and fall back to the baseline when iOS Mode is off. Shared-element morphs use `iosSharedMorphEntrance` because Compose shared transitions require an `AnimatedVisibilityScope` shared across Voyager screens.

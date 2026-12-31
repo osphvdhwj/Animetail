@@ -53,7 +53,7 @@ fun HistoryTitleCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(historyCardSurfaceColor())
             .animateContentSize()
             .padding(bottom = if (episodes.isToggleable) DS.Spacing.xxs else 10.dp),
     ) {

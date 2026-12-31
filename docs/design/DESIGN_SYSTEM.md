@@ -69,6 +69,13 @@ Blur and layered compositing can increase GPU load, memory bandwidth, battery us
 
 The non-glass baseline must remain first-class. Respect system accessibility preferences and provide a clear way to reduce or disable motion and transparency effects.
 
+### iOS Mode visual baseline
+- On large surfaces (header backdrop, bottom navigation, switcher tracks, category background), iOS Mode uses neutral charcoal on dark themes and true black on AMOLED. Dynamic color is reserved for small selected pills, badges, active switches, and progress accents.
+- Top bar titles use plain text in iOS Mode instead of a floating title capsule. `SegmentedPillSwitcher` uses a transparent track with a hairline border in iOS Mode and keeps the accent on the selected inner pill. Media switcher options are text plus count badge with a `DS.Size.segmentedOptionMinWidth` (84dp) minimum so labels never truncate mid-word on 360dp screens.
+- `PillTabRow` applies its horizontal padding as `LazyRow` content padding and centers the selected pill by scrolling with a delta that the lazy list clamps to `0..maxScroll`, so edge pills stay fully visible.
+- Search fields use a rounded 12dp neutral filled surface in iOS Mode. History title cards use a flat neutral card surface with no blurred artwork banner. Switches use `iosSwitchColors()` for a consistent neutral off track and white thumb.
+- Bottom navigation in iOS Mode is a slimmer neutral floating bar with a clean selected pill; the count badge sits above the selected indicator.
+
 ### iOS Mode pass 2 helpers
 - `iosPressScale` now uses `IosModeConfig.pressActive` so press feedback works on Tier 1 and Tier 2.
 - `iosBadgeBump` bumps on first appearance and on every value change; used by count badges and switches.

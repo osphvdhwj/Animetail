@@ -118,6 +118,8 @@ data object HistoriesTab : eu.kanade.presentation.util.Tab {
                     )
                 },
                 titleSurface = false,
+                // The top media switcher already switches Anime/Manga History; no duplicate tab row.
+                showTabRow = false,
             )
         }
 

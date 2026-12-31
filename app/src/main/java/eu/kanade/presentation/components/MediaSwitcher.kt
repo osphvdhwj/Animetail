@@ -1,8 +1,5 @@
 package eu.kanade.presentation.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -12,6 +9,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 /**
  * Shared Anime/Manga media switcher used by Library, History, Browse, and Updates top bars.
  * Both counts are shown as compact shaped badges whenever they are available.
+ *
+ * Labels are text only (no leading icon) so "Anime" and "Manga" plus their badges always
+ * fit on a 360dp wide screen next to the compact top bar actions.
  */
 @Composable
 fun LibraryMediaSwitcher(
@@ -28,12 +28,10 @@ fun LibraryMediaSwitcher(
         listOf(
             SegmentedPillOption(
                 label = animeLabel,
-                icon = Icons.Rounded.Movie,
                 count = animeCount?.takeIf { it > 0 },
             ),
             SegmentedPillOption(
                 label = mangaLabel,
-                icon = Icons.Rounded.AutoStories,
                 count = mangaCount?.takeIf { it > 0 },
             ),
         )

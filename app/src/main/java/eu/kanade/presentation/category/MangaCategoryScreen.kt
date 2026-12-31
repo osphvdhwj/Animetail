@@ -5,6 +5,8 @@ import eu.kanade.presentation.design.DS
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateBottomPadding
+import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -132,7 +134,13 @@ private fun CategoryContent(
         }
     }
 
-    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+            .fillMaxSize()
+            // Apply the top bar inset once to the whole column so the list does not add a
+            // second, empty band between the settings switches and the first category row.
+            .padding(top = paddingValues.calculateTopPadding()),
+    ) {
     settingsContent()
     if (selectedIds.isNotEmpty()) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = DS.Spacing.sm), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -146,11 +154,12 @@ private fun CategoryContent(
     LazyColumn(
         modifier = Modifier.weight(1f),
         state = lazyListState,
-        contentPadding = paddingValues + PaddingValues(
+        contentPadding = PaddingValues(
             start = DS.Spacing.md,
             end = DS.Spacing.md,
             top = DS.Spacing.sm,
-            bottom = DS.Size.dialogMaxWidth,
+            // Keep the last category row clear of the "+ Add" FAB and the gesture bar.
+            bottom = maxOf(paddingValues.calculateBottomPadding(), 96.dp),
         ),
         verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
     ) {

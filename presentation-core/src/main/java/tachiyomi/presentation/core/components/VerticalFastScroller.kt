@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.design.DS
+import tachiyomi.presentation.core.design.LocalIosMode
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -76,6 +77,14 @@ fun VerticalFastScroller(
     endContentPadding: Dp = Dp.Hairline,
     content: @Composable () -> Unit,
 ) {
+    val iosScroller = LocalIosMode.current.enabled
+    val effectiveThumbColor = if (iosScroller) {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    } else {
+        thumbColor
+    }
+    val effectiveThumbThickness = if (iosScroller) 4.dp else ThumbThickness
+    val effectiveThumbShape = RoundedCornerShape(effectiveThumbThickness / 2)
     SubcomposeLayout(modifier = modifier) { constraints ->
         val contentPlaceable = subcompose("content", content).map { it.measure(constraints) }
         val contentHeight = contentPlaceable.fastMaxBy { it.height }?.height ?: 0
@@ -181,9 +190,9 @@ fun VerticalFastScroller(
                     .height(ThumbLength)
                     .padding(horizontal = 8.dp)
                     .padding(end = endContentPadding)
-                    .width(ThumbThickness)
+                    .width(effectiveThumbThickness)
                     .alpha(alpha.value)
-                    .background(color = thumbColor, shape = ThumbShape),
+                    .background(color = effectiveThumbColor, shape = effectiveThumbShape),
             )
         }.map { it.measure(scrollerConstraints) }
         val scrollerWidth = scrollerPlaceable.fastMaxBy { it.width }?.width ?: 0
@@ -244,6 +253,14 @@ fun VerticalGridFastScroller(
     endContentPadding: Dp = Dp.Hairline,
     content: @Composable () -> Unit,
 ) {
+    val iosScroller = LocalIosMode.current.enabled
+    val effectiveThumbColor = if (iosScroller) {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    } else {
+        thumbColor
+    }
+    val effectiveThumbThickness = if (iosScroller) 4.dp else ThumbThickness
+    val effectiveThumbShape = RoundedCornerShape(effectiveThumbThickness / 2)
     val slotSizesSums = rememberColumnWidthSums(
         columns = columns,
         horizontalArrangement = arrangement,
@@ -368,9 +385,9 @@ fun VerticalGridFastScroller(
                     )
                     .height(ThumbLength)
                     .padding(end = endContentPadding)
-                    .width(ThumbThickness)
+                    .width(effectiveThumbThickness)
                     .alpha(alpha.value)
-                    .background(color = thumbColor, shape = ThumbShape),
+                    .background(color = effectiveThumbColor, shape = effectiveThumbShape),
             )
         }.map { it.measure(scrollerConstraints) }
         val scrollerWidth = scrollerPlaceable.fastMaxBy { it.width }?.width ?: 0

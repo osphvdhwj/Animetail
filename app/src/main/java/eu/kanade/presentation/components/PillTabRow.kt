@@ -23,11 +23,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
@@ -35,13 +35,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
+import kotlinx.coroutines.flow.first
 import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.iosThumbSpec
 import tachiyomi.presentation.core.design.rememberIosHaptics
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.mapNotNull
 import kotlin.math.abs
 
 @Immutable
@@ -71,8 +71,9 @@ internal fun pillUnselectedContentColor(): Color =
  * (Library categories, Browse pager, History, Tracker, Stats, Updates, dialogs, and future screens).
  *
  * The row has no full-width capsule track. Each tab is a wide, thin pill, optional counts use the
- * shared [PillCountBadge], and the selected pill scrolls to the horizontal center of the row with
- * clamping at the start and end of the list.
+ * shared [PillCountBadge]. Padding is applied as LazyRow content padding so the first and last
+ * pills keep their edge gap, and the selected pill scrolls toward the viewport center with the
+ * scroll delta clamped to 0..maxScroll by the lazy list itself.
  */
 @Composable
 fun PillTabRow(
@@ -101,32 +102,32 @@ fun PillTabRow(
     }
     val selectedStretch = stretch.value
     val listState = rememberLazyListState()
-    // Center the selected pill. animateScrollToItem clamps at the list edges, so the first and last
-    // tabs stay fully visible while the middle ones glide to the viewport center.
-    LaunchedEffect(selected, tabs.size) {
+    // Center the selected pill only with a scroll delta that the lazy list clamps to
+    // [0, maxScroll]. Negative and oversized targets can therefore never push the first pill
+    // off the start edge or cut the last pill at the end edge.
+    LaunchedEffect(selected, tabs.size, contentPadding) {
         if (listState.layoutInfo.visibleItemsInfo.none { it.index == selected }) {
             listState.scrollToItem(selected)
         }
-        val (layout, item) = snapshotFlow { listState.layoutInfo }
-            .mapNotNull { info ->
-                info.visibleItemsInfo.firstOrNull { it.index == selected }?.let { info to it }
+        val layout = snapshotFlow { listState.layoutInfo }
+            .first { info ->
+                info.viewportEndOffset > info.viewportStartOffset &&
+                    info.visibleItemsInfo.any { it.index == selected }
             }
-            .firstOrNull { (info, _) -> info.viewportEndOffset > info.viewportStartOffset }
-            ?: return@LaunchedEffect
-        val viewport = layout.viewportEndOffset - layout.viewportStartOffset
-        val targetOffset = (viewport - item.size) / 2
-        val currentOffset = item.offset - layout.viewportStartOffset
-        if (abs(currentOffset - targetOffset) > 1) {
-            listState.animateScrollToItem(selected, scrollOffset = currentOffset - targetOffset)
+        val item = layout.visibleItemsInfo.first { it.index == selected }
+        val viewportWidth = (layout.viewportEndOffset - layout.viewportStartOffset).toFloat()
+        val itemCenter = (item.offset - layout.viewportStartOffset) + item.size / 2f
+        // Positive delta scrolls forward (content moves left), negative delta scrolls back to 0.
+        val delta = itemCenter - viewportWidth / 2f
+        if (abs(delta) > 1f) {
+            listState.animateScrollBy(delta)
         }
     }
 
     LazyRow(
         state = listState,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(contentPadding),
-        contentPadding = PaddingValues(vertical = DS.Spacing.segmentedInset),
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,6 +201,7 @@ private fun PillTabItem(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Visible,
             )
             tab.badgeCount?.takeIf { it > 0 }?.let { count ->
                 PillCountBadge(

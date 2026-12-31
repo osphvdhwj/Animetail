@@ -183,6 +183,7 @@ object DS {
         val toolbar get() = CoreDS.Size.toolbar
         val toolbarCompact get() = CoreDS.Size.toolbarCompact
         val pillTabMinWidth get() = CoreDS.Size.pillTabMinWidth
+        val segmentedOptionMinWidth get() = CoreDS.Size.segmentedOptionMinWidth
         val countBadgeMinSize get() = CoreDS.Size.countBadgeMinSize
         val logoHeaderIcon get() = CoreDS.Size.logoHeaderIcon
         val navigationItem get() = CoreDS.Size.navigationItem

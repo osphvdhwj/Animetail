@@ -2,6 +2,7 @@ package eu.kanade.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.design.bouncyPress
 import tachiyomi.presentation.core.components.material.Surface
@@ -57,7 +60,7 @@ import kotlin.math.min
 @Immutable
 data class SegmentedPillOption(
     val label: String,
-    val icon: ImageVector,
+    val icon: ImageVector? = null,
     val count: Int? = null,
 )
 
@@ -141,11 +144,14 @@ fun SegmentedPillSwitcher(
         }
     }
 
-    Surface(
-        shape = CircleShape,
-        color = Color.Transparent,
-        tonalElevation = DS.elevationNone,
-        modifier = modifier.appearanceSurface(
+    // iOS Mode: subtle neutral transparent track with a thin hairline border. The selected inner
+    // pill carries the accent, so the outer capsule no longer reads as a heavy tinted slab.
+    val containerModifier = if (iosConfig.enabled) {
+        modifier
+            .clip(CircleShape)
+            .border(DS.strokeHairline, DS.Surface.outline(0.18f), CircleShape)
+    } else {
+        modifier.appearanceSurface(
             shape = CircleShape,
             containerColor = DS.Surface.raised(),
             accentTint = MaterialTheme.colorScheme.primary,
@@ -153,7 +159,13 @@ fun SegmentedPillSwitcher(
             borderWidth = DS.strokeHairline,
             shadowElevation = DS.elevationNone,
             category = AppearanceSurfaceCategory.TOP_BAR,
-        ),
+        )
+    }
+    Surface(
+        shape = CircleShape,
+        color = Color.Transparent,
+        tonalElevation = DS.elevationNone,
+        modifier = containerModifier,
     ) {
         Box(
             modifier = Modifier
@@ -259,6 +271,7 @@ fun SegmentedPillSwitcher(
                         interactionSource = interactionSource,
                         tonalElevation = DS.elevationNone,
                         modifier = Modifier
+                            .defaultMinSize(minWidth = DS.Size.segmentedOptionMinWidth)
                             .onGloballyPositioned { coordinates ->
                                 optionBounds[index] = coordinates.boundsInParent()
                             }
@@ -270,23 +283,26 @@ fun SegmentedPillSwitcher(
                     ) {
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = DS.Spacing.md,
+                                horizontal = DS.Spacing.sm,
                                 vertical = DS.Spacing.xs,
                             ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
                         ) {
-                            Icon(
-                                imageVector = option.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(DS.Size.iconMedium),
-                            )
+                            option.icon?.let { icon ->
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(DS.Size.iconMedium),
+                                )
+                            }
                             Text(
                                 text = option.label,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Visible,
                             )
                             option.count?.takeIf { it > 0 }?.let { count ->
                                 PillCountBadge(

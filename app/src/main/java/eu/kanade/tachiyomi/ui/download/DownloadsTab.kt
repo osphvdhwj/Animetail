@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Tv
@@ -83,6 +84,9 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.PillTab
+import eu.kanade.presentation.components.PillTabRow
+import eu.kanade.presentation.design.DS
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.util.Tab
@@ -376,7 +380,7 @@ data object DownloadsTab : Tab {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.material3.OutlinedButton(
+                    FilledTonalButton(
                         onClick = {
                             if (animeIsRunning || mangaIsRunning) {
                                 animeScreenModel.pauseDownloads()
@@ -386,13 +390,18 @@ data object DownloadsTab : Tab {
                                 mangaScreenModel.startDownloads()
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        shape = DS.radiusMedium,
+                        modifier = Modifier.weight(1f).height(44.dp),
                     ) {
                         Icon(if (animeIsRunning || mangaIsRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow, contentDescription = null)
                         Text(if (animeIsRunning || mangaIsRunning) "Pause all" else "Resume all", modifier = Modifier.padding(start = 6.dp))
                     }
                     var showClearQueueDialog by remember { mutableStateOf(false) }
-                    androidx.compose.material3.OutlinedButton(onClick = { showClearQueueDialog = true }) {
+                    OutlinedButton(
+                        onClick = { showClearQueueDialog = true },
+                        shape = DS.radiusMedium,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                    ) {
                         Icon(Icons.Outlined.Delete, contentDescription = null)
                         Text("Clear queue", modifier = Modifier.padding(start = 6.dp))
                     }
@@ -416,47 +425,36 @@ data object DownloadsTab : Tab {
                 }
                 }
 
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    eu.kanade.presentation.components.SegmentedPillSwitcher(
-                        selectedIndex = state.currentPage,
-                        options = listOf(
-                            eu.kanade.presentation.components.SegmentedPillOption(
-                                label = stringResource(AYMR.strings.label_anime),
-                                icon = androidx.compose.material.icons.Icons.Outlined.Tv,
-                                count = animeDownloadCount,
-                            ),
-                            eu.kanade.presentation.components.SegmentedPillOption(
-                                label = stringResource(AYMR.strings.manga),
-                                icon = androidx.compose.material.icons.Icons.Outlined.MenuBook,
-                                count = mangaDownloadCount,
-                            ),
+                // One left-aligned tab row replaces the two stacked centered pill tracks.
+                PillTabRow(
+                    tabs = listOf(
+                        PillTab(
+                            label = stringResource(AYMR.strings.label_anime),
+                            badgeCount = animeDownloadCount,
                         ),
-                        onSelect = { page -> scope.launch { state.animateScrollToPage(page) } },
-                    )
-                }
-
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    eu.kanade.presentation.components.SegmentedPillSwitcher(
-                        selectedIndex = if (libraryMode) 1 else 0,
-                        options = listOf(
-                            eu.kanade.presentation.components.SegmentedPillOption(
-                                label = "Queue",
-                                icon = Icons.Outlined.Pause,
-                            ),
-                            eu.kanade.presentation.components.SegmentedPillOption(
-                                label = "Library",
-                                icon = Icons.Outlined.Tv,
-                            ),
+                        PillTab(
+                            label = stringResource(AYMR.strings.manga),
+                            badgeCount = mangaDownloadCount,
                         ),
-                        onSelect = { libraryMode = it == 1 },
-                    )
-                }
+                        PillTab(label = "Library"),
+                    ),
+                    selectedIndex = if (libraryMode) 2 else state.currentPage,
+                    onSelect = { index ->
+                        when (index) {
+                            0 -> {
+                                libraryMode = false
+                                scope.launch { state.animateScrollToPage(0) }
+                            }
+                            1 -> {
+                                libraryMode = false
+                                scope.launch { state.animateScrollToPage(1) }
+                            }
+                            else -> libraryMode = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 4.dp),
+                )
 
                 if (libraryMode) {
                     DownloadedTitlesScreen(

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -621,10 +622,14 @@ object HomeScreen : Screen() {
             animationSpec = DS.Motion.pop(),
             label = "static_nav_icon_rotation",
         )
+        val iosNav = LocalIosMode.current.enabled
         BadgedBox(
             badge = {
                 if (badge != null) {
-                    Badge {
+                    Badge(
+                        // iOS Mode: lift the badge above the selected pill so it reads clearly outside it.
+                        modifier = if (iosNav) Modifier.offset(y = (-4).dp) else Modifier,
+                    ) {
                         Text(
                             text = badge.count.toString(),
                             modifier = Modifier.semantics { contentDescription = badge.description },

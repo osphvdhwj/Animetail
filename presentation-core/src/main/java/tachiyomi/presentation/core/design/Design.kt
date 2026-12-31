@@ -216,6 +216,7 @@ object DS {
         val toolbar = 56.dp
         val toolbarCompact = 48.dp
         val pillTabMinWidth = 96.dp
+        val segmentedOptionMinWidth = 84.dp
         val countBadgeMinSize = 20.dp
         val logoHeaderIcon = 64.dp
         val navigationItem = 64.dp
@@ -663,19 +664,30 @@ fun Modifier.appearanceSurface(
     val isFrosted = style == AppearanceStyle.FROSTED_GLASS
     val colorScheme = MaterialTheme.colorScheme
     val glassColorSource = LocalAppearanceGlassColorSource.current
-    val glassTint = when (glassColorSource) {
-        AppearanceGlassColorSource.AUTO -> when (effectiveCategory) {
-            AppearanceSurfaceCategory.NAVIGATION -> colorScheme.primary
-            AppearanceSurfaceCategory.TOP_BAR -> colorScheme.secondary
-            AppearanceSurfaceCategory.CARD -> colorScheme.tertiary
-            AppearanceSurfaceCategory.CONTROL -> accentTint
+    // iOS Mode uses neutral charcoal glass on large surfaces; dynamic accents stay on small pills,
+    // badges, switches, and progress. This prevents brown/rose tinted headers and navigation.
+    val iosEnabled = LocalIosMode.current.enabled
+    val darkBase = colorScheme.background.luminance() < 0.5f
+    val iosNeutralSurface = if (darkBase) Color(0xFF121214) else Color(0xFFF5F5F7)
+    val iosNeutralGlassTint = if (darkBase) Color(0xFF1C1C1E) else Color.White
+    val glassTint = if (iosEnabled) {
+        iosNeutralGlassTint
+    } else {
+        when (glassColorSource) {
+            AppearanceGlassColorSource.AUTO -> when (effectiveCategory) {
+                AppearanceSurfaceCategory.NAVIGATION -> colorScheme.primary
+                AppearanceSurfaceCategory.TOP_BAR -> colorScheme.secondary
+                AppearanceSurfaceCategory.CARD -> colorScheme.tertiary
+                AppearanceSurfaceCategory.CONTROL -> accentTint
+            }
+            AppearanceGlassColorSource.PRIMARY -> colorScheme.primary
+            AppearanceGlassColorSource.SECONDARY -> colorScheme.secondary
+            AppearanceGlassColorSource.TERTIARY -> colorScheme.tertiary
+            AppearanceGlassColorSource.SURFACE -> colorScheme.surfaceContainerHigh
+            AppearanceGlassColorSource.ACCENT -> accentTint
         }
-        AppearanceGlassColorSource.PRIMARY -> colorScheme.primary
-        AppearanceGlassColorSource.SECONDARY -> colorScheme.secondary
-        AppearanceGlassColorSource.TERTIARY -> colorScheme.tertiary
-        AppearanceGlassColorSource.SURFACE -> colorScheme.surfaceContainerHigh
-        AppearanceGlassColorSource.ACCENT -> accentTint
     }
+    val effectiveAccentTint = if (iosEnabled) iosNeutralGlassTint else accentTint
     // AMOLED keeps a true black glass base and drops the white rim/haze so dark surfaces stay black.
     val amoledBase = colorScheme.background.luminance() < 0.01f
     val tintStrength = (tintAlpha * if (amoledBase) 0.42f else 0.62f).coerceIn(0f, 1f)
@@ -684,7 +696,7 @@ fun Modifier.appearanceSurface(
             Brush.linearGradient(
                 listOf(
                     glassTint.copy(alpha = tintStrength),
-                    accentTint.copy(alpha = (tintStrength * 0.38f).coerceIn(0f, 1f)),
+                    effectiveAccentTint.copy(alpha = (tintStrength * 0.38f).coerceIn(0f, 1f)),
                     colorScheme.surface.copy(alpha = (tintStrength * 0.16f).coerceIn(0f, 1f)),
                 ),
             ),
@@ -701,21 +713,36 @@ fun Modifier.appearanceSurface(
             fallbackTint = HazeTint(containerColor.copy(alpha = tintAlpha))
         }
     } else Modifier
-    val glassBaseColor = if (amoledBase) Color.Black else containerColor
+    val glassBaseColor = when {
+        amoledBase -> Color.Black
+        iosEnabled -> iosNeutralSurface
+        else -> containerColor
+    }
     val surfaceColor = if (isFrosted) {
         glassBaseColor.copy(alpha = minOf(containerColor.alpha, tintAlpha))
+    } else if (iosEnabled) {
+        iosNeutralSurface.copy(alpha = containerColor.alpha)
     } else {
         containerColor
     }
     val surface = background(surfaceColor, shape)
     val lightRim = glassBaseColor.luminance() < 0.5f
-    val glassBorder = Brush.linearGradient(
-        listOf(
-            Color.White.copy(alpha = if (amoledBase) 0.10f else if (lightRim) 0.34f else 0.72f),
-            glassTint.copy(alpha = if (amoledBase) 0.28f else if (lightRim) 0.42f else 0.34f),
-            Color.White.copy(alpha = if (amoledBase) 0.04f else if (lightRim) 0.10f else 0.24f),
-        ),
-    )
+    val glassBorder = if (iosEnabled) {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = if (darkBase) 0.14f else 0.55f),
+                Color.White.copy(alpha = if (darkBase) 0.05f else 0.25f),
+            ),
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = if (amoledBase) 0.10f else if (lightRim) 0.34f else 0.72f),
+                glassTint.copy(alpha = if (amoledBase) 0.28f else if (lightRim) 0.42f else 0.34f),
+                Color.White.copy(alpha = if (amoledBase) 0.04f else if (lightRim) 0.10f else 0.24f),
+            ),
+        )
+    }
     val borderModifier = when {
         isFrosted -> Modifier.border(
             width = if (borderWidth > 0.dp) borderWidth else DS.strokeGlass,

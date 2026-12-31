@@ -24,6 +24,7 @@ import eu.kanade.domain.history.HistoryRow
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistorySelectionState
 import eu.kanade.presentation.history.components.HistorySwipeToRemove
+import eu.kanade.presentation.history.components.card.historyCardSurfaceColor
 import eu.kanade.presentation.history.components.historyRowColor
 import java.time.format.DateTimeFormatter
 
@@ -99,7 +100,7 @@ fun HistoryCompactTitle(
 private fun CompactSurface(selected: Boolean, shape: Shape, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val color by animateColorAsState(
-        colors.historyRowColor(colors.surfaceContainerLow, selected),
+        colors.historyRowColor(historyCardSurfaceColor(), selected),
         label = "compactRow",
     )
     Surface(

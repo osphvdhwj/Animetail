@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,6 +120,9 @@ fun TabbedScreen(
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        // The inner content sits below the top bar; outer navigation-bar insets are already
+        // handled by HomeScreen or by the local bottom bar / overlay clearance.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { contentPadding ->
         val topInset = contentPadding.calculateTopPadding()
         Box(
@@ -135,9 +139,11 @@ fun TabbedScreen(
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 // Forward the clearance as padding; do not add it again in nested scaffolds.
+                // Bottom clearance: measured bottom bar height + navigation bar inset (carried by
+                // the overlay clearance) + 16dp safety gap so the last item clears the nav bar.
                 val pagePadding = PaddingValues(
                     top = topInset,
-                    bottom = contentPadding.calculateBottomPadding(),
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 )
                 CompositionLocalProvider(LocalNavigationBarOverlayClearance provides 0.dp) {
                     tabs[page].content(pagePadding, snackbarHostState)

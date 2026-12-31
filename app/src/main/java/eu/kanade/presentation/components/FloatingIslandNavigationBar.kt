@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +64,11 @@ private val FloatingBarContentHorizontalPadding = 6.dp
 private val FloatingBarContentVerticalPadding = 4.dp
 private val FloatingStyleIndicatorGap = 4.dp
 
+// iOS Mode: slimmer neutral floating bar with tighter vertical padding.
+private val IosBarTopPadding = 6.dp
+private val IosBarBottomPadding = 8.dp
+private val IosBarContentVerticalPadding = 3.dp
+
 /**
  * Item width weight for the floating pill. Expanding and compact styles give the
  * selected item extra room for its label. Glass style keeps equal widths because
@@ -79,16 +85,16 @@ internal fun navPillItemWeight(
     NavPillStyle.GLASS_STACKED -> 1f
 }
 
-private fun floatingBarHeight(style: NavPillStyle): Dp = when (style) {
-    NavPillStyle.EXPANDING_PILL -> 56.dp
-    NavPillStyle.GLASS_STACKED -> 64.dp
-    NavPillStyle.COMPACT_INNER_PILL -> 52.dp
+private fun floatingBarHeight(style: NavPillStyle, iosMode: Boolean = false): Dp = when (style) {
+    NavPillStyle.EXPANDING_PILL -> if (iosMode) 52.dp else 56.dp
+    NavPillStyle.GLASS_STACKED -> if (iosMode) 58.dp else 64.dp
+    NavPillStyle.COMPACT_INNER_PILL -> if (iosMode) 48.dp else 52.dp
 }
 
-private fun floatingItemHeight(style: NavPillStyle): Dp = when (style) {
-    NavPillStyle.EXPANDING_PILL -> 44.dp
-    NavPillStyle.GLASS_STACKED -> 54.dp
-    NavPillStyle.COMPACT_INNER_PILL -> 42.dp
+private fun floatingItemHeight(style: NavPillStyle, iosMode: Boolean = false): Dp = when (style) {
+    NavPillStyle.EXPANDING_PILL -> if (iosMode) 40.dp else 44.dp
+    NavPillStyle.GLASS_STACKED -> if (iosMode) 48.dp else 54.dp
+    NavPillStyle.COMPACT_INNER_PILL -> if (iosMode) 38.dp else 42.dp
 }
 
 @Immutable
@@ -102,7 +108,32 @@ private data class FloatingPillPalette(
 )
 
 @Composable
-private fun floatingPillPalette(style: NavPillStyle): FloatingPillPalette = when (style) {
+private fun floatingPillPalette(style: NavPillStyle): FloatingPillPalette {
+    if (LocalIosMode.current.enabled) {
+        val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val container = if (dark) {
+            Color(0xFF141416).copy(alpha = 0.90f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f)
+        }
+        return FloatingPillPalette(
+            container = container,
+            border = if (dark) {
+                Color.White.copy(alpha = 0.10f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+            },
+            selectedContainer = MaterialTheme.colorScheme.primary,
+            selectedContent = MaterialTheme.colorScheme.onPrimary,
+            unselectedContent = if (dark) {
+                Color.White.copy(alpha = 0.70f)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            elevation = DS.elevationSubtle,
+        )
+    }
+    return when (style) {
     NavPillStyle.EXPANDING_PILL -> FloatingPillPalette(
         container = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
         border = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f),
@@ -129,6 +160,7 @@ private fun floatingPillPalette(style: NavPillStyle): FloatingPillPalette = when
         unselectedContent = Color.White.copy(alpha = 0.82f),
         elevation = DS.elevationNavigation,
     )
+    }
 }
 
 /**
@@ -144,9 +176,9 @@ fun FloatingIslandNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val palette = floatingPillPalette(style)
-    val barHeight = floatingBarHeight(style)
     val iosConfig = LocalIosMode.current
+    val palette = floatingPillPalette(style)
+    val barHeight = floatingBarHeight(style, iosConfig.enabled)
     val safeItemCount = itemCount.coerceAtLeast(1)
     val safeSelectedIndex = selectedIndex.coerceIn(0, safeItemCount - 1)
 
@@ -155,7 +187,10 @@ fun FloatingIslandNavigationBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = FloatingBarHorizontalPadding)
-            .padding(top = FloatingBarTopPadding, bottom = FloatingBarBottomPadding),
+            .padding(
+                top = if (iosConfig.enabled) IosBarTopPadding else FloatingBarTopPadding,
+                bottom = if (iosConfig.enabled) IosBarBottomPadding else FloatingBarBottomPadding,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -172,7 +207,7 @@ fun FloatingIslandNavigationBar(
                     .fillMaxSize()
                     .padding(
                         horizontal = FloatingBarContentHorizontalPadding,
-                        vertical = FloatingBarContentVerticalPadding,
+                        vertical = if (iosConfig.enabled) IosBarContentVerticalPadding else FloatingBarContentVerticalPadding,
                     ),
             ) {
                 if (style == NavPillStyle.GLASS_STACKED) {
@@ -199,14 +234,16 @@ fun FloatingIslandNavigationBar(
                                 val inset = 2.dp.toPx()
                                 val indicatorHeight = (size.height - inset * 2f).coerceAtLeast(0f)
                                 if (indicatorHeight > 0f) {
+                                    val radius = if (iosConfig.enabled) {
+                                        14.dp.toPx().coerceAtMost(indicatorHeight / 2f)
+                                    } else {
+                                        indicatorHeight / 2f
+                                    }
                                     drawRoundRect(
                                         color = palette.selectedContainer,
                                         topLeft = Offset(x, inset),
                                         size = Size(itemWidth, indicatorHeight),
-                                        cornerRadius = CornerRadius(
-                                            indicatorHeight / 2f,
-                                            indicatorHeight / 2f,
-                                        ),
+                                        cornerRadius = CornerRadius(radius, radius),
                                     )
                                 }
                             },
@@ -272,7 +309,7 @@ fun RowScope.FloatingIslandNavItem(
         label = "island_item_highlight",
     )
 
-    val itemHeight = floatingItemHeight(style)
+    val itemHeight = floatingItemHeight(style, iosConfig.enabled)
     val showLabel = when (style) {
         NavPillStyle.EXPANDING_PILL -> selected
         NavPillStyle.GLASS_STACKED -> true
@@ -284,9 +321,9 @@ fun RowScope.FloatingIslandNavItem(
         NavPillStyle.EXPANDING_PILL -> false
     }
     val horizontalPadding = when (style) {
-        NavPillStyle.EXPANDING_PILL -> if (selected) 10.dp else 4.dp
+        NavPillStyle.EXPANDING_PILL -> if (iosConfig.enabled) { if (selected) 8.dp else 2.dp } else if (selected) 10.dp else 4.dp
         NavPillStyle.GLASS_STACKED -> 2.dp
-        NavPillStyle.COMPACT_INNER_PILL -> if (selected) 8.dp else 2.dp
+        NavPillStyle.COMPACT_INNER_PILL -> if (iosConfig.enabled) { if (selected) 6.dp else 2.dp } else if (selected) 8.dp else 2.dp
     }
     val labelSize = if (style == NavPillStyle.COMPACT_INNER_PILL) 9.sp else 10.sp
     val itemContentColor = if (selected) palette.selectedContent else palette.unselectedContent

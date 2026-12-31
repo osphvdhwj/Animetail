@@ -8,6 +8,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -258,6 +262,24 @@ fun Modifier.iosSharedMorphEntrance(enabled: Boolean = true): Modifier {
         scaleX = scale
         scaleY = scale
     }
+}
+
+/**
+ * Clean switch colors for iOS Mode: neutral off track and a clear white thumb on the accent track.
+ * Returns the platform defaults unchanged when iOS Mode is off.
+ */
+@Composable
+fun iosSwitchColors(): SwitchColors {
+    if (!LocalIosMode.current.enabled) return SwitchDefaults.colors()
+    val colors = MaterialTheme.colorScheme
+    return SwitchDefaults.colors(
+        checkedThumbColor = Color.White,
+        checkedTrackColor = colors.primary,
+        checkedBorderColor = Color.Transparent,
+        uncheckedThumbColor = Color.White.copy(alpha = 0.85f),
+        uncheckedTrackColor = colors.surfaceContainerHighest,
+        uncheckedBorderColor = colors.outlineVariant.copy(alpha = 0.45f),
+    )
 }
 
 /** Animates a progress value with the standard iOS spring. Returns the raw value when motion is off. */

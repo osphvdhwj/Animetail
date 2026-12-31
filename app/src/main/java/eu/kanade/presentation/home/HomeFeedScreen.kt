@@ -81,6 +81,7 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
+import tachiyomi.presentation.core.design.LocalNavigationBarOverlayClearance
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -253,7 +254,12 @@ fun HomeFeedScreen(
                         ),
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding(),
-                        bottom = maxOf(DS.navIslandBottomClearance + DS.Spacing.xs, DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset),
+                        // Include the measured floating bottom bar overlay clearance plus a 16dp gap.
+                        bottom = maxOf(
+                            DS.navIslandBottomClearance + DS.Spacing.xs,
+                            DS.Size.navigationBarHeight + DS.Spacing.xs + navBottomInset,
+                            LocalNavigationBarOverlayClearance.current + DS.Spacing.lg,
+                        ),
                     ),
                     verticalArrangement = Arrangement.spacedBy(DS.Spacing.lg),
                 ) {

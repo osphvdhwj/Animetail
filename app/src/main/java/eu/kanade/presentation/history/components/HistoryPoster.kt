@@ -90,15 +90,13 @@ fun HistoryPoster(
                             add(CustomAccessibilityAction(hideLabel) { revealed = false; true })
                         }
                     }
-                } else {
-                    this.contentDescription = contentDescription
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
             model = cover,
-            contentDescription = if (blurred) null else contentDescription,
+            contentDescription = if (shouldBlur) null else contentDescription,
             contentScale = ContentScale.Crop,
             error = painterResource(R.drawable.cover_error_vector),
             modifier = Modifier

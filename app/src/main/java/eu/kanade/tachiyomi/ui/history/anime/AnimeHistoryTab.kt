@@ -21,6 +21,8 @@ import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
+import eu.kanade.presentation.history.HistorySelectionState
+import eu.kanade.presentation.history.rememberHistorySelection
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialog
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialogScreenModel
 import eu.kanade.tachiyomi.ui.history.historyLayoutAction
@@ -59,6 +61,7 @@ fun animeHistoryTab(
     val viewModel = metroViewModel<AnimeHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
+    val selection = rememberHistorySelection(state.list)
     val scope = rememberCoroutineScope()
 
     suspend fun openEpisode(context: Context, episode: Episode?) {
@@ -119,6 +122,7 @@ fun animeHistoryTab(
                     onCastSelected = null,
                 ),
                 contentPadding = contentPadding,
+                selection = selection,
             )
                         val onDismissRequest = { viewModel.setDialog(null) }
             when (val dialog = state.dialog) {
@@ -214,14 +218,32 @@ fun animeHistoryTab(
                 }
             }
         },
-        actions =
-        persistentListOf(
-            historyLayoutAction(),
-            AppBar.OverflowAction(
-                title = stringResource(MR.strings.pref_clear_history),
-                onClick = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
-            ),
-        ),
+        actions = run {
+            val uiPreferences = remember { context.appGraph.uiPreferences }
+            persistentListOf(
+                historyLayoutAction(),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_sort_newest),
+                    onClick = { uiPreferences.historySortMode.set(0) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_sort_oldest),
+                    onClick = { uiPreferences.historySortMode.set(1) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_filter_hide_seen),
+                    onClick = { uiPreferences.historyHideCompleted.toggle() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_select_all),
+                    onClick = { selection.selectAll() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.pref_clear_history),
+                    onClick = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
+                ),
+            )
+        },
         navigateUp = navigateUp,
     )
 }

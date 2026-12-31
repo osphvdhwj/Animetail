@@ -319,7 +319,7 @@ fun SegmentedPillSwitcher(
                                 color = contentColor,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Clip,
+                                overflow = TextOverflow.Visible,
                             )
                             option.count?.takeIf { it > 0 }?.let { count ->
                                 PillCountBadge(

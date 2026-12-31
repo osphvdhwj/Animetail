@@ -12,6 +12,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
 import eu.kanade.domain.history.HistoryContent
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.history.HistoryEntry
 import eu.kanade.domain.history.toHistoryEntry
 import eu.kanade.domain.items.episode.interactor.SetSeenStatus
@@ -75,6 +76,7 @@ class AnimeHistoryViewModel(
     private val setSeenStatus: SetSeenStatus,
     private val updateAnime: UpdateAnime,
     private val sourceManager: AnimeSourceManager,
+    private val uiPreferences: UiPreferences,
 ) : ViewModel() {
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
@@ -103,13 +105,26 @@ class AnimeHistoryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    private val prefsFlow = combine(
+        uiPreferences.historySortMode.changes(),
+        uiPreferences.historyHideCompleted.changes(),
+    ) { sort, hide -> sort to hide }
+
     val state: StateFlow<State> = combine(
         searchQuery,
         history,
         pendingRemoval.hiddenIds,
         dialog,
-    ) { searchQuery, history, hiddenIds, dialog ->
-        State(searchQuery = searchQuery, list = history?.toContent(hiddenIds, searchQuery), dialog = dialog)
+        prefsFlow,
+    ) { searchQuery, history, hiddenIds, dialog, prefs ->
+        val (sortMode, hideCompleted) = prefs
+        State(
+            searchQuery = searchQuery,
+            list = history?.toContent(hiddenIds, searchQuery, sortMode, hideCompleted),
+            dialog = dialog,
+            sortMode = sortMode,
+            hideCompleted = hideCompleted,
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
@@ -121,10 +136,27 @@ class AnimeHistoryViewModel(
         searchQuery.update { query }
     }
 
-    private fun List<HistoryEntry>.toContent(hiddenIds: Set<Long>, searchQuery: String?): HistoryContent {
-        val content = HistoryContent.from(filterNot { it.historyId in hiddenIds })
+    private fun List<HistoryEntry>.toContent(
+        hiddenIds: Set<Long>,
+        searchQuery: String?,
+        sortMode: Int = 0,
+        hideCompleted: Boolean = false,
+    ): HistoryContent {
+        var entries = filterNot { it.historyId in hiddenIds }
+        if (hideCompleted) entries = entries.filterNot { it.isSeen }
+        entries = when (sortMode) {
+            1 -> entries.sortedBy { it.viewedAt }
+            else -> entries.sortedByDescending { it.viewedAt }
+        }
+        val content = HistoryContent.from(entries)
+        val days = if (sortMode == 2) {
+            content.days.map { day -> day.copy(rows = day.rows.sortedBy { it.latest.title }) }
+        } else {
+            content.days
+        }
+        val result = content.copy(days = days)
         // Searching narrows the list down, so a carousel of unrelated titles would only get in the way.
-        return if (searchQuery.isNullOrBlank()) content else content.copy(continueEntries = emptyList())
+        return if (searchQuery.isNullOrBlank()) result else result.copy(continueEntries = emptyList())
     }
 
     suspend fun getNextEpisode(): Episode? {
@@ -287,6 +319,8 @@ class AnimeHistoryViewModel(
         val searchQuery: String? = null,
         val list: HistoryContent? = null,
         val dialog: Dialog? = null,
+        val sortMode: Int = 0,
+        val hideCompleted: Boolean = false,
     )
 
     sealed interface Dialog {

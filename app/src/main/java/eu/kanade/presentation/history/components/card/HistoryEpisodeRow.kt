@@ -83,7 +83,7 @@ fun HistoryEpisodeRow(
     ) {
         Row(
             modifier = Modifier
-                .combinedClickable(onClick = onClick, onLongClick = onSelect)
+                .combinedClickable(onClick = onClick)
                 .clearAndSetSemantics {
                     contentDescription = description
                     if (selection.isActive) this.selected = selected

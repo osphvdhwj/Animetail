@@ -19,6 +19,8 @@ import eu.kanade.presentation.entries.manga.DuplicateMangaDialog
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
+import eu.kanade.presentation.history.HistorySelectionState
+import eu.kanade.presentation.history.rememberHistorySelection
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
 import eu.kanade.tachiyomi.ui.history.historyLayoutAction
@@ -55,6 +57,7 @@ fun mangaHistoryTab(
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
+    val selection = rememberHistorySelection(state.list)
 
     suspend fun openChapter(context: Context, chapter: Chapter?) {
         if (chapter != null) {
@@ -89,6 +92,7 @@ fun mangaHistoryTab(
                     onMarkSeen = { _, chapterIds -> viewModel.markChaptersRead(chapterIds) },
                 ),
                 contentPadding = contentPadding,
+                selection = selection,
             )
 
             val onDismissRequest = { viewModel.setDialog(null) }
@@ -182,14 +186,31 @@ fun mangaHistoryTab(
                 }
             }
         },
-        actions =
-        persistentListOf(
-            historyLayoutAction(),
-            AppBar.OverflowAction(
-                title = stringResource(MR.strings.pref_clear_history),
-                onClick = { viewModel.setDialog(MangaHistoryViewModel.Dialog.DeleteAll) },
-            ),
-        ),
+        actions = run {
+            persistentListOf(
+                historyLayoutAction(),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_sort_newest),
+                    onClick = { context.appGraph.uiPreferences.historySortMode.set(0) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_sort_oldest),
+                    onClick = { context.appGraph.uiPreferences.historySortMode.set(1) },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_filter_hide_seen),
+                    onClick = { context.appGraph.uiPreferences.historyHideCompleted.toggle() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(tachiyomi.i18n.tail.TLMR.strings.history_select_all),
+                    onClick = { selection.selectAll() },
+                ),
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.pref_clear_history),
+                    onClick = { viewModel.setDialog(MangaHistoryViewModel.Dialog.DeleteAll) },
+                ),
+            )
+        },
         navigateUp = navigateUp,
     )
 }

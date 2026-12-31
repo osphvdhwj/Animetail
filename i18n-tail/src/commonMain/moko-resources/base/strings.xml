@@ -1188,6 +1188,12 @@
 <string name="history_layout_compact">Compact view</string>
 <string name="history_layout_detailed">Detailed view</string>
 <string name="history_select">Select</string>
+<string name="history_sort">Sort</string>
+<string name="history_sort_newest">Date (newest first)</string>
+<string name="history_sort_oldest">Date (oldest first)</string>
+<string name="history_filter">Filters</string>
+<string name="history_filter_hide_seen">Hide seen/read</string>
+<string name="history_select_all">Select all</string>
 <string name="history_play_selected">Play</string>
 <string name="pref_confirm_database_clear">Confirm before clearing the database</string>
 <string name="pref_confirm_database_clear_summary">When off, the selected sources are cleared right away. Entries with read chapters or seen episodes are kept</string>

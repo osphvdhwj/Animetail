@@ -34,19 +34,20 @@ fun HistoryScreen(
     snackbarHostState: SnackbarHostState,
     actions: HistoryActions,
     contentPadding: PaddingValues,
+    selection: HistorySelectionState? = null,
 ) {
     val context = LocalContext.current
     val layout by remember { context.appGraph.uiPreferences.historyLayout }.collectAsState()
     val layoutDirection = LocalLayoutDirection.current
-    val selection = rememberHistorySelection(content)
-    BackHandler(enabled = selection.isActive, onBack = selection::clear)
+    val resolvedSelection = selection ?: rememberHistorySelection(content)
+    BackHandler(enabled = resolvedSelection.isActive, onBack = resolvedSelection::clear)
 
     // The tabbed parent already sits below the status bar and toolbar; the default insets added a blank band on top.
     // It also paints the hero art behind the pages, which an opaque container would hide.
     Scaffold(
         bottomBar = {
             HistorySelectionBar(
-                selection = selection,
+                selection = resolvedSelection,
                 media = media,
                 actions = actions,
                 bottomInset = contentPadding.calculateBottomPadding(),
@@ -75,7 +76,7 @@ fun HistoryScreen(
                 layout = layout,
                 showContinue = searchQuery.isNullOrEmpty(),
                 actions = actions,
-                selection = selection,
+                selection = resolvedSelection,
                 contentPadding = PaddingValues(
                     start = contentPadding.calculateStartPadding(layoutDirection),
                     end = contentPadding.calculateEndPadding(layoutDirection),

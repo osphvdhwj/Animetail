@@ -9,24 +9,31 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import eu.kanade.domain.history.HistoryContent
 import eu.kanade.domain.history.HistoryLayout
 import eu.kanade.domain.history.HistoryMedia
@@ -86,6 +93,8 @@ fun HistoryList(
         layout == HistoryLayout.Detailed && showContinue && it.isNotEmpty()
     }
     val listState = rememberLazyListState()
+    val itemHistoryIds = remember { mutableStateMapOf<String, List<Long>>() }
+    val haptics = LocalHapticFeedback.current
     val heroScroll = rememberHeroScrollState(listState)
     val heroPager = rememberPagerState(pageCount = { heroEntries?.size ?: 0 })
     if (heroEntries != null) ShareHero(media, heroScroll) { centeredEntry(heroEntries, heroPager).bannerArt }
@@ -117,7 +126,50 @@ fun HistoryList(
         FastScrollLazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = if (heroEntries != null) toolbarHeight else chromeHeight),
+                .padding(top = if (heroEntries != null) toolbarHeight else chromeHeight)
+                .pointerInput(listState, selection) {
+                    var currentY = 0f
+                    var lastKey: String? = null
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { offset ->
+                            currentY = offset.y
+                            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+                                item.offset <= offset.y.toInt() && offset.y.toInt() < item.offset + item.size
+                            }
+                            val key = info?.key as? String
+                            val ids = key?.let { itemHistoryIds[it] }
+                            if (key != null && ids != null) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selection.beginDragSelect(ids, key)
+                                lastKey = key
+                            }
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            currentY += dragAmount.y
+                            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+                                item.offset <= currentY.toInt() && currentY.toInt() < item.offset + item.size
+                            }
+                            val key = info?.key as? String
+                            if (key != null && key != lastKey) {
+                                val ids = itemHistoryIds[key]
+                                if (ids != null) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selection.dragOver(ids, key)
+                                    lastKey = key
+                                }
+                            }
+                        },
+                        onDragEnd = {
+                            selection.endDragSelect()
+                            lastKey = null
+                        },
+                        onDragCancel = {
+                            selection.endDragSelect()
+                            lastKey = null
+                        },
+                    )
+                },
             state = listState,
             contentPadding = listPadding,
         ) {
@@ -143,6 +195,7 @@ fun HistoryList(
             content.days.forEachIndexed { index, day ->
                 val dayEntryIds = day.rows.flatMap { it.entryIds }
                 stickyHeader(key = "day-${day.date}", contentType = "header") {
+                    SideEffect { itemHistoryIds["day-${day.date}"] = dayEntryIds }
                     HistoryDayHeader(
                         date = day.date,
                         titleCount = day.rows.size,
@@ -167,6 +220,7 @@ fun HistoryList(
                         key = { _, row -> "row-${day.date}-${row.latest.titleId}" },
                         contentType = { _, _ -> "compactRow" },
                     ) { rowIndex, row ->
+                        SideEffect { itemHistoryIds["row-${day.date}-${row.latest.titleId}"] = row.entryIds }
                         HistoryCompactTitle(
                             modifier = Modifier
                                 .timelineRail(insets, railColor)
@@ -188,6 +242,7 @@ fun HistoryList(
                     key = { "row-${day.date}-${it.latest.titleId}" },
                     contentType = { "row" },
                 ) { row ->
+                    SideEffect { itemHistoryIds["row-${day.date}-${row.latest.titleId}"] = row.entryIds }
                     HistoryTitleCard(
                         modifier = Modifier
                             .timelineRail(insets, railColor)

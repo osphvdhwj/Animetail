@@ -196,20 +196,15 @@ private fun OlderEpisodesButton(count: Int, expanded: Boolean, onClick: () -> Un
 internal fun Modifier.selectableRow(
     selection: HistorySelectionState,
     historyIds: List<Long>,
+    dragKey: String = historyIds.joinToString(","),
     onResume: () -> Unit,
 ): Modifier {
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isSelected = selection.isSelected(historyIds)
     return semantics { if (selection.isActive) selected = isSelected }
         .combinedClickable(
             onClickLabel = stringResource(
                 if (selection.isActive) TLMR.strings.history_select else MR.strings.action_resume,
             ),
-            onLongClickLabel = stringResource(TLMR.strings.history_select),
             onClick = { if (selection.isActive) selection.toggle(historyIds) else onResume() },
-            onLongClick = {
-                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                selection.toggle(historyIds)
-            },
         )
 }

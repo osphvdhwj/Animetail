@@ -172,10 +172,10 @@ private fun PillTabItem(
     } else {
         pillUnselectedContentColor()
     }
-    val colorSpec = if (iosConfig.motionActive) {
-        iosMotionTween(DS.Motion.durationTap)
+    val colorSpec: androidx.compose.animation.core.AnimationSpec<Color> = if (iosConfig.motionActive) {
+        iosMotionTween<Color>(DS.Motion.durationTap)
     } else {
-        DS.Motion.fast()
+        DS.Motion.fast<Color>()
     }
     val containerColor by animateColorAsState(
         targetValue = if (selected) selectedContainer else unselectedContainer,

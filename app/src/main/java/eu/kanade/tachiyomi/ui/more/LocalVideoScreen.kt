@@ -69,6 +69,7 @@ import tachiyomi.presentation.core.design.LocalAppearanceSurfaceCategory
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsLocalMediaScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CheckCircle

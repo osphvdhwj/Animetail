@@ -22,6 +22,7 @@ import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
 import eu.kanade.presentation.history.HistorySelectionState
+import tachiyomi.core.common.preference.toggle
 import eu.kanade.presentation.history.rememberHistorySelection
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialog
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialogScreenModel

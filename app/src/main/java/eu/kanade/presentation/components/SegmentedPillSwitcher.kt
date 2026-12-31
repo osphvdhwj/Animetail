@@ -166,10 +166,10 @@ fun SegmentedPillSwitcher(
     } else {
         unselectedContentColor
     }
-    val colorSpec = if (iosConfig.motionActive) {
-        iosMotionTween(DS.Motion.durationTap)
+    val colorSpec: androidx.compose.animation.core.AnimationSpec<Color> = if (iosConfig.motionActive) {
+        iosMotionTween<Color>(DS.Motion.durationTap)
     } else {
-        DS.Motion.fast()
+        DS.Motion.fast<Color>()
     }
 
     val touchHeight = DS.Size.pickerTouchHeight

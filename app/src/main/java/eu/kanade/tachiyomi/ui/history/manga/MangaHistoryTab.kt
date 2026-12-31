@@ -20,6 +20,8 @@ import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.HistoryScreen
 import eu.kanade.presentation.history.HistorySelectionState
+import mihon.app.di.appGraph
+import tachiyomi.core.common.preference.toggle
 import eu.kanade.presentation.history.rememberHistorySelection
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel

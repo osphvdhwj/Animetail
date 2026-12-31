@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import eu.kanade.tachiyomi.util.system.IosCapability
+import tachiyomi.presentation.core.design.IosCapabilityTier
+import tachiyomi.presentation.core.design.LocalIosMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,11 @@ fun ContinueCard(
     var revealed by remember(entry.historyId) { mutableStateOf(false) }
     val blurEnabled = entry.isNsfwSource && blurAdultCovers
     val blurred = blurEnabled && !revealed
+    val iosMode = LocalIosMode.current
+    val blurFallback = iosMode.tier != IosCapabilityTier.TIER_2 ||
+        !iosMode.systemMotionAllowed ||
+        IosCapability.isBatterySaverOn(context)
+    val liveBlur = blurred && !blurFallback
     val revealLabel = stringResource(MR.strings.history_reveal_cover)
     val coverStateLabel = stringResource(
         if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
@@ -104,14 +112,23 @@ fun ContinueCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(if (blurred) 12.dp else 0.dp),
+                    .blur(if (liveBlur) 12.dp else 0.dp),
             )
             Box(Modifier.fillMaxSize().background(InfoShade))
             if (blurred) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            MaterialTheme.colorScheme.scrim.copy(
+                                alpha = if (blurFallback) 0.85f else 0f,
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Visibility,
-                        contentDescription = null,
+                        contentDescription = stringResource(MR.strings.history_reveal_cover),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }

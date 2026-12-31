@@ -25,10 +25,17 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.IosCapability
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.design.IosCapabilityTier
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -48,14 +55,25 @@ fun HistoryPoster(
     val context = LocalContext.current
     val blurAdultCovers by remember { context.appGraph.uiPreferences.historyBlurAdultCovers }.collectAsState()
     val shouldBlur = isAdult && blurAdultCovers
-    var revealed by remember { mutableStateOf(false) }
+    var revealed by remember(cover) { mutableStateOf(false) }
     val blurred = shouldBlur && !revealed
+    val iosMode = LocalIosMode.current
+    val blurFallback = iosMode.tier != IosCapabilityTier.TIER_2 ||
+        !iosMode.systemMotionAllowed ||
+        IosCapability.isBatterySaverOn(context)
+    val liveBlur = blurred && !blurFallback
+    val coverStateLabel = stringResource(
+        if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
+    )
 
     Box(
         modifier = modifier
             .shadow(6.dp, shape)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .semantics(mergeDescendants = true) {
+                if (shouldBlur) stateDescription = coverStateLabel
+            },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
@@ -65,19 +83,26 @@ fun HistoryPoster(
             error = painterResource(R.drawable.cover_error_vector),
             modifier = Modifier
                 .fillMaxSize()
-                .blur(if (blurred) 12.dp else 0.dp),
+                .blur(if (liveBlur) 12.dp else 0.dp),
         )
         if (blurred) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
-                    .clickable { revealed = true },
+                    .background(
+                        MaterialTheme.colorScheme.scrim.copy(
+                            alpha = if (blurFallback) 0.85f else 0.35f,
+                        ),
+                    )
+                    .clickable(
+                        onClickLabel = stringResource(MR.strings.history_reveal_cover),
+                        onClick = { revealed = true },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.Visibility,
-                    contentDescription = null,
+                    contentDescription = stringResource(MR.strings.history_reveal_cover),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }

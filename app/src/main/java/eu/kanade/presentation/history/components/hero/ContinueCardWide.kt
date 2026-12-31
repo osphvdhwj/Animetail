@@ -16,9 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.domain.history.HistoryEntry
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
+import eu.kanade.tachiyomi.util.system.IosCapability
+import tachiyomi.presentation.core.design.IosCapabilityTier
+import tachiyomi.presentation.core.design.LocalIosMode
 
 // The cover fills the card behind the info too, dark enough for the light text on any art.
 private val BehindInfoDim = Color.Black.copy(alpha = 0.62f)
@@ -33,7 +39,12 @@ internal fun ContinueCardWide(
     blurred: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val coverBlur = if (blurred) 12.dp else 0.dp
+    val context = LocalContext.current
+    val iosMode = LocalIosMode.current
+    val blurFallback = iosMode.tier != IosCapabilityTier.TIER_2 ||
+        !iosMode.systemMotionAllowed ||
+        IosCapability.isBatterySaverOn(context)
+    val coverBlur = if (blurred && !blurFallback) 12.dp else 0.dp
     Box(modifier) {
         AsyncImage(
             model = entry.coverData,
@@ -65,10 +76,19 @@ internal fun ContinueCardWide(
             )
         }
         if (blurred) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.scrim.copy(
+                            alpha = if (blurFallback) 0.85f else 0f,
+                        ),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Visibility,
-                    contentDescription = null,
+                    contentDescription = stringResource(MR.strings.history_reveal_cover),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }

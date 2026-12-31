@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.tachiyomi.util.system.IosCapability
+import tachiyomi.presentation.core.design.IosCapabilityTier
+import tachiyomi.presentation.core.design.LocalIosMode
 import mihon.app.di.appGraph
 import tachiyomi.presentation.core.util.collectAsState
 import eu.kanade.domain.history.HistoryEntry
@@ -161,9 +165,23 @@ private fun CompactCover(entry: HistoryEntry, selected: Boolean, modifier: Modif
     val context = androidx.compose.ui.platform.LocalContext.current
     val blurAdultCovers by remember { context.appGraph.uiPreferences.historyBlurAdultCovers }.collectAsState()
     val shouldBlur = entry.isNsfwSource && blurAdultCovers
-    var revealed by remember { mutableStateOf(false) }
+    var revealed by remember(entry.historyId) { mutableStateOf(false) }
     val blurred = shouldBlur && !revealed
-    Box(modifier = Modifier.clip(CoverShape).then(modifier), contentAlignment = Alignment.Center) {
+    val iosMode = LocalIosMode.current
+    val blurFallback = iosMode.tier != IosCapabilityTier.TIER_2 ||
+        !iosMode.systemMotionAllowed ||
+        IosCapability.isBatterySaverOn(context)
+    val liveBlur = blurred && !blurFallback
+    val coverStateLabel = stringResource(
+        if (blurred) MR.strings.history_cover_hidden else MR.strings.history_cover_shown,
+    )
+    Box(
+        modifier = Modifier
+            .clip(CoverShape)
+            .then(modifier)
+            .semantics(mergeDescendants = true) { if (shouldBlur) stateDescription = coverStateLabel },
+        contentAlignment = Alignment.Center,
+    ) {
         AsyncImage(
             model = entry.coverData,
             contentDescription = null,
@@ -172,19 +190,22 @@ private fun CompactCover(entry: HistoryEntry, selected: Boolean, modifier: Modif
             modifier = Modifier
                 .size(width = CoverWidth, height = 70.dp)
                 .background(colors.surfaceContainerHighest)
-                .blur(if (blurred) 12.dp else 0.dp),
+                .blur(if (liveBlur) 12.dp else 0.dp),
         )
         if (blurred) {
             Box(
                 modifier = Modifier
                     .size(width = CoverWidth, height = 70.dp)
-                    .background(colors.scrim.copy(alpha = 0.35f))
-                    .clickable { revealed = true },
+                    .background(colors.scrim.copy(alpha = if (blurFallback) 0.85f else 0.35f))
+                    .clickable(
+                        onClickLabel = stringResource(MR.strings.history_reveal_cover),
+                        onClick = { revealed = true },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 androidx.compose.material3.Icon(
                     imageVector = androidx.compose.material.icons.Icons.Filled.Visibility,
-                    contentDescription = null,
+                    contentDescription = stringResource(MR.strings.history_reveal_cover),
                     tint = colors.onSurface,
                 )
             }

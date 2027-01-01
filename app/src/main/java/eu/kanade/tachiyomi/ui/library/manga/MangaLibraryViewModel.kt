@@ -921,8 +921,12 @@ class MangaLibraryViewModel(
 
                 val items = state.getLibraryItemsByCategoryId(manga.category)
                     ?.fastMap { it.libraryManga }.orEmpty()
-                val lastMangaIndex = items.indexOf(lastSelected)
-                val curMangaIndex = items.indexOf(manga)
+                val lastMangaIndex = items.indexOfFirst { it.id == lastSelected.id }
+                val curMangaIndex = items.indexOfFirst { it.id == manga.id }
+                if (lastMangaIndex < 0 || curMangaIndex < 0) {
+                    if (list.none { it.id == manga.id }) list.add(manga)
+                    return@mutate
+                }
 
                 val selectedIds = list.fastMap { it.id }
                 val selectionRange = when {

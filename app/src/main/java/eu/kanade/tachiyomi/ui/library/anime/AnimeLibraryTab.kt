@@ -305,8 +305,11 @@ data object AnimeLibraryTab : Tab {
                             viewModel.clearSelection()
                             if (removed.isNotEmpty()) {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Removed ${removed.size} anime from Library",
-                                    actionLabel = "Undo",
+                                    message = context.stringResource(
+                                        if (removed.size == 1) MR.strings.library_entry_removed else MR.strings.library_entries_removed,
+                                        removed.size,
+                                    ),
+                                    actionLabel = context.stringResource(MR.strings.action_undo),
                                     withDismissAction = true,
                                     duration = SnackbarDuration.Short,
                                 )
@@ -445,7 +448,14 @@ data object AnimeLibraryTab : Tab {
                             val count = dialog.anime.size
                             eu.kanade.presentation.util.DataLossToast.show(
                                 context,
-                                "Removed $count anime entr${if (count == 1) "y" else "ies"} / downloads",
+                                context.stringResource(
+                                    if (count == 1) {
+                                        MR.strings.library_entry_and_downloads_removed
+                                    } else {
+                                        MR.strings.library_entries_and_downloads_removed
+                                    },
+                                    count,
+                                ),
                             )
                         }
                         viewModel.clearSelection()

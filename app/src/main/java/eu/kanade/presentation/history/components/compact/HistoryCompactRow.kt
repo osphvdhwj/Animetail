@@ -86,6 +86,7 @@ internal fun HistoryCompactRow(
 ) {
     val entry = row.latest
     val selected = selection.isSelected(row.entryIds)
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -278,8 +279,7 @@ internal fun Modifier.selectableRow(
             ),
             onClick = { if (selection.isActive) selection.toggle(historyIds) else onResume() },
             onLongClick = {
-                androidx.compose.ui.platform.LocalHapticFeedback.current
-                    .performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                 if (!selection.isSelected(historyIds)) selection.toggle(historyIds)
             },
         )

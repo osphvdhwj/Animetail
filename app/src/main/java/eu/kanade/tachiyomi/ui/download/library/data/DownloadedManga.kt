@@ -128,7 +128,8 @@ internal class DownloadedManga(
                     chapter.scanlator,
                     chapter.url,
                     title.title,
-                    title.source
+                    title.source,
+                    skipCache = true,
                 )
             }.map { it.id }
         }

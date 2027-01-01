@@ -373,8 +373,11 @@ fun EntryListItem(
     containerHeight: Int = 0,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberIosHaptics()
     Row(
         modifier = modifier
+            .iosPressScale(interactionSource = interactionSource, pressedScale = DS.Motion.pressScale)
             .selectedBackground(isSelected)
             .height(
                 when (entries) {
@@ -387,8 +390,13 @@ fun EntryListItem(
                 },
             )
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = {
+                    haptics.toggle()
+                    onLongClick()
+                },
             )
             .padding(horizontal = DS.Spacing.lg, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,

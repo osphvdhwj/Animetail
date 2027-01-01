@@ -461,6 +461,7 @@ fun AppBarActions(
                             Icons.Rounded.MoreVert,
                             contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                             modifier = Modifier.rotate(overflowRotation),
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }

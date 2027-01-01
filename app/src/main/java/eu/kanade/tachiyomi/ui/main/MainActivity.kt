@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -289,7 +290,18 @@ class MainActivity : BaseActivity() {
                 }
 
                 val scaffoldInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)
-                Scaffold(
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Keep a visible, theme-aware strip behind the transparent status bar.
+                    Spacer(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(WindowInsets.statusBars)
+                            .background(statusBarBackgroundColor),
+                    )
+                    // The entire app surface starts below the status bar; screens cannot draw beneath it.
+                    Scaffold(
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     topBar = {
                         AppStateBanners(
@@ -331,6 +343,7 @@ class MainActivity : BaseActivity() {
                                     .background(MaterialTheme.colorScheme.surfaceContainer),
                             )
                         }
+                    }
                     }
                 }
 

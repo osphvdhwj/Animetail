@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - freebuff/ad476c544d8a3cd87d2b6b0b
+      - master
 
 permissions:
   contents: read

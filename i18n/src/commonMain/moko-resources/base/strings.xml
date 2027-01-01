@@ -849,6 +849,10 @@
     <string name="possible_duplicates_summary">You have entries in your library with a similar name.\n\nSelect an entry to migrate or add anyway.</string>
     <string name="manga_added_library">Added to library</string>
     <string name="manga_removed_library">Removed from library</string>
+    <string name="library_entry_removed">%1$d entry removed from library</string>
+    <string name="library_entries_removed">%1$d entries removed from library</string>
+    <string name="library_entry_and_downloads_removed">%1$d entry and its downloads removed</string>
+    <string name="library_entries_and_downloads_removed">%1$d entries and their downloads removed</string>
     <string name="manga_info_expand">More</string>
     <string name="manga_info_collapse">Less</string>
     <string name="delete_downloads_for_manga">Delete downloaded chapters?</string>

@@ -292,7 +292,7 @@ private fun ColumnScope.DisplayPage(
     }
 
     val configuration = LocalConfiguration.current
-    val columnPreference = remember {
+    val columnPreference = remember(configuration.orientation) {
         if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             viewModel.libraryPreferences.mangaLandscapeColumns
         } else {

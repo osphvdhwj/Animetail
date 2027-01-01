@@ -240,8 +240,15 @@ internal class DownloadedTitlesViewModel(
         val key = uri to file.modifiedAt
         videoMetadataCache.get(key)?.let { return it }
         return withContext(metadataDispatcher) {
-            runCatching { readVideoMetadata(context, uri, file.fileName) }
-                .getOrNull()?.also { videoMetadataCache.put(key, it) }
+            try {
+                readVideoMetadata(context, uri, file.fileName)
+                    ?.also { videoMetadataCache.put(key, it) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                logcat(LogPriority.WARN, error) { "Couldn't read downloaded video metadata" }
+                null
+            }
         }
     }
 

@@ -52,12 +52,17 @@ object LibraryExporter {
         onExportComplete: () -> Unit,
     ) {
         withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                val csvData = generateCsvData(favorites, options)
-                outputStream.write(csvData.toByteArray())
+            val outputStream = requireNotNull(context.contentResolver.openOutputStream(uri)) {
+                "Unable to open the selected CSV destination."
             }
-            onExportComplete()
+            outputStream.use {
+                val csvData = generateCsvData(favorites, options)
+                it.write(csvData.toByteArray(Charsets.UTF_8))
+                it.flush()
+            }
         }
+        // Return to the caller's dispatcher before notifying UI code.
+        onExportComplete()
     }
 
     private val escapeRequired = listOf("\r", "\n", "\"", ",")
@@ -73,7 +78,7 @@ object LibraryExporter {
 
         val rows = buildList(favorites.size) {
             favorites.forEach { entry ->
-                buildList(columnSize) {
+                buildList<String?>(columnSize) {
                     if (options.includeTitle) add(entry.title)
                     if (options.includeType) add(entry.type.name.lowercase())
                     if (options.includeAuthor) add(entry.author)

@@ -35,13 +35,16 @@ class HistorySelectionState {
 
     /** Start a paint-select gesture on [historyIds]. Decides add/remove from the row's current state. */
     fun beginDragSelect(historyIds: List<Long>, key: String) {
-        if (!isActive) {
-            ids = ids + historyIds
-            dragSelectTarget = true
-        } else {
-            dragSelectTarget = !ids.containsAll(historyIds)
-            ids = if (dragSelectTarget) ids + historyIds else ids - historyIds.toSet()
+        // A long-press on an already-selected row must not turn into a deselect-paint gesture.
+        // Only an unselected row can start drag-paint selection; this keeps hold + vertical
+        // scrolling from unexpectedly clearing an existing selection.
+        if (ids.containsAll(historyIds)) {
+            endDragSelect()
+            return
         }
+
+        ids = ids + historyIds
+        dragSelectTarget = true
         dragVisited.clear()
         dragVisited.add(key)
         dragSelecting = true

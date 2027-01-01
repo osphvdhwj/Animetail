@@ -81,7 +81,7 @@ fun MangaLibraryContent(
             modifier = Modifier.fillMaxSize(),
             refreshing = isRefreshing,
             onRefresh = {
-                val started = onRefresh(categories[pagerState.currentPage.coerceIn(0, categories.lastIndex)])
+                val started = onRefresh(categories.getOrNull(pagerState.currentPage))
                 if (!started) return@PullRefresh
                 scope.launch {
                     // Fake refresh status but hide it after a second as it's a long running task

@@ -440,7 +440,7 @@ data object AnimeLibraryTab : Tab {
 
             is AnimeLibraryViewModel.Dialog.DeleteAnime -> {
                 DeleteLibraryEntryDialog(
-                    containsLocalEntry = dialog.anime.any(Anime::isLocal),
+                    hasRemoteEntry = dialog.anime.any { !it.isLocal() },
                     onDismissRequest = onDismissRequest,
                     onConfirm = { deleteAnime, deleteEpisode ->
                         viewModel.removeAnimes(dialog.anime, deleteAnime, deleteEpisode)

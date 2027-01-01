@@ -31,9 +31,6 @@ import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.toJavaLocalDate
-import eu.kanade.domain.history.HistoryDayLabel
-import eu.kanade.domain.history.historyDayLabel
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.datetime.LocalDate
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -41,7 +38,7 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 // Phones in landscape: the sticky header gives up its second line to leave room for the cards.
 private const val COMPACT_HEIGHT_DP = 480
 
-/** Sticky day header: clean Google Photos style, transparent, left-aligned. */
+/** Centered, selectable date pill with the number of titles logged that day. */
 @Composable
 fun HistoryDayHeader(
     date: LocalDate,

@@ -617,6 +617,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     NetworkType.CONNECTED
                 }
                 val networkRequestBuilder = NetworkRequest.Builder()
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                 if (DEVICE_ONLY_ON_WIFI in restrictions) {
                     networkRequestBuilder.addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 }

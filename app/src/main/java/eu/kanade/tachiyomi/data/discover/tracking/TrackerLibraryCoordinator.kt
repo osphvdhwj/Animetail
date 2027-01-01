@@ -647,7 +647,13 @@ class TrackerLibraryCoordinator(
                     // most 100 IDs instead of making one HTTP request per changed title.
                     val detailsById = mutableMapOf<Long, eu.kanade.tachiyomi.data.track.model.MangaTrackSearch>()
                     upsertIds.chunked(100).forEach { ids ->
-                        val details = runCatching { mangaBaka.getMangaDetails(ids) }.getOrDefault(emptyMap())
+                        val details = try {
+                            mangaBaka.getMangaDetails(ids)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            emptyMap()
+                        }
                         detailsById.putAll(details)
                     }
                     for (change in page.data) {

@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import tachiyomi.presentation.core.components.AppIconButton
 import eu.kanade.presentation.design.DS
-import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -72,7 +71,7 @@ internal fun LibraryOverflowMenu(
         ) {
             LibraryOverflowMenuItem(
                 icon = Icons.Rounded.Refresh,
-                title = stringResource(MR.strings.action_update_library),
+                title = stringResource(TLMR.strings.library_menu_update),
                 summary = stringResource(TLMR.strings.library_menu_update_library_summary),
                 onClick = close(onUpdateLibrary),
             )
@@ -103,13 +102,13 @@ internal fun LibraryOverflowMenu(
             }
             LibraryOverflowMenuItem(
                 icon = Icons.Outlined.FolderOpen,
-                title = stringResource(MR.strings.pref_invalidate_download_cache),
+                title = stringResource(TLMR.strings.library_menu_reindex_downloads),
                 summary = stringResource(TLMR.strings.library_menu_reindex_downloads_summary),
                 onClick = close(onReindexDownloads),
             )
             LibraryOverflowMenuItem(
                 icon = Icons.Outlined.Shuffle,
-                title = stringResource(MR.strings.action_open_random_manga),
+                title = stringResource(TLMR.strings.library_menu_random),
                 summary = stringResource(TLMR.strings.library_menu_random_summary),
                 onClick = close(onOpenRandomEntry),
             )

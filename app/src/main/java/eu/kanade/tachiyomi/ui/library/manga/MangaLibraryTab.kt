@@ -459,7 +459,7 @@ data object MangaLibraryTab : Tab {
 
             is MangaLibraryViewModel.Dialog.DeleteManga -> {
                 DeleteLibraryEntryDialog(
-                    containsLocalEntry = dialog.manga.any(Manga::isLocal),
+                    hasRemoteEntry = dialog.manga.any { !it.isLocal() },
                     onDismissRequest = onDismissRequest,
                     onConfirm = { deleteManga, deleteChapter ->
                         viewModel.removeMangas(dialog.manga, deleteManga, deleteChapter)

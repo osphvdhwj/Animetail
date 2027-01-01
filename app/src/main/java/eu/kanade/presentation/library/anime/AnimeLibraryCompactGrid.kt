@@ -15,6 +15,8 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.entries.anime.model.AnimeCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.anime.LibraryAnime
 
 @Composable
@@ -42,6 +44,12 @@ fun AnimeLibraryCompactGrid(
             key = { _, item -> item.libraryAnime.id },
             contentType = { _, _ -> "anime_library_compact_grid_item" },
         ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val anime = libraryItem.libraryAnime.anime
             EntryCompactGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryAnime.id },
@@ -71,6 +79,7 @@ fun AnimeLibraryCompactGrid(
                     null
                 },
             )
+            }
         }
     }
 }

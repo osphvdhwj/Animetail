@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.appearanceSurface
 import tachiyomi.presentation.core.design.AppearanceSurfaceCategory
 import java.time.format.DateTimeFormatter
-import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalDate
 import eu.kanade.domain.history.HistoryDayLabel
 import eu.kanade.domain.history.historyDayLabel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
@@ -77,10 +77,16 @@ fun HistoryDayHeader(
             modifier = Modifier
                 .defaultMinSize(minHeight = 48.dp)
                 .clip(CircleShape)
-                .clickable {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onClick?.invoke()
-                }
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClick()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .appearanceSurface(
                     shape = CircleShape,
                     containerColor = colors.surfaceContainerHigh.copy(alpha = 0.82f),

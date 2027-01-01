@@ -115,15 +115,15 @@
     <string name="action_filter_interval_custom">Customized update frequency</string>
     <!-- reserved for #4048 -->
     <string name="action_filter_empty">Remove filter</string>
-    <string name="action_sort_alpha">Alphabetically</string>
+    <string name="action_sort_alpha">Title</string>
     <string name="action_sort_count">Total entries</string>
     <string name="action_sort_total">Total chapters</string>
     <string name="action_sort_last_read">Last read</string>
-    <string name="action_sort_last_manga_update">Last update check</string>
-    <string name="action_sort_unread_count">Unread count</string>
+    <string name="action_sort_last_manga_update">Last update</string>
+    <string name="action_sort_unread_count">Unread chapters</string>
     <string name="action_sort_next_updated">Next expected update</string>
     <string name="action_sort_latest_chapter">Latest chapter</string>
-    <string name="action_sort_chapter_fetch_date">Chapter fetch date</string>
+    <string name="action_sort_chapter_fetch_date">Chapter download date</string>
     <string name="action_sort_date_added">Date added</string>
     <string name="action_sort_tracker_score">Tracker score</string>
     <string name="action_sort_random">Random</string>

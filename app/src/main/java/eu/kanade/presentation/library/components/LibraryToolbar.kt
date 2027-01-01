@@ -4,7 +4,6 @@ import eu.kanade.presentation.design.DS
 
 import androidx.compose.foundation.layout.padding
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
@@ -101,7 +100,6 @@ private fun LibraryRegularToolbar(
     mediaSwitcher: (@Composable () -> Unit)? = null,
     isUngrouped: Boolean = false,
 ) {
-    val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
         modifier = if (isUngrouped) Modifier.padding(horizontal = DS.Spacing.lg) else Modifier,
         titleContent = {
@@ -118,7 +116,8 @@ private fun LibraryRegularToolbar(
                     if (title.numberOfEntries != null) {
                         Pill(
                             text = "${title.numberOfEntries}",
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = MaterialTheme.typography.labelLarge.fontSize,
                         )
                     }

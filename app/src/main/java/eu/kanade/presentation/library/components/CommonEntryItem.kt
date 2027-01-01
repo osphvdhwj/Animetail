@@ -385,7 +385,7 @@ fun EntryListItem(
 
                     else -> {
                         val density = LocalDensity.current
-                        with(density) { (containerHeight / entries).toDp() } - (3f / entries).dp
+                        with(density) { (containerHeight.toFloat() / entries).toDp() } - (3f / entries).dp
                     }
                 },
             )

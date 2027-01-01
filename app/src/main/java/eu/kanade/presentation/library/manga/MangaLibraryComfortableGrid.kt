@@ -15,6 +15,8 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import tachiyomi.domain.entries.manga.model.MangaCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.manga.LibraryManga
 
 @Composable
@@ -41,6 +43,12 @@ internal fun MangaLibraryComfortableGrid(
             key = { _, item -> item.libraryManga.id },
             contentType = { _, _ -> "manga_library_comfortable_grid_item" },
         ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val manga = libraryItem.libraryManga.manga
             EntryComfortableGridItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
@@ -71,6 +79,7 @@ internal fun MangaLibraryComfortableGrid(
                 },
                 continueViewingIsRead = true,
             )
+            }
         }
     }
 }

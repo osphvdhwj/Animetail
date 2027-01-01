@@ -30,7 +30,8 @@ internal fun LibraryTabs(
             start = DS.Spacing.screenHorizontal,
             end = DS.Spacing.screenHorizontal,
             top = DS.Spacing.none,
-            bottom = DS.Spacing.xs,
+            bottom = DS.Spacing.xxs,
         ),
+        compact = true,
     )
 }

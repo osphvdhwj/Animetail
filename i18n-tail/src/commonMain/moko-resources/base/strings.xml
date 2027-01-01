@@ -656,8 +656,8 @@
   <string name="library_menu_sync_summary">Sync your library and reading or watching progress.</string>
   <string name="library_menu_reindex_downloads_summary">Scan device storage and refresh which chapters and episodes are downloaded.</string>
   <string name="library_menu_reindex_downloads">Refresh downloaded files</string>
-  <string name="library_menu_random_summary">Open a random title from the current category.</string>
-  <string name="library_menu_random">Surprise me</string>
+  <string name="library_menu_random_summary">Open a random title from this category.</string>
+  <string name="library_menu_random">Open random title</string>
   <string name="pref_library_removal">Removing entries</string>
   <string name="pref_confirm_library_removal">Confirm before removing from library</string>
   <string name="pref_confirm_library_removal_summary">When off, entries are removed right away. The library and the entry\'s page still ask what to do with their downloads</string>

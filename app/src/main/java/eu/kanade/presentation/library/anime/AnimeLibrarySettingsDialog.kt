@@ -75,7 +75,7 @@ fun AnimeLibrarySettingsDialog(
 
     TabbedDialog(
         onDismissRequest = onDismissRequest,
-        pagerState = rememberPagerState(initialPage = initialPage) { tabTitles.size },
+        pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, tabTitles.lastIndex)) { tabTitles.size },
         tabTitles = tabTitles,
     ) { page ->
         Column(
@@ -202,12 +202,12 @@ private fun ColumnScope.SortPage(
     val trackers by screenModel.trackersFlow.collectAsState()
     // SY -->
     val globalSortMode by screenModel.libraryPreferences.animeSortingMode.collectAsState()
-    val sortingMode = if (screenModel.grouping == AnimeLibraryGroup.BY_DEFAULT) {
+    val sortingMode = if (screenModel.grouping == AnimeLibraryGroup.BY_DEFAULT && category != null) {
         category.sort.type
     } else {
         globalSortMode.type
     }
-    val sortDescending = if (screenModel.grouping == AnimeLibraryGroup.BY_DEFAULT) {
+    val sortDescending = if (screenModel.grouping == AnimeLibraryGroup.BY_DEFAULT && category != null) {
         category.sort.isAscending
     } else {
         globalSortMode.isAscending

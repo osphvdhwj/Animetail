@@ -1,6 +1,8 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Shuffle
@@ -12,12 +14,15 @@ import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import tachiyomi.presentation.core.components.AppIconButton
+import eu.kanade.presentation.design.DS
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -43,19 +48,28 @@ internal fun LibraryOverflowMenu(
     onOpenRandomEntry: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val iconRotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = DS.Motion.pop(),
+        label = "library_overflow_rotation",
+    )
     fun close(action: () -> Unit): () -> Unit = {
         expanded = false
         action()
     }
 
-    Box {
-        AppIconButton(onClick = { expanded = true }) {
+    Box(modifier = Modifier.wrapContentSize()) {
+        AppIconButton(onClick = { expanded = !expanded }) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                modifier = Modifier.rotate(iconRotation),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             LibraryOverflowMenuItem(
                 icon = Icons.Rounded.Refresh,
                 title = stringResource(MR.strings.action_update_library),

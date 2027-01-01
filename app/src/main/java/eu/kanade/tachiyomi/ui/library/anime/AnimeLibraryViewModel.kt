@@ -931,8 +931,12 @@ class AnimeLibraryViewModel(
 
                 val items = state.getAnimelibItemsByCategoryId(anime.category)
                     ?.fastMap { it.libraryAnime }.orEmpty()
-                val lastAnimeIndex = items.indexOf(lastSelected)
-                val curAnimeIndex = items.indexOf(anime)
+                val lastAnimeIndex = items.indexOfFirst { it.id == lastSelected.id }
+                val curAnimeIndex = items.indexOfFirst { it.id == anime.id }
+                if (lastAnimeIndex < 0 || curAnimeIndex < 0) {
+                    if (list.none { it.id == anime.id }) list.add(anime)
+                    return@mutate
+                }
 
                 val selectedIds = list.fastMap { it.id }
                 val selectionRange = when {

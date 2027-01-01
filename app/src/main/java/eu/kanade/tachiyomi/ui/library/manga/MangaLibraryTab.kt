@@ -468,10 +468,22 @@ data object MangaLibraryTab : Tab {
                             eu.kanade.presentation.util.DataLossToast.show(
                                 context,
                                 context.stringResource(
-                                    if (count == 1) {
-                                        MR.strings.library_entry_and_downloads_removed
-                                    } else {
-                                        MR.strings.library_entries_and_downloads_removed
+                                    when {
+                                        deleteManga && deleteChapter -> if (count == 1) {
+                                            MR.strings.library_entry_and_downloads_removed
+                                        } else {
+                                            MR.strings.library_entries_and_downloads_removed
+                                        }
+                                        deleteManga -> if (count == 1) {
+                                            MR.strings.library_entry_removed
+                                        } else {
+                                            MR.strings.library_entries_removed
+                                        }
+                                        else -> if (count == 1) {
+                                            MR.strings.library_entry_downloads_removed
+                                        } else {
+                                            MR.strings.library_entries_downloads_removed
+                                        }
                                     },
                                     count,
                                 ),

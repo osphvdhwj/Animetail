@@ -13,9 +13,10 @@ import tachiyomi.presentation.core.components.Badge
 internal fun DownloadsBadge(count: Int) {
     if (count > 0) {
         Badge(
-            text = "$count",
-            color = MaterialTheme.colorScheme.tertiary,
-            textColor = MaterialTheme.colorScheme.onTertiary,
+            text = count.toCompactBadgeCount(),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            shape = MaterialTheme.shapes.extraSmall,
         )
     }
 }
@@ -23,7 +24,12 @@ internal fun DownloadsBadge(count: Int) {
 @Composable
 internal fun UnviewedBadge(count: Long) {
     if (count > 0) {
-        Badge(text = "$count")
+        Badge(
+            text = count.toCompactBadgeCount(),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = MaterialTheme.shapes.extraSmall,
+        )
     }
 }
 
@@ -35,17 +41,25 @@ internal fun LanguageBadge(
     if (isLocal) {
         Badge(
             imageVector = Icons.Rounded.Folder,
-            color = MaterialTheme.colorScheme.tertiary,
-            iconColor = MaterialTheme.colorScheme.onTertiary,
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            iconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = MaterialTheme.shapes.extraSmall,
         )
     } else if (sourceLanguage.isNotEmpty()) {
         Badge(
             text = sourceLanguage.uppercase(),
-            color = MaterialTheme.colorScheme.tertiary,
-            textColor = MaterialTheme.colorScheme.onTertiary,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shape = MaterialTheme.shapes.extraSmall,
         )
     }
 }
+
+private fun Int.toCompactBadgeCount(): String =
+    if (this > 99) "99+" else toString()
+
+private fun Long.toCompactBadgeCount(): String =
+    if (this > 99) "99+" else toString()
 
 @PreviewLightDark
 @Composable

@@ -429,12 +429,12 @@
     <string name="action_global_manga_search">Global Manga Search</string>
     <string name="action_global_anime_search">Global Anime Search</string>
     <string name="action_sort_total_episodes">Total episodes</string>
-    <string name="action_sort_last_seen">Last seen</string>
+    <string name="action_sort_last_seen">Last watched</string>
     <string name="action_sort_last_checked">Last checked</string>
     <string name="action_sort_latest_episode">Latest episode</string>
-    <string name="action_sort_last_anime_update">Last anime update</string>
-    <string name="action_sort_unseen_count">Unseen count</string>
-    <string name="action_sort_episode_fetch_date">Episode fetch date</string>
+    <string name="action_sort_last_anime_update">Last update</string>
+    <string name="action_sort_unseen_count">Unseen episodes</string>
+    <string name="action_sort_episode_fetch_date">Episode download date</string>
     <string name="action_mark_as_seen">Mark as watched</string>
     <string name="action_mark_as_unseen">Mark as unwatched</string>
     <string name="action_mark_previous_as_seen">Mark previous as seen</string>

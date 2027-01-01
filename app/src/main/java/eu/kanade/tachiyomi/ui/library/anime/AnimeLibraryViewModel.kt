@@ -881,11 +881,11 @@ class AnimeLibraryViewModel(
     }
 
     suspend fun getRandomAnimelibItemForCurrentCategory(): AnimeLibraryItem? {
-        if (state.value.categories.isEmpty()) return null
+        val category = state.value.categories.getOrNull(activeCategoryIndex) ?: return null
 
         return withIOContext {
             state.value
-                .getAnimelibItemsByCategoryId(state.value.categories[activeCategoryIndex].id)
+                .getAnimelibItemsByCategoryId(category.id)
                 ?.randomOrNull()
         }
     }
@@ -970,7 +970,7 @@ class AnimeLibraryViewModel(
     fun invertSelection(index: Int) {
         state.update { state ->
             val newSelection = state.selection.mutate { list ->
-                val categoryId = state.categories[index].id
+                val categoryId = state.categories.getOrNull(index)?.id ?: return@mutate
                 val items = state.getAnimelibItemsByCategoryId(categoryId)?.fastMap { it.libraryAnime }.orEmpty()
                 val selectedIds = list.fastMap { it.id }
                 val (toRemove, toAdd) = items.fastPartition { it.id in selectedIds }

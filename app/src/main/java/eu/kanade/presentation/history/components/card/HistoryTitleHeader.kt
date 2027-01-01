@@ -49,6 +49,7 @@ fun HistoryTitleHeader(
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -56,6 +57,10 @@ fun HistoryTitleHeader(
             .combinedClickable(
                 onClickLabel = stringResource(MR.strings.history_open_details),
                 onClick = onClick,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSelect()
+                },
             ),
     ) {
         HistoryTitleBanner(art = entry.bannerArt, modifier = Modifier.fillMaxWidth().height(BannerHeight))

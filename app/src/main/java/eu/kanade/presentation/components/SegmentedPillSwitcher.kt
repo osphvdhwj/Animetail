@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.iosBadgeBump
@@ -176,17 +177,15 @@ fun SegmentedPillSwitcher(
     val trackHeight = DS.Size.segmentedVisualHeight
     val pillHeight = trackHeight - 4.dp
 
-    val trackModifier = if (iosConfig.enabled) {
-        Modifier
-            .clip(CircleShape)
-            .background(iosCapsuleContainerColor(), CircleShape)
-            .border(DS.strokeThin, iosCapsuleBorderColor(), CircleShape)
-    } else {
-        Modifier
-            .clip(CircleShape)
-            .background(DS.Surface.raised(), CircleShape)
-            .border(DS.strokeHairline, DS.Surface.outline(), CircleShape)
-    }
+    val trackModifier = Modifier.appearanceSurface(
+        shape = CircleShape,
+        containerColor = if (iosConfig.enabled) iosCapsuleContainerColor() else DS.Surface.raised(),
+        accentTint = MaterialTheme.colorScheme.primary,
+        borderColor = if (iosConfig.enabled) iosCapsuleBorderColor() else DS.Surface.outline(),
+        borderWidth = if (iosConfig.enabled) DS.strokeThin else DS.strokeHairline,
+        shadowElevation = DS.elevationNone,
+        category = tachiyomi.presentation.core.design.AppearanceSurfaceCategory.TOP_BAR,
+    )
 
     Box(
         modifier = modifier.height(touchHeight),

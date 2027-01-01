@@ -18,17 +18,17 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun DeleteLibraryEntryDialog(
-    containsLocalEntry: Boolean,
+    hasRemoteEntry: Boolean,
     onDismissRequest: () -> Unit,
     onConfirm: (Boolean, Boolean) -> Unit,
     isManga: Boolean,
 ) {
-    var list by remember(containsLocalEntry, isManga) {
+    var list by remember(hasRemoteEntry, isManga) {
         mutableStateOf(
             buildList<CheckboxState.State<StringResource>> {
                 val checkbox1 = if (isManga) AYMR.strings.manga_from_library else AYMR.strings.anime_from_library
                 add(CheckboxState.State.None(checkbox1))
-                if (!containsLocalEntry) {
+                if (hasRemoteEntry) {
                     val checkbox2 = if (isManga) MR.strings.downloaded_chapters else AYMR.strings.downloaded_episodes
                     add(CheckboxState.State.None(checkbox2))
                 }

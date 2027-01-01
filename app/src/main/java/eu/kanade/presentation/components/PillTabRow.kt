@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.design.DS
+import eu.kanade.presentation.design.appearanceSurface
 import kotlinx.coroutines.flow.first
 import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.iosCapsuleBorderColor
@@ -102,6 +103,7 @@ fun PillTabRow(
         horizontal = DS.Spacing.screenHorizontal,
         vertical = DS.Spacing.xs,
     ),
+    compact: Boolean = false,
 ) {
     if (tabs.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, tabs.lastIndex)
@@ -173,7 +175,7 @@ fun PillTabRow(
         state = listState,
         modifier = modifier.fillMaxWidth().then(edgeFade),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(DS.Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) DS.Spacing.xs else DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         itemsIndexed(tabs) { index, tab ->
@@ -236,8 +238,8 @@ private fun PillTabItem(
     } else {
         Color.Transparent
     }
-    val touchHeight = DS.Size.pickerTouchHeight
-    val visualHeight = DS.Size.pillTabVisualHeight
+    val touchHeight = if (compact) 44.dp else DS.Size.pickerTouchHeight
+    val visualHeight = if (compact) 32.dp else DS.Size.pillTabVisualHeight
 
     // Outer 48dp touch target; inner 40dp visible capsule keeps the row compact and matches
     // the top bar action buttons.
@@ -262,14 +264,18 @@ private fun PillTabItem(
     ) {
         Row(
             modifier = Modifier
-                .defaultMinSize(minWidth = DS.Size.pillTabMinWidth)
+                .defaultMinSize(minWidth = if (compact) 0.dp else DS.Size.pillTabMinWidth)
                 .height(visualHeight)
-                .clip(CircleShape)
-                .background(containerColor, CircleShape)
-                .then(
-                    if (iosConfig.enabled) Modifier.border(DS.strokeThin, borderColor, CircleShape) else Modifier,
+                .appearanceSurface(
+                    shape = CircleShape,
+                    containerColor = if (selected) containerColor else DS.Surface.raised(),
+                    accentTint = MaterialTheme.colorScheme.primary,
+                    borderColor = if (selected) borderColor.takeIf { iosConfig.enabled } ?: DS.Surface.outline() else DS.Surface.outline(),
+                    borderWidth = if (iosConfig.enabled) DS.strokeThin else DS.strokeHairline,
+                    shadowElevation = DS.elevationNone,
+                    category = tachiyomi.presentation.core.design.AppearanceSurfaceCategory.TOP_BAR,
                 )
-                .padding(horizontal = DS.Spacing.lg),
+                .padding(horizontal = if (compact) DS.Spacing.md else DS.Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DS.Spacing.inline),
         ) {

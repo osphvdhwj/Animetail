@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,6 +111,9 @@ private fun DownloadedTitleDetailContent(anime: Boolean, titleId: Long) {
     val details = (state as? DownloadsState.Ready)?.data
     val visibleIds = remember(details?.items) { details?.items.orEmpty().mapTo(linkedSetOf()) { it.id } }
     val selected = selectedIds intersect visibleIds
+    LaunchedEffect(visibleIds) {
+        selectedIds = selectedIds.intersect(visibleIds)
+    }
 
     fun delete(ids: Set<Long>) {
         scope.launch {

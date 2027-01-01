@@ -362,13 +362,21 @@ fun AnimeListItem(
     badge: @Composable (RowScope.() -> Unit),
     onClickContinueWatching: (() -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberIosHaptics()
     Row(
         modifier = Modifier
+            .iosPressScale(interactionSource = interactionSource, pressedScale = DS.Motion.pressScale)
             .selectedBackground(isSelected)
             .height(DS.Size.toolbar)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = {
+                    haptics.toggle()
+                    onLongClick()
+                },
             )
             .padding(horizontal = DS.Spacing.lg, vertical = DS.Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,

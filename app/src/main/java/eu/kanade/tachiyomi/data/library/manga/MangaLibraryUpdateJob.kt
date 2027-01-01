@@ -455,11 +455,12 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         recordErrors(checkedIds, failedUpdates.toList())
 
         if (failedUpdates.isNotEmpty()) {
-            val errorFile = writeErrorFile(failedUpdates)
-            notifier.showUpdateErrorNotification(
-                failedUpdates.size,
-                errorFile.getUriCompat(context),
-            )
+            writeErrorFile(failedUpdates)?.let { errorFile ->
+                notifier.showUpdateErrorNotification(
+                    failedUpdates.size,
+                    errorFile.getUriCompat(context),
+                )
+            }
         }
     }
 
@@ -545,7 +546,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     /**
      * Writes basic file of update errors to cache dir.
      */
-    private fun writeErrorFile(errors: List<Pair<Manga, String?>>): File {
+    private fun writeErrorFile(errors: List<Pair<Manga, String?>>): File? {
         try {
             if (errors.isNotEmpty()) {
                 val file = context.createFileInCacheDir("animetail_update_errors.txt")
@@ -570,8 +571,10 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 }
                 return file
             }
-        } catch (_: Exception) {}
-        return File("")
+        } catch (error: Exception) {
+            logcat(LogPriority.ERROR, error) { "Couldn't write library update error report" }
+        }
+        return null
     }
 
     companion object {

@@ -871,11 +871,11 @@ class MangaLibraryViewModel(
     }
 
     suspend fun getRandomLibraryItemForCurrentCategory(): MangaLibraryItem? {
-        if (state.value.categories.isEmpty()) return null
+        val category = state.value.categories.getOrNull(activeCategoryIndex) ?: return null
 
         return withIOContext {
             state.value
-                .getLibraryItemsByCategoryId(state.value.categories[activeCategoryIndex].id)
+                .getLibraryItemsByCategoryId(category.id)
                 ?.randomOrNull()
         }
     }
@@ -960,7 +960,7 @@ class MangaLibraryViewModel(
     fun invertSelection(index: Int) {
         state.update { state ->
             val newSelection = state.selection.mutate { list ->
-                val categoryId = state.categories[index].id
+                val categoryId = state.categories.getOrNull(index)?.id ?: return@mutate
                 val items = state.getLibraryItemsByCategoryId(categoryId)?.fastMap { it.libraryManga }.orEmpty()
                 val selectedIds = list.fastMap { it.id }
                 val (toRemove, toAdd) = items.fastPartition { it.id in selectedIds }

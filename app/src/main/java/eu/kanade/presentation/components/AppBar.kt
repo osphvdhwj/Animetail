@@ -188,6 +188,7 @@ fun AppBar(
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     } else {
@@ -423,6 +424,7 @@ fun AppBarActions(
                     Icon(
                         Icons.Rounded.MoreVert,
                         contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

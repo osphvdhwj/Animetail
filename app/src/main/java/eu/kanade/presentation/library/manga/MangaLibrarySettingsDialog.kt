@@ -73,7 +73,7 @@ fun MangaLibrarySettingsDialog(
     )
     TabbedDialog(
         onDismissRequest = onDismissRequest,
-        pagerState = rememberPagerState(initialPage = initialPage) { tabTitles.size },
+        pagerState = rememberPagerState(initialPage = initialPage.coerceIn(0, tabTitles.lastIndex)) { tabTitles.size },
         tabTitles = tabTitles,
     ) { page ->
         Column(
@@ -201,12 +201,12 @@ private fun ColumnScope.SortPage(
     val trackers by viewModel.trackersFlow.collectAsState()
     // SY -->
     val globalSortMode by viewModel.libraryPreferences.mangaSortingMode.collectAsState()
-    val sortingMode = if (viewModel.grouping == MangaLibraryGroup.BY_DEFAULT) {
+    val sortingMode = if (viewModel.grouping == MangaLibraryGroup.BY_DEFAULT && category != null) {
         category.sort.type
     } else {
         globalSortMode.type
     }
-    val sortDescending = if (viewModel.grouping == MangaLibraryGroup.BY_DEFAULT) {
+    val sortDescending = if (viewModel.grouping == MangaLibraryGroup.BY_DEFAULT && category != null) {
         category.sort.isAscending
     } else {
         globalSortMode.isAscending

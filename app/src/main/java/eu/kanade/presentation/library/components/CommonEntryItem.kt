@@ -413,6 +413,7 @@ fun EntryListItem(
             modifier = Modifier
                 .padding(horizontal = DS.Spacing.lg)
                 .weight(1f),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )

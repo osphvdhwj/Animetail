@@ -458,7 +458,7 @@ private fun ContinueViewingButton(
         ) {
             Icon(
                 imageVector = if (isRead) Icons.Outlined.MenuBook else Icons.Filled.PlayArrow,
-                contentDescription = if (isRead) "Read" else stringResource(MR.strings.action_resume),
+                contentDescription = if (isRead) stringResource(MR.strings.action_continue) else stringResource(MR.strings.action_resume),
                 modifier = Modifier.size(iconSize),
             )
         }

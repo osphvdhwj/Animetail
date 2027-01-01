@@ -853,6 +853,8 @@
     <string name="library_entries_removed">%1$d entries removed from library</string>
     <string name="library_entry_and_downloads_removed">%1$d entry and its downloads removed</string>
     <string name="library_entries_and_downloads_removed">%1$d entries and their downloads removed</string>
+    <string name="library_entry_downloads_removed">%1$d entry's downloads removed</string>
+    <string name="library_entries_downloads_removed">%1$d entries' downloads removed</string>
     <string name="manga_info_expand">More</string>
     <string name="manga_info_collapse">Less</string>
     <string name="delete_downloads_for_manga">Delete downloaded chapters?</string>

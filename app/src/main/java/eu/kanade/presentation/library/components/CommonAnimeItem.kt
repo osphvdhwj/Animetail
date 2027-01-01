@@ -401,10 +401,10 @@ private fun ContinueWatchingButton(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    // One consistent play action color for every card: the theme accent. Never derived
-    // per item from cover artwork, so cards no longer mix cyan, blue, coral, and pink.
-    val containerColor = MaterialTheme.colorScheme.primary
-    val contentColor = MaterialTheme.colorScheme.onPrimary
+    val buttonColors = rememberCoverButtonColors(coverKey)
+    val fallbackContainer = MaterialTheme.colorScheme.primaryContainer
+    val containerColor = buttonColors?.container ?: fallbackContainer
+    val contentColor = buttonColors?.content ?: contentColorFor(fallbackContainer)
     Box(modifier = modifier) {
         FilledIconButton(
             onClick = onClick,

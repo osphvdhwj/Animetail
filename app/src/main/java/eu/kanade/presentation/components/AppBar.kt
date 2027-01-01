@@ -282,36 +282,36 @@ fun TopBarBackdrop(
     // Keep the title/switcher row and the secondary tab row as separate glass surfaces.
     // The clear spacer between them is intentional and shared across top-level screens.
     val backdropBlur = if (iosEnabled) LocalAppearanceBackdropBlur.current else true
-    CompositionLocalProvider(LocalAppearanceBackdropBlur provides backdropBlur) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (iosEnabled) {
-                            Modifier
-                        } else {
-                            Modifier.appearanceSurface(
-                                shape = DS.radiusHeaderFlat,
-                                containerColor = DS.Surface.raised(),
-                                accentTint = MaterialTheme.colorScheme.primary,
-                                borderColor = DS.Surface.outline(),
-                                borderWidth = DS.strokeNone,
-                                shadowElevation = DS.elevationNone,
-                                category = AppearanceSurfaceCategory.TOP_BAR,
-                            )
-                        },
-                    ),
-            ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (iosEnabled) {
+                        Modifier
+                    } else {
+                        Modifier.appearanceSurface(
+                            shape = DS.radiusHeaderFlat,
+                            containerColor = DS.Surface.raised(),
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            borderColor = DS.Surface.outline(),
+                            borderWidth = DS.strokeNone,
+                            shadowElevation = DS.elevationNone,
+                            category = AppearanceSurfaceCategory.TOP_BAR,
+                        )
+                    },
+                ),
+        ) {
+            CompositionLocalProvider(LocalAppearanceBackdropBlur provides backdropBlur) {
                 content()
             }
-            // Half the former row gap, left transparent so the two rows remain visually distinct.
-            Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap / 2))
-            tabs?.let {
-                // The tab capsules are separate frosted surfaces, not children of the title blur.
-                CompositionLocalProvider(LocalAppearanceBackdropBlur provides false) {
-                    it()
-                }
+        }
+        // Half the former row gap, left transparent so the two rows remain visually distinct.
+        Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap / 2))
+        tabs?.let {
+            // The tab capsules are separate frosted surfaces, not children of the title blur.
+            CompositionLocalProvider(LocalAppearanceBackdropBlur provides false) {
+                it()
             }
         }
     }

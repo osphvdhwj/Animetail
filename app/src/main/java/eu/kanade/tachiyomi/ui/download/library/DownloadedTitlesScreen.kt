@@ -233,7 +233,12 @@ internal fun DownloadedTitlesScreen(
                     Button(onClick = viewModel::retry) { Text("Retry") }
                 }
 
-                is DownloadsState.Ready -> DownloadedTitleCatalog(
+                is DownloadsState.Ready -> {
+                    LaunchedEffect(result.data.titles, anime) {
+                        val availableIds = result.data.titles.mapTo(mutableSetOf()) { it.id }
+                        selectedIds = selectedIds.intersect(availableIds)
+                    }
+                    DownloadedTitleCatalog(
                     catalog = result.data,
                     anime = anime,
                     query = query,
@@ -245,7 +250,8 @@ internal fun DownloadedTitlesScreen(
                     selectedIds = selectedIds,
                     onToggleSelection = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
                     onOpenTitle = { id -> navigator.push(DownloadedTitleDetailScreen(anime, id)) },
-                )
+                    )
+                }
             }
         }
     }

@@ -33,6 +33,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -333,6 +335,7 @@ private fun GridItemSelectable(
                     onLongClick()
                 },
             )
+            .semantics { selected = isSelected }
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
             .padding(DS.Spacing.xs),
     ) {
@@ -398,6 +401,7 @@ fun EntryListItem(
                     onLongClick()
                 },
             )
+            .semantics { selected = isSelected }
             .padding(horizontal = DS.Spacing.lg, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

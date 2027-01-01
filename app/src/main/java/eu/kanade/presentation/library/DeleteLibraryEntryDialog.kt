@@ -23,7 +23,7 @@ fun DeleteLibraryEntryDialog(
     onConfirm: (Boolean, Boolean) -> Unit,
     isManga: Boolean,
 ) {
-    var list by remember {
+    var list by remember(containsLocalEntry, isManga) {
         mutableStateOf(
             buildList<CheckboxState.State<StringResource>> {
                 val checkbox1 = if (isManga) AYMR.strings.manga_from_library else AYMR.strings.anime_from_library

@@ -182,6 +182,7 @@ fun PillTabRow(
             PillTabItem(
                 tab = tab,
                 selected = index == selected,
+                compact = compact,
                 onClick = { onSelect(index) },
             )
         }
@@ -192,6 +193,7 @@ fun PillTabRow(
 private fun PillTabItem(
     tab: PillTab,
     selected: Boolean,
+    compact: Boolean,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }

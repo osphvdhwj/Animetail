@@ -86,7 +86,6 @@ internal fun HistoryCompactRow(
 ) {
     val entry = row.latest
     val selected = selection.isSelected(row.entryIds)
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -271,6 +270,7 @@ internal fun Modifier.selectableRow(
     dragKey: String = historyIds.joinToString(","),
     onResume: () -> Unit,
 ): Modifier {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isSelected = selection.isSelected(historyIds)
     return semantics { if (selection.isActive) selected = isSelected }
         .combinedClickable(

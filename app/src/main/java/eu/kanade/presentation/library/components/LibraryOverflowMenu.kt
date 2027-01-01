@@ -2,7 +2,6 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.rounded.Label
@@ -11,6 +10,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import tachiyomi.presentation.core.components.AppIconButton
 import androidx.compose.runtime.Composable
@@ -43,17 +43,9 @@ internal fun LibraryOverflowMenu(
     onOpenRandomEntry: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // The update options expand inline inside the same dropdown. A nested submenu needs its own
-    // anchor and can be dismissed by the outer dropdown, so the menu swaps its rows instead.
-    var updateExpanded by remember { mutableStateOf(false) }
     fun close(action: () -> Unit): () -> Unit = {
         expanded = false
-        updateExpanded = false
         action()
-    }
-    fun dismiss() {
-        expanded = false
-        updateExpanded = false
     }
 
     Box {
@@ -63,64 +55,50 @@ internal fun LibraryOverflowMenu(
                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { dismiss() }) {
-            if (updateExpanded) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            LibraryOverflowMenuItem(
+                icon = Icons.Rounded.Refresh,
+                title = stringResource(MR.strings.action_update_library),
+                summary = stringResource(TLMR.strings.library_menu_update_library_summary),
+                onClick = close(onUpdateLibrary),
+            )
+            if (categoryName != null) {
                 LibraryOverflowMenuItem(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    title = stringResource(TLMR.strings.library_menu_update),
-                    summary = null,
-                    onClick = { updateExpanded = false },
-                )
-                LibraryOverflowMenuItem(
-                    icon = Icons.Rounded.Refresh,
-                    title = stringResource(MR.strings.action_update_library),
-                    summary = null,
-                    onClick = close(onUpdateLibrary),
-                )
-                if (categoryName != null) {
-                    LibraryOverflowMenuItem(
-                        icon = Icons.Rounded.Label,
-                        title = stringResource(TLMR.strings.library_menu_update_category, categoryName),
-                        summary = null,
-                        onClick = close(onUpdateCategory),
-                    )
-                }
-                if (onCheckEveryEntry != null) {
-                    LibraryOverflowMenuItem(
-                        icon = Icons.Rounded.TravelExplore,
-                        title = stringResource(TLMR.strings.library_menu_check_every_entry),
-                        summary = null,
-                        onClick = close(onCheckEveryEntry),
-                    )
-                }
-            } else {
-                LibraryOverflowMenuItem(
-                    icon = Icons.Rounded.Refresh,
-                    title = stringResource(TLMR.strings.library_menu_update),
-                    summary = null,
-                    onClick = { updateExpanded = true },
-                )
-                if (onSyncLibrary != null) {
-                    LibraryOverflowMenuItem(
-                        icon = Icons.Rounded.Sync,
-                        title = stringResource(TLMR.strings.sync_library),
-                        summary = null,
-                        onClick = close(onSyncLibrary),
-                    )
-                }
-                LibraryOverflowMenuItem(
-                    icon = Icons.Outlined.FolderOpen,
-                    title = stringResource(MR.strings.pref_invalidate_download_cache),
-                    summary = null,
-                    onClick = close(onReindexDownloads),
-                )
-                LibraryOverflowMenuItem(
-                    icon = Icons.Outlined.Shuffle,
-                    title = stringResource(MR.strings.action_open_random_manga),
-                    summary = null,
-                    onClick = close(onOpenRandomEntry),
+                    icon = Icons.Rounded.Label,
+                    title = stringResource(TLMR.strings.library_menu_update_category, categoryName),
+                    summary = stringResource(TLMR.strings.library_menu_update_category_summary),
+                    onClick = close(onUpdateCategory),
                 )
             }
+            if (onCheckEveryEntry != null) {
+                LibraryOverflowMenuItem(
+                    icon = Icons.Rounded.TravelExplore,
+                    title = stringResource(TLMR.strings.library_menu_check_every_entry),
+                    summary = stringResource(TLMR.strings.library_menu_check_every_entry_summary),
+                    onClick = close(onCheckEveryEntry),
+                )
+            }
+            HorizontalDivider()
+            if (onSyncLibrary != null) {
+                LibraryOverflowMenuItem(
+                    icon = Icons.Rounded.Sync,
+                    title = stringResource(TLMR.strings.sync_library),
+                    summary = stringResource(TLMR.strings.library_menu_sync_summary),
+                    onClick = close(onSyncLibrary),
+                )
+            }
+            LibraryOverflowMenuItem(
+                icon = Icons.Outlined.FolderOpen,
+                title = stringResource(MR.strings.pref_invalidate_download_cache),
+                summary = stringResource(TLMR.strings.library_menu_reindex_downloads_summary),
+                onClick = close(onReindexDownloads),
+            )
+            LibraryOverflowMenuItem(
+                icon = Icons.Outlined.Shuffle,
+                title = stringResource(MR.strings.action_open_random_manga),
+                summary = stringResource(TLMR.strings.library_menu_random_summary),
+                onClick = close(onOpenRandomEntry),
+            )
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.presentation.core.components.Badge
+import java.util.Locale
 
 @Composable
 internal fun DownloadsBadge(count: Int) {
@@ -47,7 +48,7 @@ internal fun LanguageBadge(
         )
     } else if (sourceLanguage.isNotEmpty()) {
         Badge(
-            text = sourceLanguage.uppercase(),
+            text = sourceLanguage.uppercase(Locale.ROOT),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             textColor = MaterialTheme.colorScheme.onSurfaceVariant,
             shape = MaterialTheme.shapes.extraSmall,

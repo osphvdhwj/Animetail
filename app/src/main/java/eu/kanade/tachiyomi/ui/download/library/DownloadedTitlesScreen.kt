@@ -239,17 +239,19 @@ internal fun DownloadedTitlesScreen(
                         selectedIds = selectedIds.intersect(availableIds)
                     }
                     DownloadedTitleCatalog(
-                    catalog = result.data,
-                    anime = anime,
-                    query = query,
-                    sort = sort,
-                    inLibrary = inLibrary,
-                    onLibraryFilter = { inLibrary = it },
-                    sourceId = sourceId,
-                    onSourceFilter = { sourceId = it },
-                    selectedIds = selectedIds,
-                    onToggleSelection = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
-                    onOpenTitle = { id -> navigator.push(DownloadedTitleDetailScreen(anime, id)) },
+                        catalog = result.data,
+                        anime = anime,
+                        query = query,
+                        sort = sort,
+                        inLibrary = inLibrary,
+                        onLibraryFilter = { inLibrary = it },
+                        sourceId = sourceId,
+                        onSourceFilter = { sourceId = it },
+                        selectedIds = selectedIds,
+                        onToggleSelection = { id ->
+                            selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+                        },
+                        onOpenTitle = { id -> navigator.push(DownloadedTitleDetailScreen(anime, id)) },
                     )
                 }
             }

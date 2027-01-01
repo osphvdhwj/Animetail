@@ -15,9 +15,9 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.entries.anime.model.AnimeCover
+import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.iosStaggerEntrance
-import tachiyomi.domain.library.anime.LibraryAnime
 
 @Composable
 fun AnimeLibraryCompactGrid(
@@ -50,35 +50,35 @@ fun AnimeLibraryCompactGrid(
                     .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
                     .iosStaggerEntrance(index, key = searchQuery),
             ) {
-            val anime = libraryItem.libraryAnime.anime
-            EntryCompactGridItem(
-                isSelected = selection.fastAny { it.id == libraryItem.libraryAnime.id },
-                title = anime.title.takeIf { showTitle },
-                coverData = AnimeCover(
-                    animeId = anime.id,
-                    sourceId = anime.source,
-                    isAnimeFavorite = anime.favorite,
-                    url = anime.thumbnailUrl,
-                    lastModified = anime.coverLastModified,
-                ),
-                coverBadgeStart = {
-                    DownloadsBadge(count = libraryItem.downloadCount)
-                    UnviewedBadge(count = libraryItem.unseenCount)
-                },
-                coverBadgeEnd = {
-                    LanguageBadge(
-                        isLocal = libraryItem.isLocal,
-                        sourceLanguage = libraryItem.badges.sourceLanguage,
-                    )
-                },
-                onLongClick = { onLongClick(libraryItem.libraryAnime) },
-                onClick = { onClick(libraryItem.libraryAnime) },
-                onClickContinueViewing = if (onClickContinueWatching != null && libraryItem.unseenCount > 0) {
-                    { onClickContinueWatching(libraryItem.libraryAnime) }
-                } else {
-                    null
-                },
-            )
+                val anime = libraryItem.libraryAnime.anime
+                EntryCompactGridItem(
+                    isSelected = selection.fastAny { it.id == libraryItem.libraryAnime.id },
+                    title = anime.title.takeIf { showTitle },
+                    coverData = AnimeCover(
+                        animeId = anime.id,
+                        sourceId = anime.source,
+                        isAnimeFavorite = anime.favorite,
+                        url = anime.thumbnailUrl,
+                        lastModified = anime.coverLastModified,
+                    ),
+                    coverBadgeStart = {
+                        DownloadsBadge(count = libraryItem.downloadCount)
+                        UnviewedBadge(count = libraryItem.unseenCount)
+                    },
+                    coverBadgeEnd = {
+                        LanguageBadge(
+                            isLocal = libraryItem.isLocal,
+                            sourceLanguage = libraryItem.badges.sourceLanguage,
+                        )
+                    },
+                    onLongClick = { onLongClick(libraryItem.libraryAnime) },
+                    onClick = { onClick(libraryItem.libraryAnime) },
+                    onClickContinueViewing = if (onClickContinueWatching != null && libraryItem.unseenCount > 0) {
+                        { onClickContinueWatching(libraryItem.libraryAnime) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }

@@ -237,7 +237,7 @@ data object AnimeLibraryTab : Tab {
                                 ?.visualName,
                             onClickRefresh = {
                                 onClickRefresh(
-                                    state.categories[viewModel.activeCategoryIndex],
+                                    state.categories.getOrNull(viewModel.activeCategoryIndex),
                                 )
                             },
                             onClickGlobalUpdate = { onClickRefresh(null) },

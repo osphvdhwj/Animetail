@@ -915,7 +915,7 @@ class MangaLibraryViewModel(
             val newSelection = state.selection.mutate { list ->
                 val lastSelected = list.lastOrNull()
                 if (lastSelected?.category != manga.category) {
-                    list.add(manga)
+                    if (list.none { it.id == manga.id }) list.add(manga)
                     return@mutate
                 }
 

@@ -15,9 +15,9 @@ import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.presentation.library.components.globalSearchItem
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import tachiyomi.domain.entries.manga.model.MangaCover
+import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.presentation.core.design.LocalIosMode
 import tachiyomi.presentation.core.design.iosStaggerEntrance
-import tachiyomi.domain.library.manga.LibraryManga
 
 @Composable
 internal fun MangaLibraryCompactGrid(
@@ -50,36 +50,36 @@ internal fun MangaLibraryCompactGrid(
                     .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
                     .iosStaggerEntrance(index, key = searchQuery),
             ) {
-            val manga = libraryItem.libraryManga.manga
-            EntryCompactGridItem(
-                isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
-                title = manga.title.takeIf { showTitle },
-                coverData = MangaCover(
-                    mangaId = manga.id,
-                    sourceId = manga.source,
-                    isMangaFavorite = manga.favorite,
-                    url = manga.thumbnailUrl,
-                    lastModified = manga.coverLastModified,
-                ),
-                coverBadgeStart = {
-                    DownloadsBadge(count = libraryItem.badges.downloadCount)
-                    UnviewedBadge(count = libraryItem.badges.unreadCount)
-                },
-                coverBadgeEnd = {
-                    LanguageBadge(
-                        isLocal = libraryItem.badges.isLocal,
-                        sourceLanguage = libraryItem.badges.sourceLanguage,
-                    )
-                },
-                onLongClick = { onLongClick(libraryItem.libraryManga) },
-                onClick = { onClick(libraryItem.libraryManga) },
-                onClickContinueViewing = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
-                    { onClickContinueReading(libraryItem.libraryManga) }
-                } else {
-                    null
-                },
-                continueViewingIsRead = true,
-            )
+                val manga = libraryItem.libraryManga.manga
+                EntryCompactGridItem(
+                    isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
+                    title = manga.title.takeIf { showTitle },
+                    coverData = MangaCover(
+                        mangaId = manga.id,
+                        sourceId = manga.source,
+                        isMangaFavorite = manga.favorite,
+                        url = manga.thumbnailUrl,
+                        lastModified = manga.coverLastModified,
+                    ),
+                    coverBadgeStart = {
+                        DownloadsBadge(count = libraryItem.badges.downloadCount)
+                        UnviewedBadge(count = libraryItem.badges.unreadCount)
+                    },
+                    coverBadgeEnd = {
+                        LanguageBadge(
+                            isLocal = libraryItem.badges.isLocal,
+                            sourceLanguage = libraryItem.badges.sourceLanguage,
+                        )
+                    },
+                    onLongClick = { onLongClick(libraryItem.libraryManga) },
+                    onClick = { onClick(libraryItem.libraryManga) },
+                    onClickContinueViewing = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
+                        { onClickContinueReading(libraryItem.libraryManga) }
+                    } else {
+                        null
+                    },
+                    continueViewingIsRead = true,
+                )
             }
         }
     }

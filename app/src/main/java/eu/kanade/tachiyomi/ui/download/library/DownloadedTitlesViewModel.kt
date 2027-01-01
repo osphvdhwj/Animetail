@@ -182,9 +182,7 @@ internal class DownloadedTitlesViewModel(
             val outdated = entries.filter { entry ->
                 entry.folder != null && measuredFolders[entry.folder.uri]?.isCurrent(entry) != true
             }
-            val measuring = outdated.any { entry ->
-                entry.folder?.uri?.let(measuredFolders::containsKey) == false
-            }
+            val measuring = outdated.isNotEmpty()
             emit(DownloadCatalog(entries.map(::withMeasuredSize), volume, measuring))
             if (outdated.isEmpty()) return@transformLatest
 
@@ -198,12 +196,16 @@ internal class DownloadedTitlesViewModel(
                     logcat(LogPriority.WARN, error) { "Couldn't measure a Downloads Library title folder" }
                     null
                 }
-                measuredFolders[folder.uri] = MeasuredFolder(
-                    folder = folder,
-                    count = entry.title.count,
-                    bytes = files?.bytes,
-                    latestModifiedAt = files?.latestModifiedAt ?: 0L,
-                )
+                if (files == null) {
+                    measuredFolders.remove(folder.uri)
+                } else {
+                    measuredFolders[folder.uri] = MeasuredFolder(
+                        folder = folder,
+                        count = entry.title.count,
+                        bytes = files.bytes,
+                        latestModifiedAt = files.latestModifiedAt,
+                    )
+                }
             }
             emit(DownloadCatalog(entries.map(::withMeasuredSize), volume, measuring = false))
         }
@@ -305,5 +307,6 @@ private class MeasuredFolder(
     val latestModifiedAt: Long,
 ) {
     /** The providers create new UniFile wrappers when the download cache indexes the disk again. */
-    fun isCurrent(entry: IndexedTitle): Boolean = folder === entry.folder && count == entry.title.count
+    fun isCurrent(entry: IndexedTitle): Boolean =
+        folder.uri == entry.folder?.uri && count == entry.title.count
 }

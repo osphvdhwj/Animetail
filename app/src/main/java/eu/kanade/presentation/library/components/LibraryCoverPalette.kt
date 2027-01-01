@@ -13,6 +13,7 @@ import eu.kanade.presentation.theme.CoverButtonColors
 import eu.kanade.presentation.theme.extractCoverSeedRgb
 import eu.kanade.presentation.theme.rememberCoverColorScheme
 import eu.kanade.presentation.theme.toCoverButtonColors
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ internal object LibraryCoverPalette {
 
     val colors = mutableStateMapOf<String, Color>()
     private val cache = LruCache<String, Int>(MAX_CACHE_ENTRIES)
+    private val loading = ConcurrentHashMap.newKeySet<String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun load(key: String, image: Image) {
@@ -37,13 +39,17 @@ internal object LibraryCoverPalette {
             colors[key] = Color(it)
             return
         }
-        if (key in colors) return
+        if (key in colors || !loading.add(key)) return
         scope.launch {
-            val rgb = image.toBitmap().extractCoverSeedRgb() ?: return@launch
-            cache.put(key, rgb)
-            withContext(Dispatchers.Main.immediate) {
-                colors[key] = Color(rgb)
-                if (colors.size > MAX_CACHE_ENTRIES) colors.remove(colors.keys.first())
+            try {
+                val rgb = image.toBitmap().extractCoverSeedRgb() ?: return@launch
+                cache.put(key, rgb)
+                withContext(Dispatchers.Main.immediate) {
+                    colors[key] = Color(rgb)
+                    if (colors.size > MAX_CACHE_ENTRIES) colors.remove(colors.keys.first())
+                }
+            } finally {
+                loading.remove(key)
             }
         }
     }

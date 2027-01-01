@@ -959,7 +959,7 @@ class AnimeLibraryViewModel(
     fun selectAll(index: Int) {
         state.update { state ->
             val newSelection = state.selection.mutate { list ->
-                val categoryId = state.categories.getOrNull(index)?.id ?: -1
+                val categoryId = state.categories.getOrNull(index)?.id ?: return@mutate
                 val selectedIds = list.fastMap { it.id }
                 state.getAnimelibItemsByCategoryId(categoryId)
                     ?.fastMapNotNull { item ->

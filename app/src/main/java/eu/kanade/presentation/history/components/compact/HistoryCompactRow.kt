@@ -277,5 +277,10 @@ internal fun Modifier.selectableRow(
                 if (selection.isActive) TLMR.strings.history_select else MR.strings.action_resume,
             ),
             onClick = { if (selection.isActive) selection.toggle(historyIds) else onResume() },
+            onLongClick = {
+                androidx.compose.ui.platform.LocalHapticFeedback.current
+                    .performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                if (!selection.isSelected(historyIds)) selection.toggle(historyIds)
+            },
         )
 }

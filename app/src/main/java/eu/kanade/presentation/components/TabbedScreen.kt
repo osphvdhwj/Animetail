@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -15,7 +14,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -48,6 +46,7 @@ fun TabbedScreen(
     titleContent: (@Composable (TabContent) -> Unit)? = null,
     showTabRow: Boolean = true,
     titleSurface: Boolean = true,
+    showNavigateUp: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -112,7 +111,7 @@ fun TabbedScreen(
                         searchQuery = if (searchEnabled) actualQuery else null,
                         onChangeSearchQuery = actualOnChange,
                         actions = { AppBarActions(tab.actions) },
-                        navigateUp = tab.navigateUp,
+                        navigateUp = if (showNavigateUp) tab.navigateUp else null,
                         titleSurface = titleSurface,
                         compact = true,
                     )
@@ -120,8 +119,6 @@ fun TabbedScreen(
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        // The inner content sits below the top bar; outer navigation-bar insets are already
-        // handled by HomeScreen or by the local bottom bar / overlay clearance.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { contentPadding ->
         val topInset = contentPadding.calculateTopPadding()
@@ -138,9 +135,6 @@ fun TabbedScreen(
                 state = state,
                 verticalAlignment = Alignment.Top,
             ) { page ->
-                // Forward the clearance as padding; do not add it again in nested scaffolds.
-                // Bottom clearance: measured bottom bar height + navigation bar inset (carried by
-                // the overlay clearance) + 16dp safety gap so the last item clears the nav bar.
                 val pagePadding = PaddingValues(
                     top = topInset,
                     bottom = contentPadding.calculateBottomPadding() + 16.dp,

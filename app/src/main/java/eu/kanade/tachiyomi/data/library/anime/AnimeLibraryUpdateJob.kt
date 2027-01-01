@@ -347,7 +347,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }.sortedBy { it.anime.title }
         // Warn when excessively checking a single source
         val maxUpdatesFromSource = animeToUpdate
-            .groupBy { it.anime.source + (0..4).random() }
+            .groupBy { it.anime.source }
             .filterKeys { sourceManager.get(it) !is UnmeteredSource }
             .maxOfOrNull { it.value.size } ?: 0
         if (maxUpdatesFromSource > ANIME_PER_SOURCE_QUEUE_WARNING_THRESHOLD) {
@@ -421,6 +421,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             newUpdates.add(anime to newEpisodes.toTypedArray())
                                         }
                                     } catch (e: Throwable) {
+                                        if (e is CancellationException) throw e
                                         val errorMessage = when (e) {
                                             is NoEpisodesException -> context.stringResource(
                                                 AYMR.strings.no_episodes_error,

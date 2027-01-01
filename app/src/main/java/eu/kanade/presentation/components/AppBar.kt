@@ -306,7 +306,12 @@ fun TopBarBackdrop(
             }
             // Half the former row gap, left transparent so the two rows remain visually distinct.
             Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap / 2))
-            tabs?.invoke()
+            tabs?.let {
+                // The tab capsules are separate frosted surfaces, not children of the title blur.
+                CompositionLocalProvider(LocalAppearanceBackdropBlur provides false) {
+                    it()
+                }
+            }
         }
     }
 }

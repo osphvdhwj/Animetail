@@ -278,35 +278,35 @@ fun TopBarBackdrop(
     content: @Composable () -> Unit,
 ) {
     val iosEnabled = LocalIosMode.current.enabled
-    // iOS Mode detaches the category pill row from the header: no full-width dark slab, so the
-    // floating pills sit over the content with a clear gap below the top bar.
-    val backdropModifier = if (iosEnabled) {
-        modifier.fillMaxWidth()
-    } else {
-        modifier
-            .fillMaxWidth()
-            .appearanceSurface(
-                shape = DS.radiusHeaderFlat,
-                containerColor = DS.Surface.raised(),
-                accentTint = MaterialTheme.colorScheme.primary,
-                borderColor = DS.Surface.outline(),
-                borderWidth = DS.strokeNone,
-                shadowElevation = DS.elevationNone,
-                category = AppearanceSurfaceCategory.TOP_BAR,
-            )
-    }
+    // Keep the title/switcher row and the secondary tab row as separate glass surfaces.
+    // The clear spacer between them is intentional and shared across top-level screens.
     val backdropBlur = if (iosEnabled) LocalAppearanceBackdropBlur.current else true
     CompositionLocalProvider(LocalAppearanceBackdropBlur provides backdropBlur) {
-        Column(modifier = backdropModifier) {
-            content()
-            if (tabs != null) {
-                Spacer(
-                    modifier = Modifier.height(
-                        if (iosEnabled) DS.Spacing.categoryPillRowTopGap else DS.Spacing.switcherTabsGap,
+        Column(modifier = modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (iosEnabled) {
+                            Modifier
+                        } else {
+                            Modifier.appearanceSurface(
+                                shape = DS.radiusHeaderFlat,
+                                containerColor = DS.Surface.raised(),
+                                accentTint = MaterialTheme.colorScheme.primary,
+                                borderColor = DS.Surface.outline(),
+                                borderWidth = DS.strokeNone,
+                                shadowElevation = DS.elevationNone,
+                                category = AppearanceSurfaceCategory.TOP_BAR,
+                            )
+                        },
                     ),
-                )
-                tabs.invoke()
+            ) {
+                content()
             }
+            // Half the former row gap, left transparent so the two rows remain visually distinct.
+            Spacer(modifier = Modifier.height(DS.Spacing.switcherTabsGap / 2))
+            tabs?.invoke()
         }
     }
 }
@@ -386,7 +386,7 @@ fun AppBarActions(
                     ) {
                         Icon(
                             imageVector = action.icon,
-                            tint = action.iconTint ?: LocalContentColor.current,
+                            tint = action.iconTint ?: MaterialTheme.colorScheme.onSurface,
                             contentDescription = action.title,
                         )
                     }
@@ -692,6 +692,7 @@ fun SearchToolbar(
                             Icon(
                                 Icons.Rounded.Search,
                                 contentDescription = stringResource(MR.strings.action_search),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -720,6 +721,7 @@ fun SearchToolbar(
                             Icon(
                                 Icons.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_reset),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -748,6 +750,7 @@ fun UpIcon(
         imageVector = icon,
         contentDescription = stringResource(MR.strings.action_bar_up_description),
         modifier = modifier,
+        tint = MaterialTheme.colorScheme.onSurface,
     )
 }
 

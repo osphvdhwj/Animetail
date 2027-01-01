@@ -17,6 +17,8 @@ import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.UnviewedBadge
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.entries.anime.model.AnimeCover
+import tachiyomi.presentation.core.design.LocalIosMode
+import tachiyomi.presentation.core.design.iosStaggerEntrance
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.util.plus
@@ -53,6 +55,12 @@ internal fun AnimeLibraryList(
             key = { _, item -> item.libraryAnime.id },
             contentType = { _, _ -> "anime_library_list_item" },
         ) { index, libraryItem ->
+            val iosConfig = LocalIosMode.current
+            Box(
+                modifier = Modifier
+                    .then(if (iosConfig.motionActive) Modifier.animateItem() else Modifier)
+                    .iosStaggerEntrance(index, key = searchQuery),
+            ) {
             val anime = libraryItem.libraryAnime.anime
             EntryListItem(
                 isSelected = selection.fastAny { it.id == libraryItem.libraryAnime.id },
@@ -82,6 +90,7 @@ internal fun AnimeLibraryList(
                 entries = entries,
                 containerHeight = containerHeight,
             )
+            }
         }
     }
 }
